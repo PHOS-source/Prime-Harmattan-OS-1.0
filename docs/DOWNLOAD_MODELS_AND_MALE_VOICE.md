@@ -126,13 +126,15 @@ The build does these steps:
 
 The script `scripts/build-android.sh` makes the ext4 rootfs larger when the models are present. The two models add about 4.6 GB to `prime-os-rootfs.img`. You need about 8 GB of free space on the phone for this image.
 
-The models and APKs go into `out/android/prime-os-rootfs.img` only. The build packs `initramfs.cpio.gz` and `boot-prime-os.img` without the `/sdcard/PrimeOS/models` and `/sdcard/PrimeOS/APKs` folders. This keeps the boot image small. The log shows:
+The models and APKs go into `out/android/prime-os-rootfs.img` only. The build packs `initramfs.cpio.gz` and `boot-prime-os.img` without the `/sdcard/PrimeOS/models` and `/sdcard/PrimeOS/APKs` folders. This keeps the initramfs small. The log shows:
 
 ```
 [prime-os] Packing initramfs without /sdcard/PrimeOS/models and /sdcard/PrimeOS/APKs...
 ```
 
-A phone that boots from the `boot-prime-os.img` RAM disk does not have the models. To use the models on a phone, use the dual-boot image and `prime-os-rootfs.img` (see `docs/SETUP_AND_RUN_PRIME_HARMATTAN_OS.md`).
+Do not flash `boot-prime-os.img` to a phone. It holds the whole OS in the RAM disk and does not fit a phone boot partition. To use the models on a phone, copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and use the dual-boot image (see `docs/SETUP_AND_RUN_PRIME_HARMATTAN_OS.md`).
+
+The build runs `scripts/check-initramfs.sh` on `initramfs.cpio.gz`. The build stops if `/init` is missing or if a model or APK file is in the initramfs.
 
 Look for these lines in the build log:
 

@@ -64,9 +64,9 @@ Outputs in `out/android/`:
 - `prime-os-rootfs.img` — ext4 ARM64 root filesystem (copied onto `/sdcard/PrimeOS/` for dual-boot)
 - `kernel-Image.gz` — mainline Linux ARM64 kernel compiled with `config/kernel/prime-arm64-android.fragment`
 - `initramfs.cpio.gz` — initramfs archive (without models and APKs)
-- `boot-prime-os.img` — standalone boot image (if `mkbootimg` is installed; it uses the small initramfs without models and APKs)
+- `boot-prime-os.img` — RAM-disk boot image (if `mkbootimg` is installed). It puts the whole OS in the RAM disk, so it does not fit a phone boot partition. **Do not flash it to a phone.**
 
-The models and bundled APKs go into `prime-os-rootfs.img` only. Use the dual-boot image with `prime-os-rootfs.img` on the phone to use the models.
+The models and bundled APKs go into `prime-os-rootfs.img` only. On a phone, copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and boot with the dual-boot image from section 2.4.
 
 > **Large files are not in this repository:** GitHub rejects files larger than 100 MB. Download the two GGUF models and the English (Male) voice into the project folders before you run `make build-android`. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
 
@@ -83,6 +83,8 @@ The models and bundled APKs go into `prime-os-rootfs.img` only. Use the dual-boo
   bash scripts/build-dualboot-image.sh /path/to/stock-init_boot.img
   # Output: out/android/init_boot-dualboot-prime-os.img
   ```
+
+> **Install on the phone:** Copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and flash the dual-boot image (`boot-dualboot-prime-os.img` or `init_boot-dualboot-prime-os.img`). Do not flash `boot-prime-os.img` to a phone. It holds the whole OS in the RAM disk and does not fit the boot partition.
 
 > **Backup Warning:** Always keep verified offline backups of your exact firmware's `boot.img`, `init_boot.img` (if present), and `vbmeta.img`. Unlocking the bootloader erases all user data on Pixel, Motorola, and most Android phones.
 
@@ -126,8 +128,8 @@ Profile: `android-runtime/device-profiles/google-pixel.conf`
      # fastboot flash boot out\android\boot-dualboot-prime-os.img
      fastboot reboot
      ```
-5. **Option B — A/B Slot Dual-Boot (native kernel):**
-   Keep stock Android on Slot A and test/flash the native Prime Harmattan OS kernel/boot image on Slot B, switching with `fastboot set_active a` or `fastboot set_active b`.
+5. **Option B — A/B Slot Dual-Boot:**
+   Keep stock Android on Slot A and flash the dual-boot image on Slot B, switching with `fastboot set_active a` or `fastboot set_active b`. Keep `prime-os-rootfs.img` at `/sdcard/PrimeOS/prime-os-rootfs.img`.
 6. **Restore Stock Pixel at any time:**
    ```powershell
    fastboot flash vbmeta stock-vbmeta.img

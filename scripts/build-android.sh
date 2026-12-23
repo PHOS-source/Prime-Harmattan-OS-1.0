@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Prime OS for ARM64 Android Phones (Kernel + RootFS + boot-prime-os.img)
+# Builds Prime OS for ARM64 Android Phones (Kernel + rootfs + initramfs)
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

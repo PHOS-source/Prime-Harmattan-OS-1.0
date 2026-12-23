@@ -51,8 +51,10 @@ Reported hardware specifications of the **Infinix Smart 20** (MediaTek Helio G81
    *(If you extracted your stock `dtb` from your Infinix Smart 20 `boot.img`, pass it as `PRIME_DEVICE_DTB=/path/to/dtb make build-android`.)*
 
    Outputs are placed in `out/android/`:
-   - `boot-prime-os.img`
-   - `prime-os-rootfs.img`
+   - `prime-os-rootfs.img` — the OS image. Copy it to `/sdcard/PrimeOS/prime-os-rootfs.img` on the phone.
+   - `kernel-Image.gz` and `initramfs.cpio.gz` — kernel and RAM disk for QEMU tests.
+
+   > **Do not flash `boot-prime-os.img` to a phone.** It puts the whole OS in the RAM disk. It is larger than a phone boot partition, even without the models. Use the dual-boot image below and keep `prime-os-rootfs.img` on `/sdcard/PrimeOS/`.
 
 ### Step 2 — Unlock the Bootloader on Infinix Smart 20
 *(This factory-resets the phone—back up all personal data first!)*
@@ -70,18 +72,29 @@ Reported hardware specifications of the **Infinix Smart 20** (MediaTek Helio G81
    ```
 5. Press **Volume Up** on the phone to confirm, then reboot once to let Android complete the reset.
 
-### Step 3 — Flash & Boot Prime OS
-1. Reboot back to fastboot (`adb reboot bootloader`, or hold **Power + Volume Down**).
-2. Place your backed-up stock `vbmeta.img` at `out/android/stock-vbmeta.img`.
-3. Preview the commands safely first (`-DryRun`):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\flash-infinix-smart20.ps1 -DryRun
+### Step 3 — Make the Dual-Boot Image, Copy the OS, and Boot
+
+Do not flash `boot-prime-os.img` to a phone. It holds the whole OS in the RAM disk, so it does not fit the boot partition. Use the dual-boot image. It has a small RAM disk and starts Prime OS from `/sdcard/PrimeOS/prime-os-rootfs.img`.
+
+1. **Back up your stock `boot.img`, `init_boot.img` (if it exists) and `vbmeta.img`.**
+2. **In WSL2, make the dual-boot image from your stock `boot.img`:**
+   ```bash
+   cp /path/to/your/stock-boot.img out/android/stock-boot.img
+   make build-dualboot
    ```
-4. When ready, run without `-DryRun` to disable AVB verity and flash `boot-prime-os.img`:
+   Output: `out/android/boot-dualboot-prime-os.img`. If your phone uses a separate `init_boot.img` (Pixel 7+), run `bash scripts/build-dualboot-image.sh /path/to/stock-init_boot.img` instead.
+3. **Put your backed-up stock `vbmeta.img` at `out/android/stock-vbmeta.img`.**
+4. **On Windows, preview the commands with `-DryRun`:**
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\flash-infinix-smart20.ps1
+   powershell -ExecutionPolicy Bypass -File .\scripts\push-and-setup-dualboot.ps1 -DryRun
    ```
-5. The phone will reboot into **Prime OS** (`boot-prime-os.img`).
+5. **Run the script without `-DryRun`.** The script copies `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img`, reboots to fastboot, disables AVB verity, flashes `boot-dualboot-prime-os.img` to the `boot` partition, and reboots:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\push-and-setup-dualboot.ps1
+   ```
+6. **On restart:** The Prime OS / Android menu appears. Use **Volume Up / Volume Down + Power** to pick **Prime OS** or **Android**.
+
+The helper `scripts/flash-infinix-smart20.ps1` now does the same steps. It copies `prime-os-rootfs.img` to `/sdcard/PrimeOS/` and flashes the dual-boot image. It refuses `boot-prime-os.img`.
 
 ### Step 4 — How to Restore Stock Android
 If you want to go back to XOS / Android at any time, reboot to fastboot and flash your stock backups:

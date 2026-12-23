@@ -184,7 +184,7 @@ Bootstraps the Android 7–17 compatibility layer via **Waydroid** + binderfs.
 | Fetch voices / runtimes | `scripts/fetch-voices.sh`, `scripts/fetch-voice-runtimes.sh` |
 | Sign artifacts | `scripts/sign-os.sh` (keys in `system/keys/`) |
 | Run in QEMU | `scripts/run-qemu.ps1` / `run-qemu.sh` |
-| Flash Infinix Smart 20 | `scripts/flash-infinix-smart20.ps1` |
+| Install on Infinix Smart 20 (dual-boot image + `prime-os-rootfs.img` on `/sdcard/PrimeOS/`) | `scripts/flash-infinix-smart20.ps1` or `scripts/push-and-setup-dualboot.ps1` |
 | Static error checks | `scripts/check-errors.sh` (`bun scripts/check-errors.mjs`) |
 | Browser preview | `bun preview/devserver.js` → http://127.0.0.1:49345 |
 

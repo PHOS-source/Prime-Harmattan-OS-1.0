@@ -32,6 +32,13 @@ else
     rm -f "$RAMDISK_IMG"
 fi
 
+# Fail the build if the initramfs has model/APK data or no /init.
+if ! bash "$REPO_ROOT/scripts/check-initramfs.sh" "$RAMDISK_IMG"; then
+    echo "[prime-os] ERROR: initramfs check failed. boot-prime-os.img was not built." >&2
+    rm -f "$ANDROID_OUT/initramfs.cpio.gz"
+    exit 1
+fi
+
 [[ -f "$ROOTFS_EXT4" ]] && cp "$ROOTFS_EXT4" "$ANDROID_OUT/prime-os-rootfs.img"
 [[ -f "$KERNEL_IMG" ]] && cp "$KERNEL_IMG" "$ANDROID_OUT/kernel-Image.gz"
 [[ -f "$RAMDISK_IMG" ]] && cp "$RAMDISK_IMG" "$ANDROID_OUT/initramfs.cpio.gz"
