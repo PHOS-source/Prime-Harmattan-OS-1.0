@@ -1,0 +1,14 @@
+# Microsoft Telemetry, Diagnostics & Advertising
+DOMAIN telemetry.microsoft.com
+DOMAIN vortex.data.microsoft.com
+DOMAIN vortex-win.data.microsoft.com
+DOMAIN settings-win.data.microsoft.com
+DOMAIN watson.telemetry.microsoft.com
+DOMAIN oca.telemetry.microsoft.com
+DOMAIN ads.msn.com
+DOMAIN bat.bing.com
+DOMAIN clarity.ms
+CIDR4 13.64.0.0/11
+CIDR4 20.33.0.0/16
+CIDR4 52.160.0.0/11
+CIDR6 2603:1000::/24

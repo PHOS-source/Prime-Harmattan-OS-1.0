@@ -1,0 +1,8 @@
+config BR2_PACKAGE_PRIME_SYSTEM
+    bool "Prime OS system libraries and services (primed, DNS guard)"
+    default y
+    help
+      Builds libprime-common, libprime-config, libprime-sysinfo and
+      libprime-ipc, plus the primed platform daemon, the prime-ctl client
+      and the prime-dnsguard service. Installs the systemd units, the
+      prime group and the /run/prime runtime directory.

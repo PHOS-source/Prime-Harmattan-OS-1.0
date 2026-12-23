@@ -1,0 +1,254 @@
+#!/bin/sh
+# Prime Firewall CLI & Runtime Manager
+set -eu
+
+CONF_FILE="${PRIME_FW_CONF:-/etc/prime-firewall/prime-firewall.conf}"
+LIST_DIR="${PRIME_FW_LIST_DIR:-/etc/prime-firewall/lists}"
+GEN_DIR="${PRIME_FW_GEN_DIR:-/etc/prime-firewall/generated}"
+NFT_FILE="${PRIME_FW_NFT:-/etc/prime-firewall/nftables/prime-firewall.nft}"
+STATE_FILE="${PRIME_FW_STATE:-/run/prime-firewall/applied.sha}"
+ALLOWLIST="$LIST_DIR/allowlist.conf"
+
+usage() {
+    cat <<'EOF'
+Prime Firewall - Anti-Tracking, Zero-3rd-Party-DNS & Operator Packet Gate
+
+Usage:
+  prime-firewall status
+  prime-firewall mode <strict|balanced|audit|panic>
+  prime-firewall enable-company <google|meta|microsoft|amazon|apple|bytedance>
+  prime-firewall disable-company <google|meta|microsoft|amazon|apple|bytedance>
+  prime-firewall allow <DOMAIN|CIDR4|CIDR6> <value>
+  prime-firewall allow-temp <ipv4|ipv6> <ttl, e.g. 30m|1h>
+  prime-firewall check-domain <domain>
+  prime-firewall audit
+  prime-firewall rebuild
+  prime-firewall reload
+EOF
+}
+
+load_conf() {
+    if [ -f "$CONF_FILE" ]; then
+        # shellcheck source=/dev/null
+        . "$CONF_FILE"
+    else
+        echo "Error: Config not found at $CONF_FILE" >&2
+        exit 1
+    fi
+}
+
+conf_value() {
+    # Print the current value of a key, or nothing when the key is missing.
+    grep -m1 "^${1}=" "$CONF_FILE" 2>/dev/null | sed "s/^${1}=//; s/\"//g" || true
+}
+
+set_conf_key() {
+    key="$1"
+    val="$2"
+    if grep -q "^${key}=" "$CONF_FILE"; then
+        sed -i "s|^${key}=.*|${key}=${val}|" "$CONF_FILE"
+    else
+        printf '%s=%s\n' "$key" "$val" >> "$CONF_FILE"
+    fi
+}
+
+# Fingerprint of the files that end up in the kernel. If it matches the last
+# applied ruleset, a reload is skipped.
+fw_fingerprint() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        cat "$GEN_DIR/unbound-block.conf" "$NFT_FILE" 2>/dev/null | sha256sum | awk '{print $1}'
+    else
+        cat "$GEN_DIR/unbound-block.conf" "$NFT_FILE" 2>/dev/null | cksum | awk '{print $1 "-" $2}'
+    fi
+}
+
+save_state() {
+    mkdir -p "$(dirname "$STATE_FILE")" 2>/dev/null || true
+    printf '%s\n' "$1" > "$STATE_FILE" 2>/dev/null || true
+}
+
+cmd_status() {
+    load_conf
+    echo "=== Prime Firewall Status ==="
+    echo "Mode               : ${PRIME_FW_MODE:-strict}"
+    echo "DNS Policy         : Local Unbound root-recursive DNSSEC (127.0.0.1:53)"
+    echo "Block 3rd-Party DNS: ${BLOCK_THIRD_PARTY_DNS:-1}"
+    echo "Encryption         : ${PRIME_ENCRYPTION:-luks2} (${PRIME_ENCRYPTION_CIPHER:-aes-256-xts}, ${PRIME_ENCRYPTION_KDF:-argon2id})"
+    echo "Company Blocks     : Google=${BLOCK_GOOGLE:-1} Meta=${BLOCK_META:-1} Microsoft=${BLOCK_MICROSOFT:-1} Amazon=${BLOCK_AMAZON:-1} Apple=${BLOCK_APPLE:-1} ByteDance=${BLOCK_BYTEDANCE:-1}"
+    if command -v nft >/dev/null 2>&1; then
+        echo "--- Kernel nftables counters ---"
+        nft list table inet prime_firewall 2>/dev/null | grep -E "counter|chain" || echo "(prime_firewall table not loaded)"
+    fi
+}
+
+cmd_reload() {
+    load_conf
+    if [ "${PRIME_FW_MODE:-strict}" = "panic" ]; then
+        nft -f - <<'EOF'
+flush ruleset
+table inet prime_firewall {
+    chain input { type filter hook input priority 0; policy drop; iif "lo" accept; }
+    chain forward { type filter hook forward priority 0; policy drop; }
+    chain output { type filter hook output priority 0; policy drop; oif "lo" accept; }
+}
+EOF
+        rm -f "$STATE_FILE" 2>/dev/null || true
+        echo "[prime-firewall] PANIC mode active: all non-loopback traffic dropped."
+        return 0
+    fi
+
+    fp="$(fw_fingerprint)"
+    last="$(cat "$STATE_FILE" 2>/dev/null || true)"
+    if [ -n "$fp" ] && [ "$last" = "$fp" ]; then
+        if ! command -v nft >/dev/null 2>&1 || nft list table inet prime_firewall >/dev/null 2>&1; then
+            echo "[prime-firewall] Rules unchanged; already loaded (mode: ${PRIME_FW_MODE})."
+            return 0
+        fi
+    fi
+
+    if command -v unbound-checkconf >/dev/null 2>&1; then
+        unbound-checkconf /etc/unbound/unbound.conf
+        unbound-control reload >/dev/null 2>&1 || systemctl restart unbound || true
+    fi
+    if command -v nft >/dev/null 2>&1; then
+        # Check the whole ruleset before it touches the live kernel table.
+        if ! nft -c -f "$NFT_FILE"; then
+            echo "[prime-firewall] nftables check failed; live rules were not changed." >&2
+            exit 1
+        fi
+        nft -f "$NFT_FILE"
+    fi
+    save_state "$fp"
+    echo "[prime-firewall] Reloaded Unbound and nftables ruleset (mode: ${PRIME_FW_MODE})."
+}
+
+cmd_check_domain() {
+    dom="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/\.$//')"
+    # 1. Check allowlist first (exact or parent domain match)
+    if [ -f "$ALLOWLIST" ]; then
+        if awk -v d="$dom" '!/^#/ && $1=="DOMAIN" { a=tolower($2); if (d==a || substr(d, length(d)-length(a))=="."a) found=1 } END { exit !found }' "$ALLOWLIST"; then
+            echo "ALLOWED ($dom matches allowlist.conf)"
+            return 0
+        fi
+    fi
+    # 2. Check compiled Unbound sinkhole (honors company toggles + security_threats.list)
+    if [ -f "$GEN_DIR/unbound-block.conf" ]; then
+        if awk -v d="$dom" '
+            /local-zone:/ {
+                gsub(/["]/, "", $2); sub(/\.$/, "", $2); a=tolower($2);
+                if (d==a || (length(d)>length(a) && substr(d, length(d)-length(a))=="."a)) found=1
+            }
+            END { exit !found }
+        ' "$GEN_DIR/unbound-block.conf"; then
+            echo "BLOCKED ($dom matches active Prime Firewall sinkhole)"
+            return 0
+        fi
+    elif grep -Rqs "DOMAIN ${dom}$" "$LIST_DIR"; then
+        echo "BLOCKED ($dom matches Prime Firewall tracking/company domain rule)"
+        return 0
+    fi
+    echo "ALLOWED ($dom resolved via local Unbound root recursion)"
+}
+
+cmd="${1:-status}"
+case "$cmd" in
+    status)
+        cmd_status
+        ;;
+    mode)
+        new_mode="${2:-}"
+        case "$new_mode" in
+            strict|balanced|audit|panic)
+                load_conf
+                if [ "$(conf_value PRIME_FW_MODE)" = "$new_mode" ]; then
+                    echo "[prime-firewall] Mode is already $new_mode; no reload needed."
+                    exit 0
+                fi
+                set_conf_key "PRIME_FW_MODE" "\"$new_mode\""
+                bash "$LIST_DIR/build-lists.sh"
+                cmd_reload
+                ;;
+            *)
+                echo "Invalid mode: $new_mode (expected strict|balanced|audit|panic)" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+    enable-company|disable-company)
+        comp="${2:-}"
+        upper="$(printf '%s' "$comp" | tr '[:lower:]' '[:upper:]')"
+        case "$upper" in
+            GOOGLE|META|MICROSOFT|AMAZON|APPLE|BYTEDANCE)
+                val=1
+                [ "$cmd" = "disable-company" ] && val=0
+                load_conf
+                if [ "$(conf_value "BLOCK_${upper}")" = "$val" ]; then
+                    echo "[prime-firewall] BLOCK_${upper} is already $val; no reload needed."
+                    exit 0
+                fi
+                set_conf_key "BLOCK_${upper}" "$val"
+                bash "$LIST_DIR/build-lists.sh"
+                cmd_reload
+                ;;
+            *)
+                echo "Unknown company: $comp" >&2
+                exit 1
+                ;;
+        esac
+        ;;
+    allow)
+        kind="${2:-}"
+        value="${3:-}"
+        [ -n "$kind" ] && [ -n "$value" ] || { usage; exit 1; }
+        entry="$kind $value"
+        if [ -f "$ALLOWLIST" ] && grep -Fxq "$entry" "$ALLOWLIST"; then
+            echo "[prime-firewall] $entry is already allowed; no reload needed."
+            exit 0
+        fi
+        printf '%s\n' "$entry" >> "$ALLOWLIST"
+        bash "$LIST_DIR/build-lists.sh"
+        cmd_reload
+        ;;
+    allow-temp)
+        ip="${2:-}"
+        ttl="${3:-1h}"
+        [ -n "$ip" ] || { usage; exit 1; }
+        if command -v nft >/dev/null 2>&1; then
+            case "$ip" in
+                *:*) nft add element inet prime_firewall operator_allowed_v6 "{ $ip timeout $ttl }" ;;
+                *)   nft add element inet prime_firewall operator_allowed_v4 "{ $ip timeout $ttl }" ;;
+            esac
+            echo "[prime-firewall] Temporarily allowed $ip for $ttl."
+        else
+            echo "[prime-firewall] nft not available; cannot add live element." >&2
+            exit 1
+        fi
+        ;;
+    check-domain)
+        dom="${2:-}"
+        [ -n "$dom" ] || { usage; exit 1; }
+        cmd_check_domain "$dom"
+        ;;
+    audit)
+        load_conf
+        echo "=== Prime Firewall Security Audit ==="
+        echo "resolv.conf : $(grep -m1 '^nameserver' /etc/resolv.conf 2>/dev/null || echo unreadable)"
+        echo "blocklists  : $(wc -l < "$GEN_DIR/unbound-block.conf" 2>/dev/null || echo 0) sinkhole entries"
+        if command -v nft >/dev/null 2>&1; then
+            nft list table inet prime_firewall 2>/dev/null | grep -E "PRIME-FW|counter" | tail -n 20 || true
+        fi
+        ;;
+    rebuild)
+        bash "$LIST_DIR/build-lists.sh"
+        ;;
+    reload)
+        cmd_reload
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac

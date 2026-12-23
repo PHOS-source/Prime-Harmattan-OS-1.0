@@ -1,0 +1,30 @@
+#!/bin/sh
+# Prime OS: speak Asante Twi text with the offline sherpa-onnx nano-twi voice.
+# Usage: prime-voice-sherpa "Awurade ne me hwɛfoɔ." [out.wav]
+set -eu
+
+ARCH="$(uname -m)"
+case "$ARCH" in
+    aarch64|arm64) ARCH="aarch64" ;;
+    *) ARCH="x86_64" ;;
+esac
+
+RT="/usr/lib/prime/voice-runtime/$ARCH/sherpa-onnx"
+VOICE_DIR="${PRIME_VOICE_DIR:-/usr/share/prime/voices}/tw-asante"
+TEXT="${1:?usage: prime-voice-sherpa <text> [out.wav]}"
+OUT="${2:-/tmp/prime-voice-tw.wav}"
+
+if [ ! -x "$RT/sherpa-onnx-offline-tts" ]; then
+    echo "prime-voice-sherpa: sherpa-onnx runtime not found at $RT/sherpa-onnx-offline-tts" >&2
+    exit 1
+fi
+
+export LD_LIBRARY_PATH="$RT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+"$RT/sherpa-onnx-offline-tts" \
+    --matcha-acoustic-model="$VOICE_DIR/twi_ep045_steps2.onnx" \
+    --matcha-vocoder="$VOICE_DIR/vocos-22khz-univ.onnx" \
+    --tokens="$VOICE_DIR/tokens.txt" \
+    --data-dir="$VOICE_DIR/espeak-ng-data" \
+    --text="$TEXT" \
+    --output-filename="$OUT"
+echo "$OUT"

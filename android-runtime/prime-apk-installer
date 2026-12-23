@@ -1,0 +1,156 @@
+#!/bin/sh
+# Prime OS Package Installer (supports Android 7-17 .apk/.xapk via Waydroid & native .tar.zst)
+# Real install path: Waydroid/ART (waydroid app install), or adb when a device is attached.
+set -eu
+
+CMD="${1:-help}"
+PKG="${2:-}"
+INSTALLED_DB="${PRIME_PKG_DB:-/var/lib/prime-pkg/installed.list}"
+WAYDROID_BIN="${PRIME_WAYDROID_BIN:-waydroid}"
+mkdir -p "$(dirname "$INSTALLED_DB")"
+
+log() { echo "[prime-pkg-installer] $*"; }
+
+have_waydroid() { command -v "$WAYDROID_BIN" >/dev/null 2>&1; }
+have_adb() { command -v adb >/dev/null 2>&1 && adb get-state >/dev/null 2>&1; }
+
+json_text() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+
+record_pkg() {
+    printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$3" >> "$INSTALLED_DB"
+}
+
+# Install split APKs into Waydroid with one Android installer session (pm install-create/write/commit).
+install_split_pm() {
+    total=0
+    for f in "$@"; do
+        sz=$(wc -c < "$f" | tr -d ' ')
+        total=$((total + sz))
+    done
+    "$WAYDROID_BIN" shell true >/dev/null 2>&1 || return 1
+    create="$("$WAYDROID_BIN" shell pm install-create -r -g -S "$total" 2>&1)" || return 1
+    sid="$(printf '%s' "$create" | sed -n 's/.*\[\([0-9][0-9]*\)\].*/\1/p' | head -n1)"
+    [ -n "$sid" ] || return 1
+    i=0
+    for f in "$@"; do
+        i=$((i + 1))
+        sz=$(wc -c < "$f" | tr -d ' ')
+        part="prime-part-$i.apk"
+        if ! "$WAYDROID_BIN" shell "cat > /data/local/tmp/$part" < "$f" >/dev/null 2>&1 || \
+           ! "$WAYDROID_BIN" shell pm install-write -S "$sz" "$sid" "$part" "/data/local/tmp/$part" >/dev/null 2>&1; then
+            "$WAYDROID_BIN" shell pm install-abandon "$sid" >/dev/null 2>&1 || true
+            return 1
+        fi
+    done
+    if ! "$WAYDROID_BIN" shell pm install-commit "$sid" >/dev/null 2>&1; then
+        return 1
+    fi
+    "$WAYDROID_BIN" shell "rm -f /data/local/tmp/prime-part-*.apk" >/dev/null 2>&1 || true
+    return 0
+}
+
+# Install one or more APK files that belong to the same package.
+install_apk_files() {
+    pkg_name="$1"; shift
+    all=""
+    for f in "$@"; do all="$all $f"; done
+    if have_waydroid; then
+        if [ "$#" -gt 1 ] && "$WAYDROID_BIN" app --help 2>&1 | grep -q 'install-multiple'; then
+            # shellcheck disable=SC2086
+            "$WAYDROID_BIN" app install-multiple $all
+        elif [ "$#" -gt 1 ] && install_split_pm "$@"; then
+            : # split session installed all parts together
+        else
+            # Base APK first, then split configuration APKs.
+            for f in "$@"; do
+                "$WAYDROID_BIN" app install "$f"
+            done
+        fi
+    elif have_adb; then
+        if [ "$#" -gt 1 ]; then
+            # shellcheck disable=SC2086
+            adb install-multiple -r -g $all
+        else
+            adb install -r -g "$1"
+        fi
+    else
+        echo "Error: Android runtime is not installed. Run 'prime-android-setup install init' first." >&2
+        return 1
+    fi
+    record_pkg "$pkg_name" "$(basename "$INSTALL_PKG_NAME")" "android-package"
+}
+
+install_xapk() {
+    file="$1"
+    tmp="${TMPDIR:-/tmp}/prime-xapk-$$"
+    rm -rf "$tmp"
+    mkdir -p "$tmp"
+    trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+    if ! command -v unzip >/dev/null 2>&1; then
+        echo "Error: unzip is required to install .xapk packages." >&2
+        return 1
+    fi
+    unzip -q -o "$file" -d "$tmp"
+    pkg_name="$(sed -n 's/.*"package_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$tmp/manifest.json" 2>/dev/null | head -n1)"
+    if [ -z "$pkg_name" ]; then
+        pkg_name="$(basename "$file" .xapk)"
+    fi
+    log "XAPK package: $pkg_name"
+    base=""
+    splits=""
+    for f in "$tmp"/*.apk; do
+        [ -f "$f" ] || continue
+        case "$(basename "$f")" in
+            config.*) splits="$splits $f" ;;
+            *) base="$f" ;;
+        esac
+    done
+    if [ -z "$base" ]; then
+        echo "Error: XAPK has no base APK." >&2
+        return 1
+    fi
+    # shellcheck disable=SC2086
+    set -- "$base" $splits
+    install_apk_files "$pkg_name" "$@"
+    rm -rf "$tmp"
+    trap - EXIT HUP INT TERM
+}
+
+case "$CMD" in
+    install)
+        [ -n "$PKG" ] && [ -f "$PKG" ] || { echo "Error: Package file not found: $PKG" >&2; exit 1; }
+        INSTALL_PKG_NAME="$PKG"
+        case "$PKG" in
+            *.apk)
+                log "Installing APK through the Android runtime (Waydroid/ART)..."
+                install_apk_files "$(basename "$PKG" .apk)" "$PKG"
+                ;;
+            *.xapk|*.apks)
+                log "Installing split Android package (XAPK) through the Android runtime..."
+                install_xapk "$PKG"
+                ;;
+            *.tar.zst|*.tar.xz)
+                log "Extracting native Prime OS package..."
+                tar -xf "$PKG" -C /
+                record_pkg "$(basename "$PKG" .tar.zst)" "$(basename "$PKG")" "native"
+                ;;
+            *)
+                echo "Unsupported package format: $PKG (supported: .apk, .xapk, .apks, .tar.zst, .tar.xz)" >&2
+                exit 1
+                ;;
+        esac
+        echo "[prime-pkg-installer] Installed $(basename "$PKG")."
+        ;;
+    list)
+        if [ -f "$INSTALLED_DB" ]; then
+            cat "$INSTALLED_DB"
+        else
+            echo "(No user packages installed yet)"
+        fi
+        ;;
+    *)
+        echo "Usage: prime-pkg-installer {install <file.apk|file.xapk|file.tar.zst>|list}"
+        ;;
+esac

@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "offline": true,
+  "dir": "/usr/lib/prime/voice-runtime",
+  "architectures": ["x86_64", "aarch64"],
+  "runtimes": [
+    {
+      "id": "piper",
+      "name": "Piper",
+      "version": "2023.11.14-2",
+      "engine": "piper",
+      "bin": "x86_64/piper/piper",
+      "bin_aarch64": "aarch64/piper/piper",
+      "wrapper": "/usr/bin/prime-voice-piper",
+      "source": "https://github.com/rhasspy/piper/releases/tag/2023.11.14-2",
+      "used_by": "Prime AOS English (Male) voice"
+    },
+    {
+      "id": "sherpa-onnx",
+      "name": "sherpa-onnx",
+      "version": "2.0.4",
+      "engine": "sherpa-onnx",
+      "bin": "x86_64/sherpa-onnx/sherpa-onnx-offline-tts",
+      "bin_aarch64": "aarch64/sherpa-onnx/sherpa-onnx-offline-tts",
+      "wrapper": "/usr/bin/prime-voice-sherpa",
+      "source": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
+      "used_by": "Prime AOS Asante Twi voice"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+menu "Prime OS Customizations"
+
+source "$BR2_EXTERNAL_PRIME_OS_PATH/package/prime-system/Config.in"
+
+config BR2_PACKAGE_PRIME_FIREWALL
+    bool "Prime Firewall (Unbound root-recursive DNS + nftables anti-tracking)"
+    default y
+    select BR2_PACKAGE_NFTABLES
+    select BR2_PACKAGE_UNBOUND
+    help
+      Installs Prime Firewall CLI, Unbound root-recursive DNS configuration,
+      and nftables rules blocking third-party DNS leaks and big-company telemetry.
+
+config BR2_PACKAGE_PRIME_SHELL
+    bool "Prime Shell (MeeGo Harmattan 1.2 Qt6/QML UI)"
+    default y
+    select BR2_PACKAGE_QT6BASE
+    select BR2_PACKAGE_QT6DECLARATIVE
+    help
+      Installs the MeeGo Harmattan 1.2 inspired Qt6/QML 3-pane swipe shell.
+
+endmenu

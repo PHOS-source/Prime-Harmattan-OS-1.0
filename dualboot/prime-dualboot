@@ -1,0 +1,287 @@
+#!/system/bin/sh
+# Prime Dual-Boot for Android phones
+#
+# Keeps Prime OS and Android on one phone and starts the OS you pick at the
+# next restart. It works on any Android phone with root (Magisk or KernelSU)
+# or with Termux + proot. It does not touch the stock boot image.
+#
+# Commands:
+#   prime-dualboot detect                    Show phone model, Android version, ABI and root state
+#   prime-dualboot install [--image PATH]    Write boot.cfg and install the restart hook
+#   prime-dualboot next prime|android        Pick the OS for the next restart
+#   prime-dualboot boot                      Restart hook: starts Prime OS when next=prime
+#   prime-dualboot status                    Show the saved OS, failed boots, image and hook
+#   prime-dualboot recover                   Force Android at the next restart
+#   prime-dualboot uninstall                 Remove the restart hook (keeps the image)
+
+set -u
+
+PRIME_DIR="${PRIME_DIR:-/sdcard/PrimeOS}"
+if [ -d /storage/emulated/0 ] && [ ! -d "$PRIME_DIR" ]; then
+    PRIME_DIR="/storage/emulated/0/PrimeOS"
+fi
+IMG="$PRIME_DIR/prime-os-rootfs.img"
+CFG="$PRIME_DIR/boot.cfg"
+LOGDIR="$PRIME_DIR/logs"
+HOOK_MAGISK="/data/adb/service.d/prime-dualboot.sh"
+HOME_DIR="${HOME:-/data/data/com.termux/files/home}"
+HOOK_TERMUX="$HOME_DIR/.termux/boot/prime-dualboot"
+APPDIR="/data/adb/prime-dualboot"
+ROOT_MNT="/data/local/tmp/prime-root"
+SELF="$(readlink -f "$0" 2>/dev/null || echo "$0")"
+MAX_FAILS=3
+
+is_root() {
+    [ "$(id -u 2>/dev/null || echo 1)" = "0" ]
+}
+
+prop() {
+    if command -v getprop >/dev/null 2>&1; then
+        getprop "$1" 2>/dev/null
+    fi
+}
+
+cfg_get() {
+    key="$1"; def="$2"
+    if [ -f "$CFG" ]; then
+        v="$(grep -m1 "^$key=" "$CFG" 2>/dev/null | cut -d= -f2-)"
+        if [ -n "$v" ]; then echo "$v"; return; fi
+    fi
+    echo "$def"
+}
+
+cfg_set() {
+    key="$1"; val="$2"
+    mkdir -p "$PRIME_DIR" 2>/dev/null
+    [ -f "$CFG" ] || printf '# Prime OS dual-boot config\n' > "$CFG"
+    if grep -q "^$key=" "$CFG" 2>/dev/null; then
+        sed -i "s|^$key=.*|$key=$val|" "$CFG"
+    else
+        echo "$key=$val" >> "$CFG"
+    fi
+}
+
+log() {
+    mkdir -p "$LOGDIR" 2>/dev/null
+    echo "$(date '+%Y-%m-%d %H:%M:%S' 2>/dev/null || echo now) $*" >> "$LOGDIR/boot.log" 2>/dev/null
+}
+
+write_default_cfg() {
+    [ -f "$CFG" ] || printf '# Prime OS dual-boot config\n' > "$CFG"
+    [ "$(cfg_get next '')" = "" ] && cfg_set next android
+    [ "$(cfg_get timeout '')" = "" ] && cfg_set timeout 8
+    [ "$(cfg_get mode '')" = "" ] && cfg_set mode "$(is_root && echo root || echo proot)"
+    [ "$(cfg_get image '')" = "" ] && cfg_set image "$IMG"
+    [ "$(cfg_get fails '')" = "" ] && cfg_set fails 0
+}
+
+cmd_detect() {
+    echo "brand=$(prop ro.product.brand || echo unknown)"
+    echo "model=$(prop ro.product.model || echo unknown)"
+    echo "android=$(prop ro.build.version.release || echo unknown)"
+    echo "sdk=$(prop ro.build.version.sdk || echo unknown)"
+    echo "abi=$(prop ro.product.cpu.abi || echo unknown)"
+    echo "kernel=$(uname -r 2>/dev/null || echo unknown)"
+    if is_root; then echo "root=yes"; else echo "root=no"; fi
+    if command -v magisk >/dev/null 2>&1; then echo "root_manager=magisk"
+    elif command -v ksud >/dev/null 2>&1; then echo "root_manager=kernelsu"
+    else echo "root_manager=none"; fi
+    if command -v proot >/dev/null 2>&1; then echo "proot=yes"; else echo "proot=no"; fi
+}
+
+cmd_install() {
+    image="$IMG"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --image) shift; image="${1:-$IMG}" ;;
+        esac
+        shift
+    done
+    mkdir -p "$PRIME_DIR" "$LOGDIR" 2>/dev/null
+    IMG="$image"
+    cfg_set image "$IMG"
+    write_default_cfg
+
+    if [ ! -f "$IMG" ]; then
+        echo "Prime Harmattan OS image not found: $IMG"
+        echo "Copy prime-os-rootfs.img to $PRIME_DIR first (adb push)."
+        return 1
+    fi
+
+    if is_root && [ -d /data/adb ]; then
+        mkdir -p /data/adb/service.d
+        cp "$SELF" "$APPDIR" && chmod 0755 "$APPDIR"
+        cat > "$HOOK_MAGISK" <<EOF
+#!/system/bin/sh
+# Prime Dual-Boot restart hook. Runs at every Android boot.
+PRIME_DIR="$PRIME_DIR" $APPDIR boot >> $LOGDIR/boot.log 2>&1
+EOF
+        chmod 0755 "$HOOK_MAGISK"
+        cfg_set mode root
+        echo "Restart hook installed: $HOOK_MAGISK"
+    elif [ -d "$HOME_DIR/.termux" ] || [ -d "$HOME_DIR" ] && command -v proot >/dev/null 2>&1; then
+        mkdir -p "$HOME_DIR/.termux/boot"
+        cat > "$HOOK_TERMUX" <<EOF
+#!/data/data/com.termux/files/usr/bin/sh
+PRIME_DIR="$PRIME_DIR" "$SELF" boot >> $LOGDIR/boot.log 2>&1
+EOF
+        chmod 0755 "$HOOK_TERMUX"
+        cfg_set mode proot
+        echo "Termux:Boot hook installed: $HOOK_TERMUX"
+    else
+        echo "No boot hook folder found."
+        echo "Install Magisk (root) or Termux:Boot, then run install again."
+        return 1
+    fi
+
+    echo "Installed. Next restart: $(cfg_get next android)"
+    echo "Set it with: prime-dualboot next prime"
+}
+
+cmd_next() {
+    want="${1:-}"
+    case "$want" in
+        prime|android)
+            mkdir -p "$PRIME_DIR" 2>/dev/null
+            cfg_set next "$want"
+            echo "Next restart will start: $want"
+            log "next set to $want"
+            ;;
+        *)
+            echo "Usage: prime-dualboot next prime|android"
+            return 1
+            ;;
+    esac
+}
+
+cmd_status() {
+    write_default_cfg
+    if [ -f "$IMG" ]; then
+        size="$(du -h "$IMG" 2>/dev/null | cut -f1)"
+        [ -n "$size" ] || size="present"
+    else
+        size="missing"
+    fi
+    echo "device=$(prop ro.product.model || echo unknown)"
+    echo "next=$(cfg_get next android)"
+    echo "fails=$(cfg_get fails 0)/$MAX_FAILS"
+    echo "mode=$(cfg_get mode root)"
+    echo "image=$IMG ($size)"
+    if [ -f "$HOOK_MAGISK" ]; then echo "hook=$HOOK_MAGISK"
+    elif [ -f "$HOOK_TERMUX" ]; then echo "hook=$HOOK_TERMUX"
+    else echo "hook=none"; fi
+}
+
+cmd_recover() {
+    cfg_set next android
+    cfg_set fails 0
+    log "recover: forced Android and cleared the failed count"
+    echo "Safe choice saved: Android starts at the next restart."
+}
+
+cmd_uninstall() {
+    rm -f "$HOOK_MAGISK" "$HOOK_TERMUX" "$APPDIR" 2>/dev/null
+    echo "Restart hook removed. The image in $PRIME_DIR is kept."
+}
+
+cmd_boot() {
+    mkdir -p "$LOGDIR" 2>/dev/null
+    next="$(cfg_get next android)"
+    fails="$(cfg_get fails 0)"
+    image="$(cfg_get image "$IMG")"
+    mode="$(cfg_get mode root)"
+    log "boot hook: next=$next fails=$fails mode=$mode"
+    echo "Prime Dual-Boot: next=$next fails=$fails"
+
+    if [ "$next" != "prime" ]; then
+        echo "Android starts normally."
+        return 0
+    fi
+
+    if [ ! -f "$image" ]; then
+        echo "Prime Harmattan OS image is missing: $image"
+        cfg_set next android
+        cfg_set fails 0
+        return 1
+    fi
+
+    if [ "$fails" -ge "$MAX_FAILS" ] 2>/dev/null; then
+        echo "Prime Harmattan OS failed $fails times. Safe mode: Android starts."
+        cfg_set next android
+        cfg_set fails 0
+        return 0
+    fi
+
+    cfg_set fails "$((fails + 1))"
+    log "starting Prime Harmattan OS from $image"
+
+    if [ "$mode" = "root" ] && is_root; then
+        mkdir -p "$ROOT_MNT"
+        if ! mount -o loop,rw "$image" "$ROOT_MNT" 2>/dev/null; then
+            mount -t ext4 -o loop,rw "$image" "$ROOT_MNT" 2>/dev/null || true
+        fi
+        if [ ! -x "$ROOT_MNT/sbin/init" ] && [ ! -x "$ROOT_MNT/init" ]; then
+            echo "The image has no /sbin/init. Back to Android."
+            umount "$ROOT_MNT" 2>/dev/null
+            log "image mount failed"
+            cfg_set next android
+            cfg_set fails 0
+            return 1
+        fi
+        for d in dev proc sys; do
+            mount --bind "/$d" "$ROOT_MNT/$d" 2>/dev/null || true
+        done
+        echo "Starting Prime Harmattan OS in a container on the Android kernel..."
+        if [ -x "$ROOT_MNT/sbin/init" ]; then
+            chroot "$ROOT_MNT" /sbin/init
+        else
+            chroot "$ROOT_MNT" /init
+        fi
+        for d in sys proc dev; do
+            umount "$ROOT_MNT/$d" 2>/dev/null || true
+        done
+        umount "$ROOT_MNT" 2>/dev/null || true
+    elif command -v proot >/dev/null 2>&1; then
+        root_dir="$PRIME_DIR/proot-root"
+        if [ ! -x "$root_dir/sbin/init" ] && [ ! -x "$root_dir/init" ]; then
+            echo "proot needs an unpacked root at $root_dir. Back to Android."
+            log "proot root missing"
+            cfg_set next android
+            cfg_set fails 0
+            return 1
+        fi
+        echo "Starting Prime Harmattan OS with proot..."
+        if [ -x "$root_dir/sbin/init" ]; then
+            proot -r "$root_dir" -b /dev -b /proc -b /sys /sbin/init
+        else
+            proot -r "$root_dir" -b /dev -b /proc -b /sys /init
+        fi
+    else
+        echo "Root or proot is needed to start Prime Harmattan OS."
+        cfg_set next android
+        cfg_set fails 0
+        return 1
+    fi
+
+    # Prime OS exited. Go back to Android on the next restart.
+    log "Prime Harmattan OS exited; next boot is Android"
+    cfg_set fails 0
+    cfg_set next android
+}
+
+cmd="${1:-status}"
+[ $# -gt 0 ] && shift
+case "$cmd" in
+    detect) cmd_detect ;;
+    install) cmd_install "$@" ;;
+    next) cmd_next "$@" ;;
+    boot) cmd_boot ;;
+    status) cmd_status ;;
+    recover) cmd_recover ;;
+    uninstall) cmd_uninstall ;;
+    *)
+        echo "Prime Dual-Boot for Android phones"
+        echo "Usage: prime-dualboot detect|install|next <prime|android>|boot|status|recover|uninstall"
+        exit 1
+        ;;
+esac

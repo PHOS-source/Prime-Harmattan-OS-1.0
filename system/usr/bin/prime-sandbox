@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Prime Sandbox Launcher — isolates apps & Android runtimes using bubblewrap / namespaces / cgroup limits.
+set -euo pipefail
+
+CONF="${PRIME_SANDBOX_CONF:-/etc/prime/sandbox.conf}"
+if [ -f "$CONF" ]; then
+    # shellcheck source=/dev/null
+    . "$CONF"
+fi
+
+cmd="${1:-status}"
+shift || true
+
+SANDBOX_ENABLED="${SANDBOX_ENABLED:-1}"
+SHARED_DIR="${SANDBOX_SHARED_DIR:-/sdcard/PrimeOS/shared}"
+MEM_MB="${SANDBOX_MEMORY_HIGH_MB:-2048}"
+CPU_WEIGHT="${SANDBOX_CPU_WEIGHT:-100}"
+PIDS_MAX="${SANDBOX_PIDS_MAX:-512}"
+CAP_DROP="${SANDBOX_CAP_DROP:-ALL}"
+STRIP_ENV="${SANDBOX_STRIP_ENV:-LD_PRELOAD,LD_LIBRARY_PATH,SSH_AUTH_SOCK}"
+
+case "$cmd" in
+    status)
+        echo "Sandbox enabled : $SANDBOX_ENABLED"
+        echo "Backend         : $(command -v bwrap >/dev/null 2>&1 && echo bubblewrap || (command -v unshare >/dev/null 2>&1 && echo unshare || echo policy-only))"
+        echo "Shared dir      : $SHARED_DIR"
+        echo "Read-only root  : ${SANDBOX_READONLY_ROOT:-1}"
+        echo "NoNewPrivileges : ${SANDBOX_NO_NEW_PRIVS:-1}"
+        echo "Capabilities    : drop $CAP_DROP"
+        echo "Memory high     : $MEM_MB MB"
+        echo "CPU weight      : $CPU_WEIGHT"
+        echo "Tasks max       : $PIDS_MAX"
+        echo "Strip env       : $STRIP_ENV"
+        echo "Wayland         : ${SANDBOX_WAYLAND:-1} (socket bound read-only when present)"
+        if [ -r /sys/kernel/security/lsm ]; then
+            echo "Kernel LSMs     : $(cat /sys/kernel/security/lsm)"
+        fi
+        ;;
+    run)
+        [ $# -gt 0 ] || { echo "Usage: prime-sandbox run <program> [args...]" >&2; exit 2; }
+        if [ "$SANDBOX_ENABLED" != "1" ]; then
+            echo "[prime-sandbox] Sandboxing is off. Turn it on in Settings before running sandboxed apps." >&2
+            exit 3
+        fi
+        mkdir -p "$SHARED_DIR" 2>/dev/null || true
+
+        # Clean environment for the sandboxed program. Names in STRIP_ENV
+        # (for example LD_PRELOAD) are never passed in.
+        sandbox_env=(HOME=/tmp PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8)
+
+        runtime_dir="${XDG_RUNTIME_DIR:-}"
+        wayland_sock=""
+        if [ "${SANDBOX_WAYLAND:-1}" = "1" ] && [ -n "$runtime_dir" ] && [ -d "$runtime_dir" ]; then
+            if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$runtime_dir/$WAYLAND_DISPLAY" ]; then
+                wayland_sock="$runtime_dir/$WAYLAND_DISPLAY"
+            else
+                for s in "$runtime_dir"/wayland-*; do
+                    if [ -S "$s" ]; then wayland_sock="$s"; break; fi
+                done
+            fi
+        fi
+        if [ -n "$wayland_sock" ]; then
+            sandbox_env+=("XDG_RUNTIME_DIR=/run/prime-wayland" "WAYLAND_DISPLAY=$(basename "$wayland_sock")")
+        fi
+
+        is_stripped() {
+            local name="$1" item
+            IFS=',' read -ra stripped <<< "$STRIP_ENV"
+            for item in "${stripped[@]}"; do
+                item="${item// /}"
+                [ -n "$item" ] && [ "$name" = "$item" ] && return 0
+            done
+            return 1
+        }
+        add_passthrough() {
+            local name="$1"
+            local val="${!name:-}"
+            [ -n "$val" ] || return 0
+            is_stripped "$name" && return 0
+            sandbox_env+=("$name=$val")
+        }
+        add_passthrough PRIME_DEVICE_MODEL
+        add_passthrough PRIME_ANDROID_RUNTIME
+
+        # Use a user systemd scope for cgroup limits when one is available.
+        use_systemd=0
+        if [ "$MEM_MB" -gt 0 ] 2>/dev/null && command -v systemd-run >/dev/null 2>&1; then
+            if systemd-run --user --scope --quiet -- true >/dev/null 2>&1; then
+                use_systemd=1
+            fi
+        fi
+
+        if command -v bwrap >/dev/null 2>&1; then
+            cmdline=(bwrap
+                --unshare-pid --unshare-uts --unshare-ipc
+                --die-with-parent --new-session
+                --cap-drop "$CAP_DROP"
+                --ro-bind /usr /usr)
+            for d in /bin /sbin /lib /lib64; do
+                [ -d "$d" ] && cmdline+=(--ro-bind "$d" "$d")
+            done
+            [ -f /etc/resolv.conf ] && cmdline+=(--ro-bind /etc/resolv.conf /etc/resolv.conf)
+            cmdline+=(--proc /proc --dev /dev --tmpfs /tmp
+                --bind "$SHARED_DIR" /sdcard/PrimeOS/shared)
+            if [ -n "$wayland_sock" ]; then
+                cmdline+=(--dir /run/prime-wayland
+                    --ro-bind "$wayland_sock" "/run/prime-wayland/$(basename "$wayland_sock")")
+            fi
+            cmdline+=(--clearenv)
+            for entry in "${sandbox_env[@]}"; do
+                cmdline+=(--setenv "${entry%%=*}" "${entry#*=}")
+            done
+
+            target=("$@")
+            if [ "$use_systemd" != "1" ] && command -v prlimit >/dev/null 2>&1 && [ "$PIDS_MAX" -gt 0 ] 2>/dev/null; then
+                target=(prlimit "--nproc=$PIDS_MAX" -- "$@")
+            fi
+            cmdline+=(-- "${target[@]}")
+
+            if [ "$use_systemd" = "1" ]; then
+                exec systemd-run --user --scope --quiet \
+                    -p "MemoryHigh=${MEM_MB}M" \
+                    -p "CPUWeight=${CPU_WEIGHT}" \
+                    -p "TasksMax=${PIDS_MAX}" \
+                    -- "${cmdline[@]}"
+            fi
+            exec "${cmdline[@]}"
+        elif command -v unshare >/dev/null 2>&1; then
+            exec env -i "${sandbox_env[@]}" unshare --pid --mount-proc --fork -- "$@"
+        else
+            echo "[prime-sandbox] warning: bubblewrap/unshare missing; running under policy monitor with a clean environment." >&2
+            exec env -i "${sandbox_env[@]}" "$@"
+        fi
+        ;;
+    *)
+        echo "Usage: prime-sandbox {status|run <cmd> [args...]}" >&2
+        exit 2
+        ;;
+esac

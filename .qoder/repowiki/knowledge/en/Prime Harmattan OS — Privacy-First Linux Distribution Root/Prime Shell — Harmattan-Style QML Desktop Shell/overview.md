@@ -1,0 +1,1 @@
+Qt6/QML desktop shell that reproduces the MeeGo Harmattan N9 gesture-first UI (three-pane home, lock screen, status drawer) and hosts Prime OS built-in apps.

@@ -1,0 +1,1 @@
+`make fetch-kernel && make build-lists && make build` produces `out/prime-os.iso`; `make build-android` produces the ARM64 Android image; `make run` boots the ISO via QEMU; `make system` / `make install-system` / `make test-system` build and test the C subsystems independently; on Windows, `scripts/setup-wsl-and-qemu.ps1` prepares WSL2+QEMU before running any `make` target.

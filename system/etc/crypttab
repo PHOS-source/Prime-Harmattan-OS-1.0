@@ -1,0 +1,4 @@
+# Prime OS encrypted root volume (LUKS2, AES-256-XTS, Argon2id).
+# discard passes TRIM to eMMC/UFS so the flash stays fast.
+# no-read-workqueue and no-write-workqueue use per-CPU dm-crypt workers for faster I/O.
+cryptroot  /dev/root  none  luks,discard,no-read-workqueue,no-write-workqueue

@@ -1,0 +1,109 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: en-US
+branch: Q0DeR-MaG1C-BrAnCh-Fo2-NoN-GiT-Or-No-C0MmIt
+nodes_managed: true
+exported_at: "2026-12-21T03:35:48Z"
+modules:
+    "":
+        dir_name: Prime Harmattan OS — Privacy-First Linux Distribution Root
+        title: Prime Harmattan OS — Privacy-First Linux Distribution Root
+        scope:
+            - README.md
+            - Makefile
+            - .freebuff/
+            - Eminem_-_Not_Afraid(720p).mp4
+            - Kumasi_in_1950___Rare_Gold_Coast_Archive_Footage_Before_Independence(360p).mp4
+            - OSIBISA_-_Welcome_Home(360p).mp3
+            - aqtinstall.log
+            - folax_ai_draw_762956247-1849229236.png
+        source_files: []
+        children:
+            - android_runtime
+            - buildroot_rootfs
+            - firewall
+            - kernel_config
+            - scripts
+            - system_core
+            - tests
+            - ui_qml_shell
+        depends_on: []
+        related_to: []
+    android_runtime:
+        dir_name: Android Runtime & Waydroid Compatibility Layer
+        title: Android Runtime & Waydroid Compatibility Layer
+        scope:
+            - android-runtime/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    buildroot_rootfs:
+        dir_name: Buildroot External for Prime Harmattan OS Rootfs
+        title: Buildroot External for Prime Harmattan OS Rootfs
+        scope:
+            - buildroot/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: system_core
+    firewall:
+        dir_name: Prime Firewall — DNS & Kernel Anti-Tracking Firewall
+        title: Prime Firewall — DNS & Kernel Anti-Tracking Firewall
+        scope:
+            - firewall/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: ui_qml_shell
+    kernel_config:
+        dir_name: Prime OS Build & Kernel Configuration
+        title: Prime OS Build & Kernel Configuration
+        scope:
+            - config/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    scripts:
+        dir_name: Prime OS Build, Packaging & Tooling Scripts
+        title: Prime OS Build, Packaging & Tooling Scripts
+        scope:
+            - scripts/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    system_core:
+        dir_name: Prime OS System Core Libraries & Services
+        title: Prime OS System Core Libraries & Services
+        scope:
+            - system/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: buildroot_rootfs
+            - path: tests
+    tests:
+        dir_name: Prime OS Verification & Integration Tests
+        title: Prime OS Verification & Integration Tests
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: system_core
+    ui_qml_shell:
+        dir_name: Prime Shell — Harmattan-Style QML Desktop Shell
+        title: Prime Shell — Harmattan-Style QML Desktop Shell
+        scope:
+            - ui/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: firewall

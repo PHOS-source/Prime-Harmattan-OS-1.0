@@ -1,0 +1,1 @@
+Prime OS privacy firewall that enforces zero third-party DNS via local Unbound and blocks outbound tracking traffic through nftables, with a mode-aware operator approval gate.

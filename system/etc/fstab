@@ -1,0 +1,9 @@
+# Prime OS file system table.
+# Root is mounted read-write on the rootfs image. /var holds app data and
+# logs. /boot is FAT32 for the Android dual-boot files. /tmp is in RAM.
+#
+# /dev/root is unlocked by dm-crypt/LUKS2 (AES-256-XTS, Argon2id) before mount.
+# <device>  <mount>  <type>   <options>                         <dump> <pass>
+/dev/root   /        ext4     rw,noatime,discard,errors=remount-ro 0    1
+tmpfs       /tmp     tmpfs    mode=1777,size=512M,nosuid,nodev  0      0
+tmpfs       /run     tmpfs    mode=0755,size=64M,nosuid,nodev   0      0

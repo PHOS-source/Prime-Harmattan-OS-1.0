@@ -1,0 +1,18 @@
+[Unit]
+Description=Prime Shell (MeeGo Harmattan 1.2 UI)
+After=systemd-user-sessions.service prime-firewall.service prime-gesture.service
+Wants=prime-firewall.service prime-gesture.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/prime-shell
+Restart=always
+RestartSec=2
+Environment=QT_QPA_PLATFORM=eglfs
+Environment=QT_QUICK_CONTROLS_STYLE=Basic
+Environment=QSG_RENDER_LOOP=threaded
+Nice=-5
+OOMScoreAdjust=-500
+
+[Install]
+WantedBy=multi-user.target

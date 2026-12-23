@@ -1,0 +1,10 @@
+# Apple Metrics, Diagnostics & Ad Attribution
+DOMAIN metrics.icloud.com
+DOMAIN metrics.apple.com
+DOMAIN xp.apple.com
+DOMAIN iadsdk.apple.com
+DOMAIN ca.iads.apple.com
+DOMAIN diagnostics.apple.com
+DOMAIN radr.apple.com
+CIDR4 17.0.0.0/8
+CIDR6 2620:149::/32

@@ -1,0 +1,11 @@
+# Amazon Tracking, Metrics & Ad Networks
+DOMAIN amazon-adsystem.com
+DOMAIN aax-us-east.amazon-adsystem.com
+DOMAIN fls-na.amazon.com
+DOMAIN device-metrics-us.amazon.com
+DOMAIN device-metrics-us-2.amazon.com
+DOMAIN mads.amazon.com
+DOMAIN unagi-na.amazon.com
+CIDR4 52.94.224.0/20
+CIDR4 54.239.16.0/20
+CIDR6 2600:1f18::/32

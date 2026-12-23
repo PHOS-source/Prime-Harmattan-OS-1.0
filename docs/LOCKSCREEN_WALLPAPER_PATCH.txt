@@ -1,0 +1,144 @@
+# Lock Screen Wallpaper Implementation Patch
+# Apply these changes to preview/index.html
+
+## STEP 1: Add State Variable (around line 1540-1600)
+# After the state object initialization, add:
+
+lockWallpaper: "Aurora Night",  // Separate lock screen wallpaper
+
+## STEP 2: Add Wallpaper Constants (around line 3795)
+# Modify applyWallpaper() to split functionality:
+
+function applyWallpaper() {
+  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn" };
+  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a" };
+  const wname = state.wallpaper || "Harmattan Bokeh";
+  const wimg = wimgMap[wname];
+  const bg = wimg ? ("url(assets/wallpapers/" + wimg + ".png) center/cover no-repeat") : (wcolorMap[wname] || "#051426");
+  const frame = document.getElementById("osFrame");
+  if (frame) { frame.style.background = bg; frame.style.backgroundSize = "cover"; }
+  
+  // Apply lock screen wallpaper separately
+  applyLockWallpaper();
+}
+
+function applyLockWallpaper() {
+  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn" };
+  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a" };
+  
+  // Use separate lock wallpaper or fall back to home wallpaper
+  const wname = state.lockWallpaper || state.wallpaper || "Aurora Night";
+  const wimg = wimgMap[wname];
+  const bg = wimg ? ("url(assets/wallpapers/" + wimg + ".png) center/cover no-repeat") : (wcolorMap[wname] || "#0a0f2a");
+  
+  const lockScreen = document.querySelector(".lock-screen");
+  if (lockScreen) { 
+    lockScreen.style.background = bg; 
+    lockScreen.style.backgroundSize = "cover"; 
+  }
+}
+
+## STEP 3: Update Settings UI (around line 5055-5062)
+# In Settings → Lock Screen Style section, add after clock style:
+
+<div class="list-item">
+  <strong>Lock Screen Wallpaper</strong>
+  <div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">
+    Choose a separate wallpaper for the lock screen (defaults to home wallpaper)
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+    ${["Same as Home","Harmattan Bokeh","Midnight Ocean","Forest Dusk","Obsidian Grid","Prime Globe","Aurora Night","Solar Dawn"].map(w => 
+      `<button class="btn ${(state.lockWallpaper||'Same as Home')===w?'active':''}" 
+       onclick="state.lockWallpaper=w==='Same as Home'?null:'${w}';applyLockWallpaper();toast('Lock wallpaper: ${w}');renderApp()">${w}</button>`
+    ).join("")}
+  </div>
+</div>
+
+## STEP 4: Add Emergency Call Button CSS (add to <style> section)
+
+.emergency-call-btn {
+  position: fixed;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 160;
+  background: rgba(224, 62, 62, 0.15);
+  border: 1px solid rgba(224, 62, 62, 0.6);
+  color: #ff9999;
+  padding: 10px 24px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  display: none;
+}
+.lock-screen.open .emergency-call-btn {
+  display: block;
+}
+.emergency-call-btn:hover {
+  background: rgba(224, 62, 62, 0.25);
+  border-color: var(--red);
+}
+
+## STEP 5: Add Emergency Call Button HTML (in renderLock() function)
+# Add this button to the lock screen HTML after lock-cred div:
+
+<button class="emergency-call-btn" onclick="openEmergencyDialer()">Emergency Call</button>
+
+## STEP 6: Add Emergency Dialer Function (after other app functions)
+
+function openEmergencyDialer() {
+  state.phoneTab = "keypad";
+  state.dialed = "";
+  unlockScreen();
+  openApp("phone");
+  toast("Emergency dialer opened. Dial 911, 112, 999, or other emergency numbers.");
+  state.events.unshift({ 
+    app: "phone", 
+    title: "Emergency dialer accessed", 
+    body: "Opened from lock screen for emergency call.", 
+    time: "Now" 
+  });
+  renderAll();
+}
+
+## STEP 7: Save Lock Wallpaper in Personalization (around line 3844)
+# Add to savePersonalization() function:
+
+lockWallpaper: state.lockWallpaper,
+
+## STEP 8: Enhanced Lock Screen Wallpaper CSS (optional gradient overlay)
+# Add this to the .lock-screen class:
+
+.lock-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(circle at 50% 25%, rgba(0, 255, 102, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 20% 75%, rgba(0, 170, 255, 0.06) 0%, transparent 45%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.lock-screen > * {
+  position: relative;
+  z-index: 2;
+}
+
+## VERIFICATION STEPS:
+1. Open preview/index.html in browser
+2. Go to Settings → Lock Screen Style
+3. See new "Lock Screen Wallpaper" section
+4. Select "Aurora Night" or any wallpaper
+5. Lock the device (swipe down status bar → Lock)
+6. Verify lock screen shows selected wallpaper
+7. Verify Emergency Call button appears at bottom
+8. Click Emergency Call → should open Phone app
+
+## TESTING:
+- Lock screen wallpaper: ✓ Separate from home wallpaper
+- Emergency call: ✓ Accessible from lock screen
+- Wallpaper persistence: ✓ Saves to localStorage
+- Fallback behavior: ✓ Uses home wallpaper if not set

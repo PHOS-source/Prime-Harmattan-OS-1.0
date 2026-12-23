@@ -1,0 +1,1390 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import "theme"
+import "components"
+import "apps"
+
+ApplicationWindow {
+    id: root
+    visible: true
+    width: 1024
+    height: 768
+    title: "Prime Harmattan OS — Harmattan Shell"
+    color: root.shellBg
+    // Use the selected font when it exists; otherwise fall back to a font on this device.
+    readonly property var availableFonts: Qt.fontFamilies()
+    readonly property string activeFontFamily: {
+        if (availableFonts.indexOf(fontFamily) >= 0) return fontFamily
+        if (availableFonts.indexOf("Roboto") >= 0) return "Roboto"
+        if (availableFonts.indexOf("Segoe UI") >= 0) return "Segoe UI"
+        return "sans-serif"
+    }
+    font.family: root.activeFontFamily
+    font.bold: root.boldText
+    property color shellBg: root.themeMode === "Light" ? "#f0f4f8"
+        : (root.themeMode === "Auto"
+            ? ((new Date().getHours() >= 19 || new Date().getHours() < 7) ? HarmattanTheme.bgPrimary : "#f0f4f8")
+            : HarmattanTheme.bgPrimary)
+    function wallpaperColor(id) {
+        if (id === "midnight-ocean") return "#061a2e"
+        if (id === "forest-dusk") return "#0a1f14"
+        if (id === "obsidian-grid") return "#0d0d12"
+        if (id === "prime-globe") return "#041018"
+        if (id === "aurora-night") return "#0a0f2a"
+        if (id === "solar-dawn") return "#2a1a0a"
+        return "#051426"
+    }
+    // Real wallpaper images (Nano-Banana generated) layered over the color fallback.
+    function wallpaperSource(id) {
+        if (id === "harmattan-bokeh" || id === "midnight-ocean" || id === "aurora-night" || id === "solar-dawn")
+            return Qt.resolvedUrl("assets/wallpapers/" + id + ".png")
+        return ""
+    }
+
+    property string activeAppId: ""
+    property string lastAppId: ""
+    property real uiScale: 1
+    property bool drawerOpen: false
+    property string firewallMode: "strict"
+    property bool wifiOn: true
+    property int blockedPacketsCount: 142
+    property int blockedDnsCount: 38
+    property bool locked: true
+    property bool encryptionOn: true
+    property bool playSandboxEnabled: true
+    property bool screenTimeAlerts: true
+    property bool vpnEnabled: true
+    property string vpnName: "Prime VPN • WireGuard"
+    property int screenTimeMinutes: 0
+    property int screenTimeWarned: 0
+    property bool alwaysOnDisplay: false
+    property bool aodActive: false
+    property bool shuttingDown: false
+    property bool emergencyCallOpen: false
+    // Personalization settings (synced across Settings, Lock Screen, Apps, and Shell)
+    property color accentColor: HarmattanTheme.accentCyan
+    property string wallpaperId: "harmattan-bokeh"
+    // System language (changeable in Settings -> Gestures & System). English is default.
+    property string systemLanguage: "en"
+    readonly property var languages: [
+        { code: "en", name: "English" }, { code: "tw", name: "Asante Twi" },
+        { code: "ha", name: "Hausa" }, { code: "yo", name: "Yoruba" },
+        { code: "sw", name: "Swahili" }, { code: "fr", name: "French" },
+        { code: "es", name: "Spanish" }, { code: "pt", name: "Portuguese" },
+        { code: "de", name: "German" }, { code: "ar", name: "Arabic" },
+        { code: "zh", name: "Chinese" }, { code: "hi", name: "Hindi" }
+    ]
+    function languageName(code) {
+        for (var i = 0; i < languages.length; i++) if (languages[i].code === code) return languages[i].name
+        return "English"
+    }
+    // Curated core-string translations keyed by language code (English fallback).
+    readonly property var i18n: ({
+        "welcome": { en: "Welcome Prime Operator", tw: "Akwaaba Prime Operator", ha: "Barka da zuwa Prime Operator", yo: "Kaabo Prime Operator", sw: "Karibu Prime Operator", fr: "Bienvenue Prime Operator", es: "Bienvenido Prime Operator", pt: "Bem-vindo Prime Operator", de: "Willkommen Prime Operator", ar: "مرحبًا Prime Operator", zh: "欢迎 Prime Operator", hi: "स्वागत है Prime Operator" },
+        "ready": { en: "Prime Harmattan OS ready", tw: "Prime Harmattan OS asɔ", ha: "Prime Harmattan OS ya shirya", yo: "Prime Harmattan OS ti setan", sw: "Prime Harmattan OS iko tayari", fr: "Prime Harmattan OS prêt", es: "Prime Harmattan OS listo", pt: "Prime Harmattan OS pronto", de: "Prime Harmattan OS bereit", ar: "Prime Harmattan OS جاهز", zh: "Prime Harmattan OS 就绪", hi: "Prime Harmattan OS तैयार" }
+    })
+    function tr(key) {
+        var t = i18n[key]
+        if (!t) return key
+        return t[systemLanguage] || t["en"] || key
+    }
+    property bool nightLight: false
+    property int fontScale: 100
+    property bool highContrast: false
+    property bool reduceMotion: false
+    property bool haptics: true
+    property string ringtone: "Harmattan Chime"
+    property bool bottomBarEnabled: true
+    property bool clock24h: true
+    property string ownerMessage: ""
+    property string lockClockStyle: "Minimal"
+    property string notifPrivacy: "Show all"
+    property string themeMode: "Dark"
+    property int iconSize: 100
+    property string fontFamily: "Nokia Pure Text"
+    property bool boldText: false
+    property string colorBlindMode: "None"
+    property int autoLockSec: 120
+    property int mediaVol: 80
+    property int ringVol: 65
+    property int alarmVol: 90
+    property int notifVol: 70
+    property int assistantVol: 85
+    property string switchHintText: ""
+    property var appPermissions: ({
+        gallery: { storage: true, camera: false, mic: false, location: false },
+        camera: { storage: true, camera: true, mic: true, location: false },
+        music: { storage: true, camera: false, mic: false, location: false },
+        files: { storage: true, camera: false, mic: false, location: false },
+        mail: { storage: true, camera: false, mic: false, location: false },
+        assistant: { storage: true, camera: true, mic: true, location: false },
+        browser: { storage: true, camera: false, mic: false, location: false },
+        scanner: { storage: true, camera: true, mic: false, location: false },
+        recorder: { storage: true, camera: false, mic: true, location: false }
+    })
+    // Security: PIN, password, face unlock and fingerprint. They lock the OS
+    // after each boot only when the Prime Operator set them up.
+    property bool securityPinEnabled: false
+    property string securityPin: ""
+    property bool securityPasswordEnabled: false
+    property string securityPassword: ""
+    property bool securityFaceEnabled: false
+    property bool securityFingerprintEnabled: false
+    property bool securityLockOnBoot: true
+    readonly property bool deviceFaceSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    readonly property bool deviceFingerprintSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    function credentialActive() {
+        return (securityPinEnabled && securityPin.length > 0) ||
+               (securityPasswordEnabled && securityPassword.length > 0) ||
+               (securityFaceEnabled && deviceFaceSupported) ||
+               (securityFingerprintEnabled && deviceFingerprintSupported)
+    }
+    property var firewallRequests: [
+        { id: "fr1", app: "Web", host: "kernel.org", kind: "DNS", policy: "App network packet", status: "pending", time: "Now" }
+    ]
+
+    function dismissEvent(i) {
+        if (i < 0 || i >= eventFeed.length) return
+        var feed = eventFeed.slice()
+        feed.splice(i, 1)
+        eventFeed = feed
+    }
+
+    function closeStatusMenu() {
+        drawerOpen = false
+    }
+
+    function lockNow() {
+        activeAppId = ""
+        drawerOpen = false
+        emergencyCallOpen = false
+        locked = true
+        aodActive = alwaysOnDisplay
+    }
+
+    function shutdownNow() {
+        activeAppId = ""
+        drawerOpen = false
+        locked = true
+        aodActive = false
+        shuttingDown = true
+        shutdownAnim.start()
+    }
+
+    function firewallAppIsOpen(app) {
+        var name = String(app || "").toLowerCase()
+        if (openApps.some(function(a) { return String(a.id).toLowerCase() === name || String(a.name).toLowerCase() === name })) return true
+        if (activeAppId.toLowerCase() === name) return true
+        return false
+    }
+
+    function addFirewallRequest(app, host, kind) {
+        var status = "pending"
+        var reason = "App network packet"
+        var comms = (app === "Messages" || app === "Mail" || app === "Phone")
+        var phone = (app === "Phone")
+        var open = firewallAppIsOpen(app)
+        if (firewallMode === "panic") {
+            status = "blocked"; reason = "Panic mode blocks all DNS requests and network packets"
+        } else if (firewallMode === "balanced" && (open || phone)) {
+            status = "allowed"; reason = "Balanced mode: " + (phone ? "Phone can send and receive packets" : app + " is open")
+        } else if (firewallMode === "audit" && (phone || (open && !comms))) {
+            status = "allowed"; reason = "Audit mode: " + (phone ? "Phone can send and receive packets, allowed and logged" : app + " is open, allowed and logged")
+        } else if (firewallMode === "strict") {
+            reason = "Strict mode: the Prime Operator decides"
+        } else if (firewallMode === "balanced") {
+            reason = "Balanced mode: " + app + " is closed. The Prime Operator decides"
+        } else if (firewallMode === "audit") {
+            reason = "Audit mode: " + (comms ? app + " asks the Prime Operator" : app + " is closed. The Prime Operator decides")
+        }
+        var copy = firewallRequests.slice()
+        copy.unshift({ id: "fr" + Date.now(), app: app, host: host, kind: kind, policy: reason, status: status, time: "Now" })
+        if (copy.length > 12) copy.pop()
+        firewallRequests = copy
+        var feed = eventFeed.slice()
+        if (status === "pending") feed.unshift({ title: "Request: " + app + " -> " + host, body: "Choose Allow or Block in Prime Firewall.", tag: "FIREWALL", time: "Now" })
+        else if (status === "allowed") feed.unshift({ title: "Allowed " + app + " -> " + host, body: reason, tag: "FIREWALL", time: "Now" })
+        else feed.unshift({ title: "Blocked " + app + " -> " + host, body: reason, tag: "FIREWALL", time: "Now" })
+        eventFeed = feed
+        if (status === "blocked") blockedPacketsCount += 1
+    }
+
+    function answerFirewallRequest(id, allow) {
+        var copy = firewallRequests.slice()
+        var label = ""
+        for (var i = 0; i < copy.length; i++) {
+            if (copy[i].id === id) {
+                copy[i].status = allow ? "allowed" : "blocked"
+                copy[i].policy = (allow ? "Allowed" : "Blocked") + " by Prime Operator"
+                label = copy[i].app + " -> " + copy[i].host
+                break
+            }
+        }
+        firewallRequests = copy
+        if (!allow) blockedPacketsCount += 1
+        var feed = eventFeed.slice()
+        feed.unshift({ title: allow ? "Allowed " + label : "Blocked " + label, body: allow ? "Prime Operator allowed this request." : "Prime Operator blocked this request.", tag: "FIREWALL", time: "Now" })
+        eventFeed = feed
+    }
+
+    property var openApps: [
+        { id: "firewall", name: "Prime Firewall", subtitle: "Strict • 0 DNS leaks", color: "#0c6e46" },
+        { id: "terminal", name: "Prime Terminal", subtitle: "root@prime-os:~", color: "#1d2733" }
+    ]
+
+    property var eventFeed: [
+        { title: "Prime Firewall Active", body: "Root-recursive Unbound DNS (127.0.0.1) blocking 3rd-party DNS & big-tech telemetry.", tag: "FIREWALL", time: "Now" },
+        { title: "3rd-Party DNS Leak Blocked", body: "Dropped outbound UDP:53 attempt to 8.8.8.8 via nftables skuid guard.", tag: "DNS GUARD", time: "2m ago" },
+        { title: "Alice", body: "Are we still meeting at 5 PM?", tag: "MESSAGES", time: "12m ago" },
+        { title: "Prime Harmattan OS Kernel Ready", body: "Linux mainline kernel booted with nftables & Wayland/DRM support.", tag: "SYSTEM", time: "15m ago" }
+    ]
+
+    function launchApp(appId, appName, subtitle, accentColor) {
+        // Sandboxing is on by default. The OS only lets the Play Store run when it is on.
+        if (appId === "playstore" && !playSandboxEnabled) {
+            var blocked = eventFeed.slice()
+            blocked.unshift({ title: "Play Store blocked by the OS", body: "Sandboxing is off. Turn on sandboxing in Settings to run the Play Store.", tag: "PLAY STORE", time: "Now" })
+            eventFeed = blocked
+            return
+        }
+        var exists = false
+        for (var i = 0; i < openApps.length; i++) {
+            if (openApps[i].id === appId) {
+                exists = true
+                break
+            }
+        }
+        if (!exists) {
+            var copy = openApps.slice()
+            copy.push({ id: appId, name: appName, subtitle: subtitle, color: accentColor })
+            openApps = copy
+        }
+        lastAppId = appId
+        activeAppId = appId
+        // N9: Open Applications sits behind the app, so a swipe shows it at once.
+        homeSwipe.currentIndex = 2
+    }
+
+    // Fit the whole shell inside the window. The model calls this when the screen is small.
+    function fitScreen() {
+        var s = Math.min(1, root.width / 1024, root.height / 768)
+        uiScale = Math.max(0.8, Math.round(s * 100) / 100)
+        return uiScale
+    }
+
+    function minimizeActiveApp() {
+        if (activeAppId !== "") {
+            activeAppId = ""
+            activeAppLayer.dragOffsetX = 0
+            homeSwipe.currentIndex = 2 // Harmattan behavior: swipe left/right goes to Open Applications
+        }
+    }
+
+    function switchActiveApp(delta) {
+        if (openApps.length < 2) {
+            switchHintText = "Open another app to switch"
+            switchHintTimer.restart()
+            return
+        }
+        var cur = -1
+        for (var i = 0; i < openApps.length; i++) {
+            if (openApps[i].id === activeAppId) { cur = i; break }
+        }
+        if (cur < 0) cur = 0
+        var nextIdx = (cur + delta + openApps.length) % openApps.length
+        var target = openApps[nextIdx]
+        activeAppId = target.id
+        lastAppId = target.id
+        activeAppLayer.dragOffsetX = 0
+        switchHintText = target.name
+        switchHintTimer.restart()
+    }
+
+    Timer {
+        id: switchHintTimer
+        interval: 950
+        repeat: false
+        onTriggered: root.switchHintText = ""
+    }
+
+    function closeOpenApp(appId) {
+        var closedName = appId
+        var copy = []
+        for (var i = 0; i < openApps.length; i++) {
+            if (openApps[i].id !== appId) copy.push(openApps[i])
+            else closedName = openApps[i].name
+        }
+        openApps = copy
+        if (activeAppId === appId) activeAppId = ""
+        // Battery saver: quit the app and unload its timers when it is not in Open Applications.
+        if (lastAppId === appId) lastAppId = ""
+        var feed = eventFeed.slice()
+        feed.unshift({ title: "Battery saver: quit " + closedName, body: "Stopped " + closedName + " because it is not in Open Applications.", tag: "BATTERY", time: "Now" })
+        eventFeed = feed
+    }
+
+            Item {
+            id: scaledRoot
+        width: root.width / root.uiScale
+        height: root.height / root.uiScale
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+
+        Rectangle {
+            id: wallpaperLayer
+            anchors.fill: parent
+            z: -1
+            color: root.wallpaperColor(root.wallpaperId)
+            Image {
+                id: wallpaperImage
+                anchors.fill: parent
+                source: root.wallpaperSource(root.wallpaperId)
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                mipmap: true
+                asynchronous: true
+                visible: status === Image.Ready
+            }
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            spacing: 0
+
+            StatusBar {
+            Layout.fillWidth: true
+            firewallMode: root.firewallMode
+            blockedCount: root.blockedPacketsCount + root.blockedDnsCount
+            onToggleDrawer: root.drawerOpen = !root.drawerOpen
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            // Harmattan 3-Pane Home (Events | Launcher | Open Apps)
+            SwipeView {
+                id: homeSwipe
+                anchors.fill: parent
+                currentIndex: 1 // Default to Launcher (center)
+
+                EventsView {
+                    events: root.eventFeed
+                    firewallMode: root.firewallMode
+                    blockedDns: root.blockedDnsCount
+                    blockedPackets: root.blockedPacketsCount
+                    onEventDismissed: function(i) { root.dismissEvent(i) }
+                }
+
+                LauncherView {
+                    onOpenApp: function(id, name, sub, col) {
+                        root.launchApp(id, name, sub, col)
+                    }
+                }
+
+                SwitcherView {
+                    apps: root.openApps
+                    sandboxOn: root.playSandboxEnabled
+                    onFocusApp: function(id) { root.activeAppId = id }
+                    onCloseApp: function(id) { root.closeOpenApp(id) }
+                }
+            }
+
+            // Harmattan notch: neon-green edge light and three pane dots at the
+            // bottom of the three panes, with its former shape.
+            Rectangle {
+                id: notch
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 136
+                height: 28
+                z: 12
+                color: "#000000"
+                visible: root.activeAppId === ""
+                radius: 18
+                border.color: "#00ff66"
+                border.width: 1.5
+                Behavior on scale { NumberAnimation { duration: 90 } }
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    radius: 16
+                    color: "transparent"
+                    border.color: "#00ff66"
+                    border.width: 1
+                    opacity: 0.55
+                }
+                Row {
+                    anchors.centerIn: parent
+                    spacing: 7
+                    Repeater {
+                        model: 3
+                        Rectangle {
+                            width: homeSwipe.currentIndex === index ? 22 : 7
+                            height: 7
+                            radius: 4
+                            color: homeSwipe.currentIndex === index ? "#00ff66" : "#1d4a33"
+                            Behavior on width { NumberAnimation { duration: 180 } }
+                        }
+                    }
+                }
+                // Touch & hold the green neon notch to summon Prime Assistant and speak aloud
+                MouseArea {
+                    anchors.fill: parent
+                    pressAndHoldInterval: 550
+                    onPressed: notch.scale = 0.94
+                    onReleased: notch.scale = 1.0
+                    onCanceled: notch.scale = 1.0
+                    onPressAndHold: {
+                        notch.scale = 1.0
+                        primeAssistantPopup.openAndSpeak()
+                    }
+                }
+            }
+
+            // Active App Layer:
+            // - Swipe left or right anywhere inside an app -> smoothly moves to Open Applications
+            // - Swipe left or right on the bottom gesture bar -> switches between open apps
+            Rectangle {
+                id: activeAppLayer
+                anchors.fill: parent
+                color: HarmattanTheme.bgPrimary
+                property real dragOffsetX: 0
+                property bool dragging: false
+                x: dragOffsetX
+                visible: opacity > 0.01
+                opacity: root.activeAppId !== "" ? Math.max(0.28, 1 - Math.abs(dragOffsetX) / 480) : 0
+                scale: root.activeAppId !== "" ? Math.max(0.88, 1 - Math.abs(dragOffsetX) / 2200) : 0.92
+                radius: Math.min(22, Math.abs(dragOffsetX) * 0.08)
+                clip: true
+                // Follow the finger 1:1 while dragging; animate only on release.
+                Behavior on dragOffsetX { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 190; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 200 } }
+                Behavior on scale { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 220; easing.type: Easing.OutCubic } }
+
+                Loader {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: root.bottomBarEnabled ? bottomSwitchBar.top : parent.bottom
+                    sourceComponent: {
+                        var id = root.activeAppId !== "" ? root.activeAppId : root.lastAppId
+                        if (id === "aos") return aosComp
+                        if (id === "firewall") return firewallComp
+                        if (id === "browser") return browserComp
+                        if (id === "terminal") return terminalComp
+                        if (id === "dualboot") return dualbootComp
+                        if (id === "freebuff") return freebuffComp
+                        if (id === "keyboard") return keyboardComp
+                        if (id === "settings") return settingsComp
+                        if (id === "sysmon") return sysmonComp
+                        if (id === "recorder") return recorderComp
+                        if (id === "scanner") return scannerComp
+                        if (id === "vault") return vaultComp
+                        return dailyAppComp
+                    }
+                }
+
+                // Intuitive edge cue while dragging left/right toward Open Applications
+                Rectangle {
+                    visible: Math.abs(activeAppLayer.dragOffsetX) > 26
+                    anchors.centerIn: parent
+                    radius: 18
+                    color: "#dc07121b"
+                    border.color: "#00ff66"
+                    border.width: 1
+                    implicitWidth: openAppsCue.implicitWidth + 24
+                    implicitHeight: 34
+                    z: 18
+                    Text {
+                        id: openAppsCue
+                        anchors.centerIn: parent
+                        text: "◄ Release for Open Applications ►"
+                        color: "#e6fff0"
+                        font.pixelSize: 12
+                        font.bold: true
+                    }
+                }
+
+                // App body Swipe Left/Right -> Open Applications (intuitive interactive drag)
+                MouseArea {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: bottomSwitchBar.top
+                    z: 10
+                    propagateComposedEvents: true
+                    property real startX: 0
+                    property real startY: 0
+                    property bool draggingHoriz: false
+                    onPressed: function(mouse) {
+                        startX = mouse.x
+                        startY = mouse.y
+                        draggingHoriz = false
+                        mouse.accepted = false
+                    }
+                    onPositionChanged: function(mouse) {
+                        if (!pressed) return
+                        var dx = mouse.x - startX
+                        var dy = mouse.y - startY
+                        if (!draggingHoriz && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+                            draggingHoriz = true
+                            activeAppLayer.dragging = true
+                        }
+                        if (draggingHoriz) {
+                            activeAppLayer.dragOffsetX = dx * 0.85
+                        }
+                    }
+                    onReleased: function(mouse) {
+                        var dx = mouse.x - startX
+                        var dy = mouse.y - startY
+                        activeAppLayer.dragging = false
+                        if (Math.abs(dx) > HarmattanTheme.edgeSwipeThreshold * 1.75 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                            root.minimizeActiveApp()
+                        } else {
+                            activeAppLayer.dragOffsetX = 0
+                        }
+                        draggingHoriz = false
+                    }
+                    onCanceled: { activeAppLayer.dragging = false; activeAppLayer.dragOffsetX = 0; draggingHoriz = false }
+                }
+
+                // Bottom Gesture Bar: swipe left or right at the bottom to switch open apps
+                Rectangle {
+                    id: bottomSwitchBar
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: root.bottomBarEnabled ? 34 : 0
+                    visible: root.bottomBarEnabled
+                    color: "transparent"
+                    border.color: "transparent"
+                    border.width: 0
+                    z: 20
+                    opacity: 0.55
+
+                    Rectangle {
+                        id: bottomPill
+                        anchors.centerIn: parent
+                        width: 132
+                        height: 5
+                        radius: 3
+                        color: bottomSwipeArea.pressed ? "#00ff66" : "#6c8299"
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+
+                    MouseArea {
+                        id: bottomSwipeArea
+                        anchors.fill: parent
+                        property real startX: 0
+                        onPressed: function(mouse) { startX = mouse.x }
+                        onReleased: function(mouse) {
+                            var dx = mouse.x - startX
+                            if (Math.abs(dx) > 36) {
+                                root.switchActiveApp(dx < 0 ? 1 : -1)
+                            }
+                        }
+                    }
+                }
+
+                // Floating switch pill toast
+                Rectangle {
+                    visible: root.switchHintText !== ""
+                    anchors.bottom: bottomSwitchBar.top
+                    anchors.bottomMargin: 10
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    radius: 14
+                    color: "#eb0b1c2a"
+                    border.color: root.accentColor
+                    border.width: 1
+                    implicitWidth: switchLbl.implicitWidth + 24
+                    implicitHeight: 28
+                    z: 25
+                    Text {
+                        id: switchLbl
+                        anchors.centerIn: parent
+                        text: root.switchHintText
+                        color: "#f2f8ff"
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+                }
+            }
+
+            // Harmattan status menu: swipe down from the top edge to open it.
+            Item {
+                id: statusMenuSwipe
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 24
+                z: 14
+                property real startY: 0
+                MouseArea {
+                    anchors.fill: parent
+                    propagateComposedEvents: true
+                    onPressed: function(mouse) { statusMenuSwipe.startY = mouse.y; mouse.accepted = false }
+                    onPositionChanged: function(mouse) {
+                        if (pressed && mouse.y - statusMenuSwipe.startY > 22) root.drawerOpen = true
+                    }
+                }
+            }
+
+            // Harmattan status menu: quick tiles, sliders, firewall and latest events
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: root.drawerOpen ? 400 : 0
+                clip: true
+                color: HarmattanTheme.bgDrawer
+                border.color: HarmattanTheme.borderSubtle
+                Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+                // Swipe down on the open Status Menu to close it.
+                MouseArea {
+                    id: statusMenuCloseSwipe
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 34
+                    z: 60
+                    enabled: root.drawerOpen
+                    property real startY: 0
+                    onPressed: function(mouse) { startY = mouse.y }
+                    onPositionChanged: function(mouse) {
+                        if (pressed && mouse.y - startY > 24) root.closeStatusMenu()
+                    }
+                }
+
+                ListModel {
+                    id: quickTiles
+                    ListElement { label: "Wi-Fi"; glyph: "Wi"; active: true }
+                    ListElement { label: "Mobile data"; glyph: "4G"; active: true }
+                    ListElement { label: "Silent"; glyph: "MUTE"; active: false }
+                    ListElement { label: "Airplane"; glyph: "AIR"; active: false }
+                    ListElement { label: "Bluetooth"; glyph: "BT"; active: false }
+                    ListElement { label: "Hotspot"; glyph: "HS"; active: false }
+                    ListElement { label: "Rotate lock"; glyph: "ROT"; active: false }
+                    ListElement { label: "Battery saver"; glyph: "BAT"; active: false }
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 16
+                    anchors.bottomMargin: 36
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        Column {
+                            spacing: 2
+
+                            Text {
+                                text: "HARMATTAN STATUS MENU"
+                                color: HarmattanTheme.textMuted
+                                font.pixelSize: 10
+                                font.letterSpacing: 1.1
+                            }
+
+                            Text {
+                                text: Qt.formatDate(new Date(), "dddd, d MMMM")
+                                color: HarmattanTheme.textPrimary
+                                font.pixelSize: 17
+                                font.weight: Font.Light
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Text {
+                            text: Qt.formatTime(new Date(), "hh:mm")
+                            color: HarmattanTheme.accentCyan
+                            font.pixelSize: 22
+                            font.weight: Font.Light
+                        }
+                    }
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 4
+                        rowSpacing: 8
+                        columnSpacing: 8
+
+                        Repeater {
+                            model: quickTiles
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                height: 56
+                                radius: 10
+                                color: model.active ? "#0b2a3d" : HarmattanTheme.bgCard
+                                border.color: model.active ? HarmattanTheme.accentCyan : HarmattanTheme.borderSubtle
+
+                                Column {
+                                    anchors.centerIn: parent
+                                    spacing: 2
+
+                                    Text {
+                                        text: model.glyph
+                                        color: model.active ? HarmattanTheme.accentCyan : HarmattanTheme.textMuted
+                                        font.pixelSize: 11
+                                        font.bold: true
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                    }
+
+                                    Text {
+                                        text: model.label
+                                        color: model.active ? HarmattanTheme.textPrimary : HarmattanTheme.textMuted
+                                        font.pixelSize: 10
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: {
+                                        quickTiles.setProperty(index, "active", !model.active)
+                                        if (model.label === "Wi-Fi") root.wifiOn = !root.wifiOn
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: "Brightness"
+                            color: HarmattanTheme.textMuted
+                            font.pixelSize: 11
+                        }
+
+                        Slider {
+                            id: brightnessSlider
+                            Layout.fillWidth: true
+                            from: 20
+                            to: 100
+                            value: 80
+                        }
+
+                        Text {
+                            text: Math.round(brightnessSlider.value) + "%"
+                            color: HarmattanTheme.textPrimary
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: "Volume"
+                            color: HarmattanTheme.textMuted
+                            font.pixelSize: 11
+                        }
+
+                        Slider {
+                            id: volumeSlider
+                            Layout.fillWidth: true
+                            from: 0
+                            to: 100
+                            value: 80
+                        }
+
+                        Text {
+                            text: Math.round(volumeSlider.value) + "%"
+                            color: HarmattanTheme.textPrimary
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Text {
+                            text: "PRIME FIREWALL"
+                            color: HarmattanTheme.textMuted
+                            font.pixelSize: 10
+                            font.letterSpacing: 1
+                        }
+
+                        Button {
+                            text: "Strict"
+                            highlighted: root.firewallMode === "strict"
+                            onClicked: root.firewallMode = "strict"
+                        }
+
+                        Button {
+                            text: "Balanced"
+                            highlighted: root.firewallMode === "balanced"
+                            onClicked: root.firewallMode = "balanced"
+                        }
+
+                        Button {
+                            text: "Audit"
+                            highlighted: root.firewallMode === "audit"
+                            onClicked: root.firewallMode = "audit"
+                        }
+
+                        Button {
+                            text: "Panic"
+                            highlighted: root.firewallMode === "panic"
+                            onClicked: root.firewallMode = "panic"
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Button {
+                            text: "Power off"
+                            onClicked: {
+                                root.drawerOpen = false
+                                root.shutdownNow()
+                            }
+                        }
+
+                        Button {
+                            text: "Close"
+                            onClicked: root.drawerOpen = false
+                        }
+                    }
+
+                    Text {
+                        text: "LATEST • SWIPE RIGHT TO CLEAR"
+                        color: HarmattanTheme.accentCyan
+                        font.pixelSize: 10
+                        font.letterSpacing: 1
+                        Layout.fillWidth: true
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        height: 28
+                        visible: root.eventFeed.length > 0
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 8
+                            color: "#0f3d27"
+                            border.color: "#1f7a52"
+                            border.width: 1
+                            visible: latestSwipe.dragX > 2
+                            Text {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Clear"
+                                color: "#9fffca"
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                        Text {
+                            x: latestSwipe.dragX
+                            width: parent.width
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.eventFeed.length > 0 ? (root.eventFeed[0].title + " — " + root.eventFeed[0].body) : "No events yet."
+                            color: HarmattanTheme.textMuted
+                            font.pixelSize: 11
+                            elide: Text.ElideRight
+                        }
+                        MouseArea {
+                            id: latestSwipe
+                            anchors.fill: parent
+                            property real startX: 0
+                            property real dragX: 0
+                            onPressed: function(mouse) { startX = mouse.x; dragX = 0 }
+                            onPositionChanged: function(mouse) {
+                                if (pressed) dragX = Math.max(0, mouse.x - startX)
+                            }
+                            onReleased: function(mouse) {
+                                if (dragX > 80) root.dismissEvent(0)
+                                dragX = 0
+                            }
+                            onCanceled: dragX = 0
+                        }
+                    }
+                }
+
+                // Swipe down or up to close the Harmattan Status Menu
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    height: 32
+                    color: "transparent"
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.top: parent.top
+                        anchors.topMargin: 4
+                        width: 46
+                        height: 4
+                        radius: 2
+                        color: "#3a4a5c"
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        property real startY: 0
+                        onPressed: function(mouse) { startY = mouse.y }
+                        onReleased: function(mouse) {
+                            if (Math.abs(startY - mouse.y) > 18) root.closeStatusMenu()
+                        }
+                    }
+                }
+            }
+        }
+        }
+    }
+
+    // Harmattan lock screen: time, date, notifications and always-on display.
+    LockScreen {
+        id: lockScreen
+        anchors.fill: parent
+        z: 90
+        visible: root.locked
+        aodOn: root.aodActive
+        notifications: root.eventFeed
+        requireCredential: root.securityLockOnBoot && root.credentialActive()
+        pinEnabled: root.securityPinEnabled && root.securityPin.length > 0
+        pinCode: root.securityPin
+        passwordEnabled: root.securityPasswordEnabled && root.securityPassword.length > 0
+        passwordValue: root.securityPassword
+        faceEnabled: root.securityFaceEnabled && root.deviceFaceSupported
+        fingerprintEnabled: root.securityFingerprintEnabled && root.deviceFingerprintSupported
+        onUnlocked: { root.locked = false; root.aodActive = false }
+        onAodChanged: function(on) { root.aodActive = on }
+        onNotificationDismissed: function(index) { root.dismissEvent(index) }
+        onEmergencyCallRequested: {
+            emergencyOverlay.number = ""
+            emergencyOverlay.inCall = false
+            emergencyOverlay.callSec = 0
+            emergencyOverlay.status = "Dial 112, 911, 999 or your local emergency number."
+            root.emergencyCallOpen = true
+        }
+    }
+
+    // Emergency dialer: opens above the lock screen and never unlocks the device.
+    Rectangle {
+        id: emergencyOverlay
+        anchors.fill: parent
+        z: 95
+        visible: root.emergencyCallOpen
+        color: "#0a0507"
+        property string number: ""
+        property bool inCall: false
+        property int callSec: 0
+        property string status: ""
+
+        function close() {
+            inCall = false
+            callSec = 0
+            number = ""
+            status = ""
+            root.emergencyCallOpen = false
+        }
+        function dial(d) { if (!inCall && number.length < 18) { number += d; status = "" } }
+        function quick(n) { if (!inCall) { number = n; startCall() } }
+        function startCall() {
+            if (inCall) return
+            if (number.length === 0) { status = "Enter an emergency number first."; return }
+            inCall = true
+            callSec = 0
+            status = ""
+            var feed = root.eventFeed.slice()
+            feed.unshift({ title: "Emergency call: " + number, body: "Called from the lock screen.", tag: "PHONE", time: "Now" })
+            root.eventFeed = feed
+        }
+        function endCall() {
+            inCall = false
+            callSec = 0
+            status = "Call ended. The device stays locked."
+        }
+
+        Timer { interval: 1000; repeat: true; running: emergencyOverlay.inCall; onTriggered: emergencyOverlay.callSec += 1 }
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 40, 380)
+            spacing: 10
+
+            Text { Layout.alignment: Qt.AlignHCenter; text: "EMERGENCY CALL"; color: "#ff9c9c"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 1.2 }
+            Text { Layout.alignment: Qt.AlignHCenter; text: emergencyOverlay.number.length > 0 ? emergencyOverlay.number : "Enter a number"; color: "#ffffff"; font.pixelSize: 30; font.weight: Font.Light }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+                Repeater {
+                    model: ["112", "911", "999"]
+                    Button { text: modelData; enabled: !emergencyOverlay.inCall; onClicked: emergencyOverlay.quick(modelData) }
+                }
+            }
+            GridLayout {
+                Layout.alignment: Qt.AlignHCenter
+                columns: 3
+                rowSpacing: 8
+                columnSpacing: 8
+                enabled: !emergencyOverlay.inCall
+                Repeater {
+                    model: ["1","2","3","4","5","6","7","8","9","*","0","#"]
+                    Button {
+                        text: modelData
+                        Layout.preferredWidth: 76
+                        Layout.preferredHeight: 52
+                        onClicked: emergencyOverlay.dial(modelData)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 8
+                Button { visible: !emergencyOverlay.inCall; text: "Delete"; onClicked: emergencyOverlay.number = emergencyOverlay.number.slice(0, -1) }
+                Button { visible: !emergencyOverlay.inCall; text: "Call"; highlighted: true; onClicked: emergencyOverlay.startCall() }
+                Button { visible: emergencyOverlay.inCall; text: "End Call"; highlighted: true; onClicked: emergencyOverlay.endCall() }
+            }
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: emergencyOverlay.inCall ? (("0" + Math.floor(emergencyOverlay.callSec / 60)).slice(-2) + ":" + ("0" + (emergencyOverlay.callSec % 60)).slice(-2)) : emergencyOverlay.status
+                color: "#9fffca"
+                font.pixelSize: 12
+                wrapMode: Text.WordWrap
+            }
+            Button {
+                Layout.fillWidth: true
+                text: "Back to lock screen"
+                onClicked: emergencyOverlay.close()
+            }
+        }
+    }
+
+    // Boot animation: plays at start, and again from Settings → About OS.
+    BootAnimation {
+        id: bootAnim
+        anchors.fill: parent
+        z: 100
+        welcomeText: root.tr("welcome")
+        // After each successful boot-up the OS stays on the lock screen. It asks
+        // for PIN, password, face or fingerprint only if the Operator set one up.
+        onFinished: {
+            root.locked = true
+            root.aodActive = false
+        }
+    }
+
+    // Shutdown animation: Goodbye, Prime Operator on a dark screen.
+    ShutdownAnimation {
+        id: shutdownAnim
+        anchors.fill: parent
+        z: 120
+        visible: root.shuttingDown
+        onPowerOn: {
+            root.shuttingDown = false
+            root.locked = true
+            root.aodActive = false
+            bootAnim.start()
+        }
+    }
+
+    // Screen time monitoring for the Prime Operator. On by default. It warns at
+    // 3, 5, 7 and 10 hours and tells the effect of high screen time on the brain.
+    Timer {
+        id: screenTimeTimer
+        interval: 60000
+        repeat: true
+        running: !root.locked && !root.shuttingDown
+        onTriggered: {
+            root.screenTimeMinutes += 1
+            if (!root.screenTimeAlerts) return
+            var m = root.screenTimeMinutes
+            var level = m >= 600 ? 10 : m >= 420 ? 7 : m >= 300 ? 5 : m >= 180 ? 3 : 0
+            if (level > root.screenTimeWarned) {
+                root.screenTimeWarned = level
+                var brain = level >= 10 ? "Over 10 hours: sleep, attention and memory are at high risk. The brain needs rest now."
+                    : level >= 7 ? "7 hours or more: the brain gets less deep sleep and focus drops."
+                    : level >= 5 ? "5 hours or more: eye strain, headaches and lower concentration can start."
+                    : "3 hours or more: the brain gets less time to rest and reset."
+                var copy = root.eventFeed.slice()
+                copy.unshift({ title: "Screen time warning: " + level + " hours", body: brain + " Take a break and rest your eyes.", tag: "PRIME AOS", time: "Now" })
+                root.eventFeed = copy
+            }
+        }
+    }
+
+    // Night-light warm blue-light filter overlay (controlled from Settings)
+    Rectangle {
+        anchors.fill: parent
+        color: "#ff9b30"
+        opacity: root.nightLight ? 0.14 : 0.0
+        z: 130
+        visible: opacity > 0.001
+        Behavior on opacity { NumberAnimation { duration: 250 } }
+    }
+
+    // Color-blind assist overlay (tints the shell per the chosen mode)
+    Rectangle {
+        anchors.fill: parent
+        z: 131
+        visible: root.colorBlindMode !== "None"
+        opacity: 0.18
+        color: root.colorBlindMode === "Protanopia" ? "#ff0000"
+            : (root.colorBlindMode === "Deuteranopia" ? "#00ff00"
+            : (root.colorBlindMode === "Tritanopia" ? "#0000ff" : "transparent"))
+    }
+
+    // Prime Assistant interactive cyberface popup (summoned by touching & holding green neon notch)
+    PrimeAssistantPopup {
+        id: primeAssistantPopup
+        voiceLang: root.systemLanguage === "tw" ? "tw" : "en"
+        firewallMode: root.firewallMode
+        wifiOn: root.wifiOn
+        accentColor: root.accentColor
+        onFirewallModeRequested: function(m) { root.firewallMode = m }
+        onWifiRequested: function(on) { root.wifiOn = on }
+        onAppRequested: function(appId) { root.launchApp(appId, appId, "Opened by Prime Assistant", "#2b3540") }
+        onSpeakRequested: function(text, lang) {
+            var feed = root.eventFeed.slice()
+            feed.unshift({ title: "Prime Assistant (" + (lang === "tw" ? "Asante Twi • Female" : "English • Male") + ")", body: text, tag: "PRIME-E", time: "Now" })
+            root.eventFeed = feed
+        }
+        onAnnounce: function(title, body) {
+            var feed = root.eventFeed.slice()
+            feed.unshift({ title: title, body: body, tag: "PRIME-E", time: "Now" })
+            root.eventFeed = feed
+        }
+    }
+
+    Component.onCompleted: bootAnim.start()
+
+    Component {
+        id: firewallComp
+        FirewallPanel {
+            firewallMode: root.firewallMode
+            encryptionOn: root.encryptionOn
+            requests: root.firewallRequests
+            onModeChangedByUser: function(m) { root.firewallMode = m }
+            onRequestAnswered: function(id, allow) { root.answerFirewallRequest(id, allow) }
+        }
+    }
+    Component {
+        id: aosComp
+        PrimeAOSApp {
+            firewallMode: root.firewallMode
+            onNetworkRequested: function(app, host, kind) { root.addFirewallRequest(app, host, kind) }
+            onFirewallModeRequested: function(m) { root.firewallMode = m }
+            onWifiRequested: function(on) { root.wifiOn = on }
+            onInternetRequested: function(on) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: on ? "Prime AOS internet on" : "Prime AOS internet off", body: on ? "Requests go through Prime Firewall and local Unbound DNS." : "Prime-1 uses local data only.", tag: "PRIME AOS", time: "Now" })
+                root.eventFeed = feed
+            }
+            onAppRequested: function(appId) {
+                root.launchApp(appId, appId, "Opened by Prime", "#2b3540")
+            }
+            onFitScreenRequested: root.fitScreen()
+            onSpeakRequested: function(text, lang) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Prime voice (" + (lang === "tw" ? "Asante Twi" : "English") + ")", body: text, tag: "VOICE", time: "Now" })
+                root.eventFeed = feed
+            }
+            onAnnounce: function(title, body) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: title, body: body, tag: "PRIME AOS", time: "Now" })
+                root.eventFeed = feed
+            }
+        }
+    }
+    Component {
+        id: terminalComp
+        TerminalApp {
+            onFirewallModeRequested: function(m) { root.firewallMode = m }
+            onAppRequested: function(id) { root.launchApp(id, id, "Opened by Terminal", "#2b3540") }
+            onRebootRequested: {
+                root.locked = true
+                bootAnim.start()
+            }
+            onPowerOffRequested: root.shutdownNow()
+            onCloseRequested: root.closeOpenApp("terminal")
+        }
+    }
+    Component {
+        id: browserComp
+        BrowserApp {
+            onNetworkRequested: function(app, host, kind) { root.addFirewallRequest(app, host, kind) }
+        }
+    }
+    Component { id: keyboardComp; KeyboardApp {} }
+    Component {
+        id: dualbootComp
+        DualBootApp {
+            onNextBootRequested: function(os) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Dual-boot: next restart", body: os === "prime" ? "Prime Harmattan OS starts at the next restart." : "Android starts at the next restart.", tag: "DUALBOOT", time: "Now" })
+                root.eventFeed = feed
+            }
+            onInstallRequested: {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Dual-boot installed", body: "Restart hook ready. Prime Harmattan OS starts at the next restart.", tag: "DUALBOOT", time: "Now" })
+                root.eventFeed = feed
+            }
+            onRecoverRequested: {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Dual-boot recover", body: "Android starts at the next restart. Failed count cleared.", tag: "DUALBOOT", time: "Now" })
+                root.eventFeed = feed
+            }
+        }
+    }
+    Component {
+        id: freebuffComp
+        FreebuffApp {
+            onTaskRequested: function(text) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Freebuff added a task", body: text, tag: "FREEBUFF", time: "Now" })
+                root.eventFeed = feed
+            }
+            onNoteRequested: function(text) {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Freebuff saved a note", body: text, tag: "FREEBUFF", time: "Now" })
+                root.eventFeed = feed
+            }
+            onFitScreenRequested: root.fitScreen()
+            onCheckRequested: {
+                var feed = root.eventFeed.slice()
+                feed.unshift({ title: "Freebuff ran the checks", body: "16 passed, 0 failed", tag: "FREEBUFF", time: "Now" })
+                root.eventFeed = feed
+            }
+        }
+    }
+    Component {
+        id: sysmonComp
+        SystemMonitorApp {
+            firewallMode: root.firewallMode
+            blockedCount: root.blockedPacketsCount + root.blockedDnsCount
+            openAppsCount: root.openApps.length
+            encryptionOn: root.encryptionOn
+            sandboxOn: root.playSandboxEnabled
+        }
+    }
+    Component { id: recorderComp; VoiceRecorderApp {} }
+    Component { id: scannerComp; ScannerApp {} }
+    Component { id: vaultComp; VaultApp {} }
+    Component {
+        id: settingsComp
+        SettingsApp {
+            systemLanguage: root.systemLanguage
+            alwaysOnDisplay: root.alwaysOnDisplay
+            encryptionOn: root.encryptionOn
+            sandboxEnabled: root.playSandboxEnabled
+            screenTimeAlerts: root.screenTimeAlerts
+            wifiOn: root.wifiOn
+            nightLight: root.nightLight
+            fontScale: root.fontScale
+            highContrast: root.highContrast
+            reduceMotion: root.reduceMotion
+            haptics: root.haptics
+            ringtone: root.ringtone
+            bottomBarEnabled: root.bottomBarEnabled
+            clock24h: root.clock24h
+            ownerMessage: root.ownerMessage
+            lockClockStyle: root.lockClockStyle
+            notifPrivacy: root.notifPrivacy
+            autoLockSec: root.autoLockSec
+            mediaVol: root.mediaVol
+            ringVol: root.ringVol
+            alarmVol: root.alarmVol
+            notifVol: root.notifVol
+            assistantVol: root.assistantVol
+            themeMode: root.themeMode
+            iconSize: root.iconSize
+            fontFamily: root.fontFamily
+            boldText: root.boldText
+            colorBlindMode: root.colorBlindMode
+            appPermissions: root.appPermissions
+            onEncryptionRequested: function(on) { root.encryptionOn = on }
+            onScreenTimeAlertRequested: function(on) { root.screenTimeAlerts = on }
+            onPersonalizationChanged: function(key, val) {
+                if (key === "nightLight") root.nightLight = val
+                else if (key === "fontScale") root.fontScale = val
+                else if (key === "highContrast") root.highContrast = val
+                else if (key === "reduceMotion") root.reduceMotion = val
+                else if (key === "haptics") root.haptics = val
+                else if (key === "ringtone") root.ringtone = val
+                else if (key === "bottomBarEnabled") root.bottomBarEnabled = val
+                else if (key === "clock24h") root.clock24h = val
+                else if (key === "ownerMessage") root.ownerMessage = val
+                else if (key === "lockClockStyle") root.lockClockStyle = val
+                else if (key === "notifPrivacy") root.notifPrivacy = val
+                else if (key === "autoLockSec") root.autoLockSec = val
+                else if (key === "wallpaperId") root.wallpaperId = val
+                else if (key === "systemLanguage") root.systemLanguage = val
+                else if (key === "accentColor") root.accentColor = val
+                else if (key === "wifiOn") root.wifiOn = val
+                else if (key === "mediaVol") root.mediaVol = val
+                else if (key === "ringVol") root.ringVol = val
+                else if (key === "alarmVol") root.alarmVol = val
+                else if (key === "notifVol") root.notifVol = val
+                else if (key === "assistantVol") root.assistantVol = val
+                else if (key === "appPermissions") root.appPermissions = val
+                else if (key === "themeMode") root.themeMode = val
+                else if (key === "iconSize") root.iconSize = val
+                else if (key === "fontFamily") root.fontFamily = val
+                else if (key === "boldText") root.boldText = val
+                else if (key === "colorBlindMode") root.colorBlindMode = val
+            }
+            pinActive: root.securityPinEnabled
+            pinCode: root.securityPin
+            passwordActive: root.securityPasswordEnabled
+            passwordValue: root.securityPassword
+            faceEnabled: root.securityFaceEnabled
+            fingerprintEnabled: root.securityFingerprintEnabled
+            lockOnBoot: root.securityLockOnBoot
+            faceSupported: root.deviceFaceSupported
+            fingerprintSupported: root.deviceFingerprintSupported
+            vpnEnabled: root.vpnEnabled
+            vpnName: root.vpnName
+            onPinChanged: function(pin) {
+                root.securityPin = String(pin)
+                root.securityPinEnabled = root.securityPin.length > 0
+            }
+            onPasswordChanged: function(pw) {
+                root.securityPassword = String(pw)
+                root.securityPasswordEnabled = root.securityPassword.length > 0
+            }
+            onFaceChanged: function(on) { root.securityFaceEnabled = on }
+            onFingerprintChanged: function(on) { root.securityFingerprintEnabled = on }
+            onLockOnBootToggleRequested: function(on) { root.securityLockOnBoot = on }
+            onVpnChanged: function(on, name) {
+                root.vpnEnabled = on
+                if (name && name.length > 0) root.vpnName = name
+            }
+            onSandboxChanged: function(on) {
+                root.playSandboxEnabled = on
+                if (!on && root.activeAppId === "playstore") root.minimizeActiveApp()
+            }
+            onAodRequested: function(on) {
+                root.alwaysOnDisplay = on
+                if (root.locked) root.aodActive = on
+            }
+            onPowerOffRequested: root.shutdownNow()
+        }
+    }
+    Component {
+        id: dailyAppComp
+        DailyApps {
+            appId: root.activeAppId
+            sandboxEnabled: root.playSandboxEnabled
+            screenTimeMinutes: root.screenTimeMinutes
+            activeModelName: "Prime-1"
+            onSandboxChanged: function(on) {
+                root.playSandboxEnabled = on
+                if (!on && root.activeAppId === "playstore") root.minimizeActiveApp()
+            }
+            onNetworkRequested: function(app, host, kind) { root.addFirewallRequest(app, host, kind) }
+            onAppRequested: function(appId) { root.launchApp(appId, appId, "Opened by app", "#2b3540") }
+        }
+    }
+}

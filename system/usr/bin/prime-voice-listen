@@ -1,0 +1,70 @@
+#!/bin/sh
+# Prime Voice Listen: turn an operator voice recording into text.
+# Usage: prime-voice-listen [audio-file]
+# With no file it records 6 seconds from the device microphone.
+# It uses an offline speech-to-text engine installed on the device:
+#   whisper.cpp (whisper-cli / whisper + PRIME_WHISPER_MODEL)
+#   vosk-transcriber + PRIME_VOSK_MODEL
+#   or any command in PRIME_STT_CMD that contains {file}
+# Prints one JSON line: {"ok":true,"text":"..."} or {"ok":false,"error":"..."}
+set -eu
+
+json_text() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+fail() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_text "$1")"
+    exit 1
+}
+
+file="${1:-}"
+tmp=""
+cleanup() { if [ -n "$tmp" ]; then rm -f "$tmp"; fi; return 0; }
+trap cleanup EXIT HUP INT TERM
+
+if [ -z "$file" ]; then
+    tmp="${TMPDIR:-/tmp}/prime-operator-voice-$$.wav"
+    if command -v arecord >/dev/null 2>&1; then
+        arecord -q -f S16_LE -r 16000 -c 1 -d 6 "$tmp" 2>/dev/null || fail "Microphone capture failed (arecord)."
+    elif command -v parecord >/dev/null 2>&1; then
+        parecord --rate=16000 --channels=1 --format=s16le --file-format=wav "$tmp" &
+        p=$!
+        sleep 6
+        kill "$p" 2>/dev/null || true
+    else
+        fail "No microphone recorder found (arecord or parecord)."
+    fi
+    file="$tmp"
+fi
+
+[ -f "$file" ] || fail "Voice file not found: $file"
+
+# Convert to 16 kHz mono WAV when ffmpeg is present. Qt records the microphone
+# as a compressed stream, while whisper.cpp and vosk read WAV files.
+if command -v ffmpeg >/dev/null 2>&1; then
+    tmp="${tmp:-${TMPDIR:-/tmp}/prime-operator-voice-$$.wav}"
+    if ffmpeg -y -loglevel error -i "$file" -ar 16000 -ac 1 "$tmp" 2>/dev/null; then
+        file="$tmp"
+    fi
+fi
+
+run_stt() {
+    # $1 = command template with {file}
+    out="${1//\{file\}/$file}"
+    sh -c "$out" 2>/dev/null
+}
+
+text=""
+if [ -n "${PRIME_STT_CMD:-}" ]; then
+    text="$(run_stt "$PRIME_STT_CMD" || true)"
+elif command -v whisper-cli >/dev/null 2>&1 && [ -n "${PRIME_WHISPER_MODEL:-}" ]; then
+    text="$(whisper-cli -m "$PRIME_WHISPER_MODEL" -nt -f "$file" 2>/dev/null | tr '\n' ' ' || true)"
+elif command -v vosk-transcriber >/dev/null 2>&1 && [ -n "${PRIME_VOSK_MODEL:-}" ]; then
+    text="$(vosk-transcriber -m "$PRIME_VOSK_MODEL" -i "$file" 2>/dev/null | tr '\n' ' ' || true)"
+fi
+
+text="$(printf '%s' "$text" | tr -s ' \n\r\t' ' ' | sed 's/^ //; s/ $//')"
+if [ -z "$text" ]; then
+    fail "No offline speech-to-text engine answered. Install whisper.cpp or vosk-transcriber and set PRIME_STT_CMD, or type the request."
+fi
+printf '{"ok":true,"text":"%s","file":"%s"}\n' "$(json_text "$text")" "$(json_text "$file")"

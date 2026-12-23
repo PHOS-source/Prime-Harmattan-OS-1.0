@@ -1,0 +1,9 @@
+# ByteDance / TikTok Analytics & Telemetry
+DOMAIN analytics.tiktok.com
+DOMAIN log-va.tiktokv.com
+DOMAIN mon-va.tiktokv.com
+DOMAIN byteoversea.com
+DOMAIN ibyteimg.com
+DOMAIN p16-sign-va.tiktokcdn.com
+CIDR4 161.117.0.0/16
+CIDR4 47.246.0.0/16

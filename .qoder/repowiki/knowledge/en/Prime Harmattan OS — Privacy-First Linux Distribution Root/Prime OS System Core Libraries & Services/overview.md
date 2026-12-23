@@ -1,0 +1,1 @@
+POSIX C system layer providing shared libraries, the primed platform daemon, DNS guard, driver checker and CLI client that expose platform state, app data, networking and offline TTS over a UNIX socket protocol.

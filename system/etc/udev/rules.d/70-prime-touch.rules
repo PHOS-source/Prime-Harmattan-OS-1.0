@@ -1,0 +1,10 @@
+# Prime Harmattan touch and gesture input rules.
+# Give the shell session direct access to touchscreens, touchpads, mice, keyboards
+# and render nodes so edge swipes and multi-touch arrive with low latency.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", MODE="0660", GROUP="input", TAG+="uaccess", ENV{PRIME_GESTURE_TOUCH}="1"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHPAD}=="1", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_KEYBOARD}=="1", MODE="0660", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_ACCELERATION}="0", ENV{LIBINPUT_NATURAL_SCROLL}="1"
+SUBSYSTEM=="drm", KERNEL=="card*", TAG+="uaccess", GROUP="video"
+SUBSYSTEM=="graphics", KERNEL=="renderD*", TAG+="uaccess", GROUP="render"

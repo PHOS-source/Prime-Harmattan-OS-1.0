@@ -1,0 +1,5 @@
+- Every script derives the repository root with `ROOT_DIR=$(cd "$(dirname "$0")/.." && pwd)` and writes all artifacts under `${ROOT_DIR}/out/`.
+- Shell scripts start with `#!/usr/bin/env bash`, `set -euo pipefail`, and print progress lines prefixed with `[prime-os]` or `[prime-dualboot]`.
+- Downloaded archives are validated against embedded SHA-256 checksums before use, and missing required host tools are detected early with an explicit error listing the missing command.
+- Cross-compilation targets are expressed as `-target <triple>` strings (`aarch64-linux-musl`, `x86_64-linux-musl`) and outputs are placed under `out/compiled/<arch>/bin` and `out/compiled/<arch>/lib`.
+- External configuration is loaded from `config/prime-os.conf` rather than hard-coded, and optional environment variables (e.g. `PRIME_SIGNING_KEY`, `PRIME_RUNTIME_CACHE`, `FFMPEG`, `ARK_API_KEY`) override defaults.

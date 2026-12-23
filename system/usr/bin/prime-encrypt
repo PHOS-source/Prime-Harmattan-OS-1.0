@@ -1,0 +1,136 @@
+#!/usr/bin/env sh
+# Prime Encryption Manager — LUKS2 (AES-256-XTS + Argon2id) & Android fscrypt helper.
+set -eu
+
+VOL="${PRIME_ENCRYPTION_VOLUME:-/dev/root}"
+CRYPTTAB="${PRIME_CRYPTTAB:-/etc/crypttab}"
+FSTAB="${PRIME_FSTAB:-/etc/fstab}"
+cmd="${1:-status}"
+shift || true
+
+need_cryptsetup() {
+    command -v cryptsetup >/dev/null 2>&1 || { echo "cryptsetup not installed" >&2; exit 1; }
+}
+
+crypttab_opts() {
+    [ -f "$CRYPTTAB" ] || return 0
+    awk -v v="$VOL" '!/^[[:space:]]*#/ && NF >= 4 && $2 == v { print $4; exit }' "$CRYPTTAB"
+}
+
+has_opt() {
+    case ",$1," in
+        *",$2,"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+case "$cmd" in
+    status)
+        echo "=== Prime Harmattan OS Encryption Status ==="
+        echo "Standard   : LUKS2 (dm-crypt) / fscrypt (shared-kernel Android)"
+        echo "Cipher     : AES-256-XTS (512-bit key) / AES-256-CTS (filename)"
+        echo "KDF        : Argon2id"
+        if command -v cryptsetup >/dev/null 2>&1 && [ -b "$VOL" ]; then
+            cryptsetup isLuks "$VOL" 2>/dev/null && echo "Root LUKS2 : ACTIVE ($VOL)" || echo "Root LUKS2 : NOT FORMATTED ($VOL)"
+        else
+            echo "Root LUKS2 : cryptsetup or block device not attached"
+        fi
+        opts="$(crypttab_opts || true)"
+        if [ -n "$opts" ]; then
+            echo "crypttab   : $opts"
+            has_opt "$opts" discard && echo "TRIM       : ON (discard passed to the drive)" || echo "TRIM       : OFF (run prime-encrypt tune)"
+            if has_opt "$opts" no-read-workqueue && has_opt "$opts" no-write-workqueue; then
+                echo "Workqueues : per-CPU (no-read-workqueue, no-write-workqueue)"
+            fi
+        fi
+        if [ -f "$FSTAB" ]; then
+            if awk '!/^[[:space:]]*#/ && $2 == "/" { exit !($4 ~ /(^|,)discard(,|$)/) }' "$FSTAB"; then
+                echo "fstab      : root mounted with discard"
+            else
+                echo "fstab      : root has no discard option (run prime-encrypt tune)"
+            fi
+        fi
+        if command -v fscrypt >/dev/null 2>&1; then
+            fscrypt status / 2>/dev/null || true
+        fi
+        ;;
+    backup-header)
+        out="${1:-/sdcard/PrimeOS/luks-header-backup.img}"
+        need_cryptsetup
+        cryptsetup luksHeaderBackup "$VOL" --header-backup-file "$out"
+        chmod 0600 "$out"
+        echo "[prime-encrypt] Header backed up to $out (store offline!)."
+        ;;
+    verify)
+        need_cryptsetup
+        [ -b "$VOL" ] || { echo "[prime-encrypt] $VOL is not a block device" >&2; exit 1; }
+        if ! cryptsetup isLuks "$VOL" 2>/dev/null; then
+            echo "[prime-encrypt] $VOL is not a LUKS volume" >&2
+            exit 1
+        fi
+        dump="$(cryptsetup luksDump "$VOL")"
+        printf '%s\n' "$dump"
+        cipher="$(printf '%s\n' "$dump" | awk -F': *' 'tolower($1) ~ /cipher/ { print $2; exit }')"
+        kdf="$(printf '%s\n' "$dump" | awk -F': *' 'tolower($1) ~ /pbkdf/ { print $2; exit }')"
+        echo "--- Summary ---"
+        echo "Cipher : ${cipher:-unknown}"
+        echo "KDF    : ${kdf:-unknown}"
+        case "$cipher" in
+            aes-xts-plain64*) echo "Result : cipher OK" ;;
+            *) echo "Result : WARNING, expected aes-xts-plain64" ;;
+        esac
+        case "$kdf" in
+            argon2id*) echo "Result : KDF OK" ;;
+            "") echo "Result : KDF not reported" ;;
+            *) echo "Result : WARNING, expected argon2id" ;;
+        esac
+        if [ -t 0 ]; then
+            printf 'Passphrase check (press Ctrl-C to skip): '
+            if cryptsetup open --test-passphrase "$VOL" 2>/dev/null; then
+                echo "Passphrase : OK"
+            else
+                echo "Passphrase : FAILED"
+                exit 1
+            fi
+        fi
+        ;;
+    tune)
+        # Persist fast I/O options for the next unlock and apply them now.
+        need_cryptsetup
+        [ -b "$VOL" ] || { echo "[prime-encrypt] $VOL is not a block device" >&2; exit 1; }
+        cryptsetup refresh "$VOL" --persistent --allow-discards \
+            --perf-no_read_workqueue --perf-no_write_workqueue
+        echo "[prime-encrypt] Enabled discard and per-CPU dm-crypt workers on $VOL."
+        opts="$(crypttab_opts || true)"
+        if [ -n "$opts" ]; then
+            case "$opts" in
+                *discard*) : ;;
+                *) echo "[prime-encrypt] Note: add discard to $CRYPTTAB for early boot." ;;
+            esac
+        fi
+        ;;
+    trim)
+        need_cryptsetup
+        [ -b "$VOL" ] || { echo "[prime-encrypt] $VOL is not a block device" >&2; exit 1; }
+        opts="$(crypttab_opts || true)"
+        if [ -n "$opts" ] && ! has_opt "$opts" discard; then
+            echo "[prime-encrypt] discard is not set in $CRYPTTAB; run prime-encrypt tune first." >&2
+            exit 1
+        fi
+        if command -v fstrim >/dev/null 2>&1; then
+            fstrim -v /
+        else
+            echo "fstrim not installed" >&2
+            exit 1
+        fi
+        ;;
+    rotate-key)
+        need_cryptsetup
+        echo "[prime-encrypt] Starting Argon2id passphrase rotation for $VOL..."
+        cryptsetup luksChangeKey --pbkdf argon2id --cipher aes-xts-plain64 --key-size 512 "$VOL"
+        ;;
+    *)
+        echo "Usage: prime-encrypt {status|backup-header [path]|verify|tune|trim|rotate-key}" >&2
+        exit 2
+        ;;
+esac

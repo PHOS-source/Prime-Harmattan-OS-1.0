@@ -1,0 +1,25 @@
+[Unit]
+Description=Prime OS DNS guard (keeps resolv.conf on the local resolver)
+After=network.target primed.service
+Wants=primed.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/prime-dnsguard -i 5
+Restart=always
+RestartSec=5
+ReadWritePaths=/etc
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

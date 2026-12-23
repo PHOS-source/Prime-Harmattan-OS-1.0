@@ -1,0 +1,14 @@
+[Unit]
+Description=Prime Harmattan Gesture Engine (touch, CPU and GPU latency tuning)
+After=local-fs.target systemd-sysctl.service systemd-udevd.service
+Before=prime-ui.service graphical.target
+Wants=systemd-sysctl.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/prime-gesture tune
+ExecStop=/bin/true
+
+[Install]
+WantedBy=multi-user.target

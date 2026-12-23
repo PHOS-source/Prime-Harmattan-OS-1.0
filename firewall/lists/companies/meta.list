@@ -1,0 +1,11 @@
+# Meta / Facebook / Instagram Tracking & Telemetry
+DOMAIN facebook.com
+DOMAIN connect.facebook.net
+DOMAIN pixel.facebook.com
+DOMAIN graph.facebook.com
+DOMAIN graph.instagram.com
+DOMAIN edge-mqtt.facebook.com
+DOMAIN analytics.facebook.com
+CIDR4 31.13.64.0/18
+CIDR4 157.240.0.0/16
+CIDR6 2a03:2880::/32

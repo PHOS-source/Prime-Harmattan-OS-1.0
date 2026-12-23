@@ -1,0 +1,30 @@
+[Unit]
+Description=Prime OS platform daemon (primed)
+After=local-fs.target
+Before=prime-ui.service prime-firewall.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/primed
+Restart=on-failure
+RestartSec=2
+RuntimeDirectory=prime
+RuntimeDirectoryMode=0750
+StateDirectory=prime
+StateDirectoryMode=0750
+ReadWritePaths=/run/prime /var/lib/prime /etc/prime-firewall
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+NAME="Prime Harmattan OS"
+PRETTY_NAME="Prime Harmattan OS 1.0 (Harmattan)"
+ID=prime-os
+ID_LIKE=linux
+VERSION="1.0.0"
+VERSION_ID="1.0.0"
+VERSION_CODENAME=harmattan
+HOME_URL="https://localhost/prime-os"
+PRIVACY_FIREWALL="Prime Firewall"

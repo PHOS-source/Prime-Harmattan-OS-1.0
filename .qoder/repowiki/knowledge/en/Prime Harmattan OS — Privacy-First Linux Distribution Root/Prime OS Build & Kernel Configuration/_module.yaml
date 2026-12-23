@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: kernel_config
+title: Prime OS Build & Kernel Configuration
+scope:
+    - config/
+source_files: []
+depends_on: []
+related_to: []

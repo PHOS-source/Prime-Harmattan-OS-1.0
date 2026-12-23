@@ -1,0 +1,159 @@
+#!/bin/sh
+# Prime Android Runtime control helper for primed.
+# primed calls this helper with argv (no shell) for android status|start|launch|stop|install.
+# Every call prints one JSON line. Sandboxing is enforced here and in prime-sandbox.
+set -eu
+
+CONF="${PRIME_SANDBOX_CONF:-/etc/prime/sandbox.conf}"
+SANDBOX_ENABLED=1
+SANDBOX_SHARED_DIR="/sdcard/PrimeOS/shared"
+if [ -f "$CONF" ]; then
+    # shellcheck source=/dev/null
+    . "$CONF"
+fi
+SBX="${PRIME_SANDBOX_BIN:-/usr/bin/prime-sandbox}"
+INSTALLER="${PRIME_PKG_INSTALLER:-/usr/bin/prime-pkg-installer}"
+SETUP="${PRIME_ANDROID_SETUP:-/usr/bin/prime-android-setup}"
+WAYDROID_BIN="${PRIME_WAYDROID_BIN:-waydroid}"
+PKG_DB="${PRIME_PKG_DB:-/var/lib/prime-pkg/installed.list}"
+WAYDROID_ROOT="${PRIME_WAYDROID_ROOT:-/var/lib/waydroid}"
+
+json_text() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+
+valid_pkg() {
+    printf '%s' "$1" | grep -Eq '^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$'
+}
+
+valid_apk() {
+    case "$1" in
+        *.apk|*.xapk|*.apks) ;;
+        *) return 1 ;;
+    esac
+    case "$1" in
+        *..*|*'
+'*) return 1 ;;
+    esac
+    return 0
+}
+
+resolve_apk() {
+    p="$1"
+    case "$p" in
+        /*) [ -f "$p" ] && { printf '%s' "$p"; return 0; } || return 1 ;;
+    esac
+    for base in /sdcard/PrimeOS /usr/share/prime /opt/prime "$HOME" / "${OLDPWD:-/}" "$PWD"; do
+        if [ -f "$base/$p" ]; then printf '%s' "$base/$p"; return 0; fi
+    done
+    return 1
+}
+
+waydroid_ok() { command -v "$WAYDROID_BIN" >/dev/null 2>&1; }
+binder_ok() { mountpoint -q /dev/binderfs 2>/dev/null && echo true || echo false; }
+container_state() {
+    if ! waydroid_ok; then echo "missing"; return; fi
+    if "$WAYDROID_BIN" status 2>/dev/null | grep -q 'RUNNING'; then
+        echo "running"
+    else
+        echo "stopped"
+    fi
+}
+art_present() {
+    [ -x "$WAYDROID_ROOT/rootfs/system/bin/app_process64" ] && echo true || echo false
+}
+image_name() {
+    if [ -f "$WAYDROID_ROOT/system.img" ]; then echo "system.img"; else echo "none"; fi
+}
+abi_list() {
+    if [ -f "$WAYDROID_ROOT/waydroid.cfg" ]; then
+        sed -n 's/^arch=//p' "$WAYDROID_ROOT/waydroid.cfg" 2>/dev/null | head -n1
+    fi
+}
+fail() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_text "$1")"
+    exit 1
+}
+
+cmd="${1:-status}"
+case "$cmd" in
+    status)
+        wd=false; waydroid_ok && wd=true
+        sand=false; [ "$SANDBOX_ENABLED" = "1" ] && sand=true
+        pkgs=0
+        [ -f "$PKG_DB" ] && pkgs="$(grep -c . "$PKG_DB" 2>/dev/null || echo 0)"
+        printf '{"ok":true,"runtime":"waydroid","waydroid":%s,"art":%s,"system_img":"%s","arch":"%s","binderfs":%s,"container":"%s","sandbox":%s,"sandbox_bin":"%s","installed":%s,"helper":"prime-android-ctl"}\n' \
+            "$wd" "$(art_present)" "$(image_name)" "$(json_text "$(abi_list)")" "$(binder_ok)" "$(container_state)" "$sand" "$(json_text "$SBX")" "$pkgs"
+        ;;
+    start)
+        if [ -x "$SETUP" ]; then
+            out="$("$SETUP" start 2>&1)" || fail "${out:-prime-android-setup start failed}"
+        elif waydroid_ok; then
+            if command -v systemctl >/dev/null 2>&1; then
+                systemctl start waydroid-container >/dev/null 2>&1 || true
+            fi
+            "$WAYDROID_BIN" session start >/dev/null 2>&1 &
+            sleep 1
+            out="waydroid-container started"
+        else
+            fail "Waydroid is not installed on this device. Run prime-android-setup install init first."
+        fi
+        printf '{"ok":true,"started":true,"runtime":"waydroid","container":"%s","detail":"%s"}\n' \
+            "$(container_state)" "$(json_text "$out")"
+        ;;
+    launch)
+        pkg="${2:-}"
+        valid_pkg "$pkg" || fail "package name is not valid"
+        [ "$SANDBOX_ENABLED" = "1" ] || fail "Sandboxing is off. Turn on Sandboxing in Settings before running Android APKs."
+        waydroid_ok || fail "Waydroid is not installed on this device. Run prime-android-setup init first."
+        if [ -x "$SBX" ]; then
+            if "$SBX" run "$WAYDROID_BIN" app launch "$pkg" >/dev/null 2>&1; then
+                printf '{"ok":true,"launched":true,"package":"%s","command":"prime-sandbox run %s app launch %s"}\n' "$pkg" "$WAYDROID_BIN" "$pkg"
+            elif "$WAYDROID_BIN" app launch "$pkg" >/dev/null 2>&1; then
+                printf '{"ok":true,"launched":true,"package":"%s","command":"%s app launch %s"}\n' "$pkg" "$WAYDROID_BIN" "$pkg"
+            else
+                fail "waydroid did not start $pkg"
+            fi
+        elif "$WAYDROID_BIN" app launch "$pkg" >/dev/null 2>&1; then
+            printf '{"ok":true,"launched":true,"package":"%s","command":"%s app launch %s"}\n' "$pkg" "$WAYDROID_BIN" "$pkg"
+        else
+            fail "waydroid did not start $pkg"
+        fi
+        ;;
+    stop)
+        pkg="${2:-}"
+        valid_pkg "$pkg" || fail "package name is not valid"
+        waydroid_ok || fail "Waydroid is not installed on this device."
+        if [ -x "$SBX" ]; then
+            "$SBX" run "$WAYDROID_BIN" shell am force-stop "$pkg" >/dev/null 2>&1 || "$WAYDROID_BIN" shell am force-stop "$pkg" >/dev/null 2>&1 || true
+        else
+            "$WAYDROID_BIN" shell am force-stop "$pkg" >/dev/null 2>&1 || true
+        fi
+        printf '{"ok":true,"stopped":true,"package":"%s","command":"%s shell am force-stop %s"}\n' "$pkg" "$WAYDROID_BIN" "$pkg"
+        ;;
+    install)
+        apk="${2:-}"
+        valid_apk "$apk" || fail "install needs an .apk or .xapk path"
+        [ "$SANDBOX_ENABLED" = "1" ] || fail "Sandboxing must be on to install APKs."
+        path="$(resolve_apk "$apk" || true)"
+        [ -n "$path" ] || fail "APK file not found: $apk"
+        if [ -x "$INSTALLER" ]; then
+            if out="$("$INSTALLER" install "$path" 2>&1)"; then
+                printf '{"ok":true,"installed":true,"apk":"%s","command":"prime-pkg-installer install %s"}\n' "$(json_text "$path")" "$(json_text "$path")"
+            else
+                fail "prime-pkg-installer could not install $apk: $out"
+            fi
+        elif waydroid_ok; then
+            case "$path" in
+                *.apk) "$WAYDROID_BIN" app install "$path" >/dev/null 2>&1 || fail "waydroid app install failed" ;;
+                *) fail "XAPK needs prime-pkg-installer on this device." ;;
+            esac
+            printf '{"ok":true,"installed":true,"apk":"%s","command":"%s app install %s"}\n' "$(json_text "$path")" "$WAYDROID_BIN" "$(json_text "$path")"
+        else
+            fail "No APK installer found on this device."
+        fi
+        ;;
+    *)
+        fail "android needs status, start, launch <package>, stop <package> or install <apk>"
+        ;;
+esac

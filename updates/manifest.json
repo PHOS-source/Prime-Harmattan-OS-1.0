@@ -1,0 +1,8 @@
+{
+  "product": "Prime Harmattan OS",
+  "channel": "stable",
+  "version": "1.0",
+  "released": "2026-12-22",
+  "notes": "Prime Harmattan OS 1.0. Signed images are published with scripts/update-server.py --publish.",
+  "files": []
+}

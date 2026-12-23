@@ -1,0 +1,1 @@
+Buildroot BR2_EXTERNAL framework targeting Linux 6.14 mainline, glibc toolchain, systemd init, nftables + Unbound for Prime Firewall, Mesa3D Gallium (swrast/virgil) + Qt6/QML for the Harmattan UI, and mkbootimg for Android boot image assembly.

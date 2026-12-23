@@ -1,0 +1,13 @@
+[Unit]
+Description=Prime Android Runtime (Waydroid container + ART)
+After=prime-binderfs.service waydroid-container.service
+Wants=waydroid-container.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/prime-android-setup start
+ExecStop=/usr/bin/prime-android-setup stop
+
+[Install]
+WantedBy=multi-user.target

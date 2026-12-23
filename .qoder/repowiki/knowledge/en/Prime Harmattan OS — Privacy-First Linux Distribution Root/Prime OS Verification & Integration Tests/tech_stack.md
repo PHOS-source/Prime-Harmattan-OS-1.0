@@ -1,0 +1,1 @@
+Bash + POSIX shell utilities (`mktemp`, `seq`, `grep`, `nft`) for the two Linux scripts; PowerShell Core with `-match` regex operators for the cross-platform assertion suite. Tests depend on the project's own `system/Makefile`, `firewall/lists/build-lists.sh`, and `scripts/check-errors.sh`.

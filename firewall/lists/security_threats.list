@@ -1,0 +1,19 @@
+# Prime Firewall - Malware, Phishing, Ad-Fraud & Cross-App Telemetry Blocklist
+DOMAIN coinhive.com
+DOMAIN cryptoloot.pro
+DOMAIN doubleclick.net
+DOMAIN googlesyndication.com
+DOMAIN adservice.google.com
+DOMAIN scorecardresearch.com
+DOMAIN quantserve.com
+DOMAIN outbrain.com
+DOMAIN taboola.com
+DOMAIN appsflyer.com
+DOMAIN adjust.com
+DOMAIN branch.io
+DOMAIN segment.io
+DOMAIN mixpanel.com
+DOMAIN amplitude.com
+DOMAIN hotjar.com
+DOMAIN sentry.io
+DOMAIN crashlytics.com

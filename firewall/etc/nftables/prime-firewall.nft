@@ -1,0 +1,118 @@
+#!/usr/sbin/nft -f
+# Prime Firewall - Hardened Linux Kernel nftables Ruleset
+# Enforces zero third-party DNS leaks, anti-tracking CIDR drops, mode-aware gating,
+# WireGuard kill-switch, DHCP/NTP bootstrap, and rate-limited Operator request logs.
+
+flush ruleset
+
+include "/etc/prime-firewall/generated/nft-block.nft"
+
+table inet prime_firewall {
+    set third_party_dns_v4 {
+        type ipv4_addr
+        flags interval
+        auto-merge
+        elements = $PRIME_DNS_BLOCK_V4
+    }
+
+    set third_party_dns_v6 {
+        type ipv6_addr
+        flags interval
+        auto-merge
+        elements = $PRIME_DNS_BLOCK_V6
+    }
+
+    set blocked_company_v4 {
+        type ipv4_addr
+        flags interval
+        auto-merge
+        elements = $PRIME_CORP_BLOCK_V4
+    }
+
+    set blocked_company_v6 {
+        type ipv6_addr
+        flags interval
+        auto-merge
+        elements = $PRIME_CORP_BLOCK_V6
+    }
+
+    # Addresses approved by the Prime Operator (auto-expire after 1 hour unless refreshed).
+    set operator_allowed_v4 {
+        type ipv4_addr
+        flags interval, timeout
+        timeout 1h
+        auto-merge
+    }
+
+    set operator_allowed_v6 {
+        type ipv6_addr
+        flags interval, timeout
+        timeout 1h
+        auto-merge
+    }
+
+    chain input {
+        type filter hook input priority filter; policy drop;
+
+        iif "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+
+        # Reverse-path anti-spoofing drop
+        fib saddr . iif oif missing limit rate 5/second burst 10 packets log prefix "[PRIME-FW SPOOF] " counter drop
+
+        # Essential DHCPv4 client responses and ICMP/ICMPv6 Neighbor Discovery
+        udp sport 67 udp dport 68 accept
+        ip protocol icmp icmp type { echo-reply, destination-unreachable, time-exceeded } accept
+        ip6 nexthdr icmpv6 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert, destination-unreachable, packet-too-big, time-exceeded } accept
+    }
+
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+
+    chain output {
+        type filter hook output priority filter; policy drop;
+
+        oif "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+
+        # Essential OS bootstrap: DHCP lease renewal, NTP clock sync (required for DNSSEC), and WireGuard VPN
+        udp sport 68 udp dport 67 accept
+        udp dport 123 accept
+        udp dport 51820 accept
+
+        # Local Unbound may send direct root DNS queries. No other process may send DNS.
+        meta skuid "unbound" udp dport 53 accept
+        meta skuid "unbound" tcp dport 53 accept
+
+        # 1. Anti-DNS-Leak: Block all outbound DNS (:53) and DoT (:853) unless owned by unbound
+        meta skuid != "unbound" udp dport { 53, 853 } limit rate 5/second burst 10 packets log prefix "[PRIME-FW DNS-LEAK] " counter drop
+        meta skuid != "unbound" tcp dport { 53, 853 } limit rate 5/second burst 10 packets log prefix "[PRIME-FW DNS-LEAK] " counter drop
+        meta skuid != "unbound" udp dport { 53, 853 } counter drop
+        meta skuid != "unbound" tcp dport { 53, 853 } counter drop
+
+        # 2. Block all packets (including DoH :443 and DoQ :853) to known third-party DNS providers
+        ip daddr @third_party_dns_v4 limit rate 5/second burst 10 packets log prefix "[PRIME-FW 3P-DNS] " counter drop
+        ip6 daddr @third_party_dns_v6 limit rate 5/second burst 10 packets log prefix "[PRIME-FW 3P-DNS] " counter drop
+        ip daddr @third_party_dns_v4 counter drop
+        ip6 daddr @third_party_dns_v6 counter drop
+
+        # 3. Block WebRTC/STUN IP-leak probes and big-company tracking CIDR ranges
+        udp dport { 3478, 5349 } limit rate 3/second log prefix "[PRIME-FW STUN] " counter drop
+        ip daddr @blocked_company_v4 limit rate 5/second burst 10 packets log prefix "[PRIME-FW CORP-BLOCK] " counter drop
+        ip6 daddr @blocked_company_v6 limit rate 5/second burst 10 packets log prefix "[PRIME-FW CORP-BLOCK] " counter drop
+        ip daddr @blocked_company_v4 counter drop
+        ip6 daddr @blocked_company_v6 counter drop
+
+        # 4. Operator-approved endpoints (and WireGuard tunnel interface wg0)
+        ip daddr @operator_allowed_v4 accept
+        ip6 daddr @operator_allowed_v6 accept
+        oifname "wg0" accept
+
+        # 5. Every other outbound packet asks the Prime Operator (rate-limited logging).
+        meta skuid != "unbound" limit rate 5/second burst 10 packets log prefix "[PRIME-FW REQUEST] " counter drop
+        meta skuid != "unbound" counter drop
+    }
+}

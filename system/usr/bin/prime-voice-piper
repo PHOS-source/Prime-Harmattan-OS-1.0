@@ -1,0 +1,27 @@
+#!/bin/sh
+# Prime OS: speak English text with the offline Piper voice.
+# Usage: prime-voice-piper "Hello Prime Operator" [out.wav]
+set -eu
+
+ARCH="$(uname -m)"
+case "$ARCH" in
+    aarch64|arm64) ARCH="aarch64" ;;
+    *) ARCH="x86_64" ;;
+esac
+
+RT="/usr/lib/prime/voice-runtime/$ARCH/piper"
+VOICE_DIR="${PRIME_VOICE_DIR:-/usr/share/prime/voices}/en-male"
+TEXT="${1:?usage: prime-voice-piper <text> [out.wav]}"
+OUT="${2:-/tmp/prime-voice-en.wav}"
+
+if [ ! -x "$RT/piper" ]; then
+    echo "prime-voice-piper: Piper runtime not found at $RT/piper" >&2
+    exit 1
+fi
+
+export LD_LIBRARY_PATH="$RT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+printf '%s\n' "$TEXT" | "$RT/piper" \
+    --model "$VOICE_DIR/en_US-ryan-high.onnx" \
+    --config "$VOICE_DIR/en_US-ryan-high.onnx.json" \
+    --output_file "$OUT"
+echo "$OUT"

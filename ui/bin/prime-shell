@@ -1,0 +1,31 @@
+#!/bin/sh
+# Prime Shell Launcher (MeeGo Harmattan 1.2 Qt6/QML Shell)
+set -eu
+
+QML_DIR="${PRIME_SHELL_QML:-/usr/share/prime-shell/qml}"
+MAIN_QML="$QML_DIR/main.qml"
+
+if [ -z "${QT_QPA_PLATFORM:-}" ]; then
+    if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        export QT_QPA_PLATFORM=wayland
+    elif [ -e /dev/dri/card0 ]; then
+        export QT_QPA_PLATFORM=eglfs
+    else
+        export QT_QPA_PLATFORM=linuxfb
+    fi
+fi
+
+# Gesture smoothness: render on a separate thread and keep the shell at 60 FPS.
+export QT_QUICK_CONTROLS_STYLE="${QT_QUICK_CONTROLS_STYLE:-Basic}"
+export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-threaded}"
+export PRIME_GESTURE_TARGET_FPS="${PRIME_GESTURE_TARGET_FPS:-60}"
+export PRIME_GESTURE_ENGINE="${PRIME_GESTURE_ENGINE:-on}"
+
+if command -v qml6 >/dev/null 2>&1; then
+    exec qml6 "$MAIN_QML"
+elif command -v qml >/dev/null 2>&1; then
+    exec qml "$MAIN_QML"
+else
+    echo "[prime-shell] Qt6 QML runtime not found on PATH." >&2
+    exit 1
+fi

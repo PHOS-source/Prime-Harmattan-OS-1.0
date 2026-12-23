@@ -1,0 +1,8 @@
+schema_version: 1
+module_path: android_runtime
+title: Android Runtime & Waydroid Compatibility Layer
+scope:
+    - android-runtime/
+source_files: []
+depends_on: []
+related_to: []

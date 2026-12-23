@@ -1,0 +1,154 @@
+#!/bin/sh
+# Prime Harmattan Gesture Engine
+# Applies the touch, CPU and GPU drivers settings that keep Harmattan 1.2
+# gestures (edge swipes, status menu, app switch, lock swipe) smooth at 60-120 Hz.
+# Usage: prime-gesture tune | status | touch
+set -eu
+
+CONF="${PRIME_GESTURE_CONF:-/etc/prime/gestures.conf}"
+if [ -f "$CONF" ]; then
+    # shellcheck source=/dev/null
+    . "$CONF"
+fi
+: "${PRIME_GESTURE_ENGINE:=on}"
+: "${PRIME_GESTURE_TARGET_FPS:=60}"
+: "${PRIME_GESTURE_RENDER_LOOP:=threaded}"
+: "${PRIME_GESTURE_TOUCH_BOOST:=on}"
+: "${PRIME_GESTURE_CPU_GOVERNOR:=schedutil}"
+: "${PRIME_GESTURE_GPU_GOVERNOR:=performance}"
+: "${PRIME_GESTURE_EDGE_PX:=40}"
+: "${PRIME_GESTURE_SWIPE_VELOCITY:=0.5}"
+: "${PRIME_GESTURE_ANIM_MS:=190}"
+
+log() { echo "[prime-gesture] $*"; }
+json_esc() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '; }
+
+write_val() {
+    [ -e "$1" ] && [ -w "$1" ] || return 0
+    if printf '%s\n' "$2" > "$1" 2>/dev/null; then
+        log "set $1 = $2"
+    fi
+    return 0
+}
+
+has_word() {
+    [ -r "$1" ] && grep -qw "$2" "$1" 2>/dev/null
+}
+
+tune_cpu() {
+    gov="$PRIME_GESTURE_CPU_GOVERNOR"
+    for dir in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+        [ -d "$dir" ] || continue
+        use="$gov"
+        if [ -r "$dir/scaling_available_governors" ]; then
+            if ! has_word "$dir/scaling_available_governors" "$use"; then
+                if has_word "$dir/scaling_available_governors" performance; then
+                    use="performance"
+                elif has_word "$dir/scaling_available_governors" schedutil; then
+                    use="schedutil"
+                else
+                    continue
+                fi
+            fi
+        fi
+        write_val "$dir/scaling_governor" "$use"
+    done
+    # Touch boost: keep big cores awake for the length of a gesture.
+    if [ "$PRIME_GESTURE_TOUCH_BOOST" = "on" ]; then
+        write_val /sys/devices/system/cpu/cpufreq/boost 1
+        write_val /sys/module/cpu_boost/parameters/input_boost_enabled 1
+        write_val /sys/module/cpu_boost/parameters/input_boost_ms 80
+        write_val /sys/module/msm_performance/parameters/touchboost 1
+        write_val /sys/kernel/sched/boost 1
+    fi
+    write_val /proc/sys/kernel/sched_autogroup_enabled 1
+}
+
+tune_gpu() {
+    for govfile in /sys/class/kgsl/kgsl-3d0/devfreq/governor /sys/class/devfreq/*/governor; do
+        [ -e "$govfile" ] || continue
+        case "$govfile" in
+            *kgsl*|*adreno*|*mali*|*panfrost*|*panthor*|*gpu*|*drm*) ;;
+            *) continue ;;
+        esac
+        avail="${govfile%governor}available_governors"
+        if [ -r "$avail" ] && ! has_word "$avail" "$PRIME_GESTURE_GPU_GOVERNOR"; then
+            continue
+        fi
+        write_val "$govfile" "$PRIME_GESTURE_GPU_GOVERNOR"
+    done
+    # Keep display/GPU work on the local CPU and keep DRM KMS active.
+    write_val /sys/module/workqueue/parameters/power_efficient 0
+    write_val /sys/class/graphics/fb0/blank 0
+}
+
+touch_names() {
+    for f in /sys/class/input/input*/name; do
+        [ -r "$f" ] || continue
+        n="$(cat "$f" 2>/dev/null || true)"
+        case "$n" in
+            *[Tt]ouch*|*Synaptics*|*Goodix*|*Atmel*|*FT5*|*FTS*|*Silead*|*ILITEK*|*Novatek*)
+                printf '%s\n' "$n" ;;
+        esac
+    done
+}
+
+tune() {
+    if [ "$PRIME_GESTURE_ENGINE" != "on" ]; then
+        log "gesture engine is off in $CONF"
+    fi
+    tune_cpu
+    tune_gpu
+    if command -v sysctl >/dev/null 2>&1 && [ -f /etc/sysctl.d/99-prime-gestures.conf ]; then
+        sysctl -p /etc/sysctl.d/99-prime-gestures.conf >/dev/null 2>&1 || true
+    fi
+    if command -v udevadm >/dev/null 2>&1; then
+        udevadm control --reload-rules >/dev/null 2>&1 || true
+        udevadm trigger --subsystem-match=input >/dev/null 2>&1 || true
+    fi
+    printf '{"ok":true,"tuned":true,"engine":"%s","target_fps":%s,"render_loop":"%s","cpu_governor":"%s","gpu_governor":"%s"}\n' \
+        "$(json_esc "$PRIME_GESTURE_ENGINE")" "$PRIME_GESTURE_TARGET_FPS" "$(json_esc "$PRIME_GESTURE_RENDER_LOOP")" \
+        "$(json_esc "$PRIME_GESTURE_CPU_GOVERNOR")" "$(json_esc "$PRIME_GESTURE_GPU_GOVERNOR")"
+}
+
+cpu_now() {
+    for f in /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor; do
+        if [ -r "$f" ]; then cat "$f" 2>/dev/null | head -n1; return; fi
+    done
+    printf 'unknown'
+}
+
+gpu_now() {
+    for f in /sys/class/kgsl/kgsl-3d0/devfreq/governor; do
+        if [ -r "$f" ]; then cat "$f" 2>/dev/null | head -n1; return; fi
+    done
+    for f in /sys/class/devfreq/*/governor; do
+        [ -r "$f" ] || continue
+        case "$f" in *kgsl*|*adreno*|*mali*|*panfrost*|*panthor*|*gpu*|*drm*) cat "$f" 2>/dev/null | head -n1; return ;; esac
+    done
+    printf 'none'
+}
+
+status() {
+    touches=""
+    for n in $(touch_names); do
+        touches="$touches${touches:+,}\"$(json_esc "$n")\""
+    done
+    printf '{"ok":true,"engine":"%s","target_fps":%s,"render_loop":"%s","touch_boost":"%s","cpu_governor":"%s","gpu_governor":"%s","edge_px":%s,"swipe_velocity":%s,"anim_ms":%s,"touchscreens":[%s],"boot_services":{"prime-gesture.service":"installed","udev":"70-prime-touch.rules"}}\n' \
+        "$(json_esc "$PRIME_GESTURE_ENGINE")" "$PRIME_GESTURE_TARGET_FPS" "$(json_esc "$PRIME_GESTURE_RENDER_LOOP")" \
+        "$(json_esc "$PRIME_GESTURE_TOUCH_BOOST")" "$(json_esc "$(cpu_now)")" "$(json_esc "$(gpu_now)")" \
+        "$PRIME_GESTURE_EDGE_PX" "$PRIME_GESTURE_SWIPE_VELOCITY" "$PRIME_GESTURE_ANIM_MS" "$touches"
+}
+
+case "${1:-status}" in
+    tune) tune ;;
+    status) status ;;
+    touch)
+        found="$(touch_names || true)"
+        if [ -z "$found" ]; then echo "No touchscreen device found under /sys/class/input."; else printf '%s\n' "$found"; fi
+        ;;
+    *)
+        echo "Usage: prime-gesture {tune|status|touch}" >&2
+        exit 2
+        ;;
+esac

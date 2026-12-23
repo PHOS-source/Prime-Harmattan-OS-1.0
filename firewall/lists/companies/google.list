@@ -1,0 +1,18 @@
+# Alphabet / Google Telemetry, Analytics, Ads & Tracking Endpoints
+DOMAIN google-analytics.com
+DOMAIN ssl.google-analytics.com
+DOMAIN googletagmanager.com
+DOMAIN googletagservices.com
+DOMAIN doubleclick.net
+DOMAIN googleadservices.com
+DOMAIN pagead2.googlesyndication.com
+DOMAIN crashlytics.com
+DOMAIN app-measurement.com
+DOMAIN firebase-settings.crashlytics.com
+DOMAIN connectivitycheck.gstatic.com
+DOMAIN clients3.google.com
+DOMAIN safebrowsing.googleapis.com
+CIDR4 142.250.0.0/15
+CIDR4 172.217.0.0/16
+CIDR4 216.58.192.0/19
+CIDR6 2607:f8b0::/32

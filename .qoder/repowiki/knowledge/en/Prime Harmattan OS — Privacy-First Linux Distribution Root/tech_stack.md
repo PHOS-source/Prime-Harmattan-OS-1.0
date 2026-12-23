@@ -1,0 +1,1 @@
+Linux kernel with hardened networking (nftables, DRM/KMS/Wayland), Buildroot for rootfs assembly, Zig + GCC for the C system libraries, Qt6/QML for the Harmattan shell, Unbound + nftables for the firewall, and Waydroid for the Android compatibility layer — all selected through `config/prime-os.conf` and kernel fragments.

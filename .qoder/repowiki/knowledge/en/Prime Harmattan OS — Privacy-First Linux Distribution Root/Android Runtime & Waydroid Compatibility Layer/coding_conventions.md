@@ -1,0 +1,4 @@
+- Each top-level script exposes a single positional action argument handled by a `case` block with `init|status|setup|enable-play-services` variants, printing usage on unknown input.
+- Optional external dependencies are guarded with `command -v <tool>` checks before invocation rather than failing at startup.
+- Device-specific behavior is parameterized through `device-profiles/*.conf` KEY=VALUE files (e.g. `GPU_STACK`, `WIFI_DRIVER`, `AUDIO_BACKEND`, `ARM32_TRANSLATION`, `DUALBOOT_MODES`) instead of inline logic.
+- Hardware/runtime state is surfaced as `key=value` lines (via `echo`) so callers can source or parse output uniformly across `prime-device-detect.sh` and `prime-runtime-setup.sh status`.

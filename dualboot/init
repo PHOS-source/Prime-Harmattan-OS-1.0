@@ -1,0 +1,163 @@
+#!/bin/sh
+# Prime OS Dual-Boot Initramfs Entry (/init)
+# Shows the OS chooser, then boots Prime OS from phone storage or stock Android.
+# Reads /sdcard/PrimeOS/boot.cfg (written by prime-dualboot) for the next OS.
+# A failed Prime OS boot is counted. After 3 failures Android starts in safe mode.
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev || true
+mkdir -p /dev/pts /mnt/data /newroot
+
+PRIME_DIR=""
+FOUND_IMG=""
+PRIME_NEXT="prime"
+PRIME_FAILS=0
+PRIME_TIMEOUT=8
+MAX_FAILS=3
+
+cfg_get() {
+    [ -n "$PRIME_DIR" ] && [ -f "$PRIME_DIR/boot.cfg" ] || { echo "$2"; return; }
+    v="$(grep -m1 "^$1=" "$PRIME_DIR/boot.cfg" 2>/dev/null | cut -d= -f2-)"
+    [ -n "$v" ] && echo "$v" || echo "$2"
+}
+
+cfg_set() {
+    [ -n "$PRIME_DIR" ] || return 0
+    [ -f "$PRIME_DIR/boot.cfg" ] || printf '# Prime OS dual-boot config\n' > "$PRIME_DIR/boot.cfg"
+    if grep -q "^$1=" "$PRIME_DIR/boot.cfg" 2>/dev/null; then
+        sed -i "s|^$1=.*|$1=$2|" "$PRIME_DIR/boot.cfg"
+    else
+        echo "$1=$2" >> "$PRIME_DIR/boot.cfg"
+    fi
+}
+
+find_prime_dir() {
+    for dev in \
+        /dev/block/by-name/userdata \
+        /dev/block/bootdevice/by-name/userdata \
+        /dev/block/platform/*/by-name/userdata \
+        /dev/mmcblk0p* /dev/mmcblk1p* /dev/sda* /dev/nvme*
+    do
+        [ -b "$dev" ] || continue
+        if mount -o rw "$dev" /mnt/data 2>/dev/null \
+            || mount -o rw -t f2fs "$dev" /mnt/data 2>/dev/null \
+            || mount -o rw -t ext4 "$dev" /mnt/data 2>/dev/null
+        then
+            for d in /mnt/data/media/0/PrimeOS /mnt/data/prime-os /mnt/data/PrimeOS; do
+                if [ -d "$d" ]; then
+                    PRIME_DIR="$d"
+                    return 0
+                fi
+            done
+            umount /mnt/data 2>/dev/null || true
+        fi
+    done
+    return 1
+}
+
+boot_android() {
+    echo "[prime-dualboot] Booting stock Android..."
+    umount /dev /sys /proc 2>/dev/null || true
+    if [ -x /init.android ]; then
+        exec /init.android
+    fi
+    echo "[prime-dualboot] /init.android not found! Dropping to shell."
+    exec /bin/sh
+}
+
+poweroff_device() {
+    echo "[prime-dualboot] Powering off..."
+    echo o > /proc/sysrq-trigger 2>/dev/null || true
+    poweroff -f 2>/dev/null || reboot -f 2>/dev/null || true
+    while true; do sleep 60; done
+}
+
+if find_prime_dir; then
+    FOUND_IMG="$PRIME_DIR/prime-os-rootfs.img"
+    PRIME_NEXT="$(cfg_get next android)"
+    PRIME_FAILS="$(cfg_get fails 0)"
+    PRIME_TIMEOUT="$(cfg_get timeout 8)"
+fi
+
+# Safe mode: Android starts after 3 failed Prime OS boots.
+if [ "$PRIME_FAILS" -ge "$MAX_FAILS" ] 2>/dev/null; then
+    echo "[prime-dualboot] Prime OS failed $PRIME_FAILS times. Safe mode: Android starts."
+    PRIME_NEXT="android"
+    cfg_set fails 0
+fi
+
+export PRIME_NEXT PRIME_FAILS PRIME_TIMEOUT
+PRIME_DEVICE="$(cat /proc/device-tree/model 2>/dev/null | tr -d '\0')"
+[ -n "$PRIME_DEVICE" ] || PRIME_DEVICE="$(cat /sys/class/android_usb/android0/iProduct 2>/dev/null)"
+export PRIME_DEVICE
+
+# Launch the chooser (exit code: 0=PrimeOS, 1=Android, 2=Shell, 3=Power off)
+if [ -x /bin/prime-bootmenu ]; then
+    /bin/prime-bootmenu
+    CHOICE=$?
+else
+    [ "$PRIME_NEXT" = "android" ] && CHOICE=1 || CHOICE=0
+fi
+
+if [ "$CHOICE" -eq 3 ]; then
+    poweroff_device
+fi
+
+if [ "$CHOICE" -eq 2 ]; then
+    echo "[prime-dualboot] Dropping to emergency initramfs shell."
+    exec /bin/sh
+fi
+
+if [ "$CHOICE" -eq 1 ]; then
+    cfg_set next android
+    boot_android
+fi
+
+# Choice 0: Prime OS. Check the image first, then count a failed attempt.
+cfg_set next prime
+if [ -z "$FOUND_IMG" ] || [ ! -f "$FOUND_IMG" ]; then
+    echo "[prime-dualboot] ERROR: prime-os-rootfs.img not found in $PRIME_DIR"
+    echo "[prime-dualboot] Falling back to Android."
+    cfg_set next android
+    sleep 3
+    boot_android
+fi
+
+bytes="$(wc -c < "$FOUND_IMG" 2>/dev/null || echo 0)"
+if [ "$bytes" -lt 1048576 ]; then
+    echo "[prime-dualboot] ERROR: $FOUND_IMG is too small ($bytes bytes)."
+    cfg_set next android
+    sleep 3
+    boot_android
+fi
+
+cfg_set fails "$((PRIME_FAILS + 1))"
+echo "[prime-dualboot] Found Prime OS image: $FOUND_IMG ($bytes bytes)"
+if ! mount -o loop,rw "$FOUND_IMG" /newroot; then
+    echo "[prime-dualboot] ERROR: Failed to mount $FOUND_IMG. Falling back to Android."
+    if [ "$((PRIME_FAILS + 1))" -ge "$MAX_FAILS" ]; then
+        echo "[prime-dualboot] Too many failed boots. Android starts in safe mode."
+        cfg_set next android
+        cfg_set fails 0
+    fi
+    sleep 4
+    boot_android
+fi
+
+if [ ! -x /newroot/sbin/init ] && [ ! -x /newroot/init ]; then
+    echo "[prime-dualboot] ERROR: The image has no /sbin/init."
+    umount /newroot 2>/dev/null || true
+    cfg_set next android
+    sleep 3
+    boot_android
+fi
+
+echo "[prime-dualboot] Switching root to Prime OS..."
+mount --move /dev /newroot/dev
+mount --move /proc /newroot/proc
+mount --move /sys /newroot/sys
+
+exec switch_root /newroot /sbin/init

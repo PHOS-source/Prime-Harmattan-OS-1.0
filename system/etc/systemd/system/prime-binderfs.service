@@ -1,0 +1,15 @@
+[Unit]
+Description=Mount Android binderfs for Prime Android Runtime (Waydroid/ART)
+DefaultDependencies=no
+Before=sysinit.target waydroid-container.service prime-waydroid.service
+After=systemd-modules-load.service
+ConditionPathExists=/dev/binderfs
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/bin/mkdir -p /dev/binderfs
+ExecStart=/bin/sh -c 'mountpoint -q /dev/binderfs || mount -t binder binder /dev/binderfs'
+
+[Install]
+WantedBy=sysinit.target

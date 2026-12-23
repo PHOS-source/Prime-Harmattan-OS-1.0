@@ -1,0 +1,7 @@
+#!/bin/sh
+# Re-apply Prime Harmattan gesture tuning after resume or lid open.
+set -eu
+case "${1:-}" in
+    post) /usr/bin/prime-gesture tune >/dev/null 2>&1 || true ;;
+esac
+exit 0

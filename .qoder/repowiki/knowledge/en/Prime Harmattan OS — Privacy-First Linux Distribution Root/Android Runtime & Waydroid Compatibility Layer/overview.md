@@ -1,0 +1,1 @@
+Bootstraps the Android 7–17 compatibility layer on Prime OS via Waydroid, binderfs, device-specific driver profiles, and APK package installation.

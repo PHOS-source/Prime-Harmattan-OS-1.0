@@ -1,0 +1,4 @@
+- Board hooks compute `REPO_ROOT` by walking up from `BASH_SOURCE[0]` through `../../..` and reference all source artifacts via `$REPO_ROOT/...` rather than hard-coded absolute paths.
+- Each defconfig wires the same three Buildroot variables — `BR2_ROOTFS_OVERLAY`, `BR2_ROOTFS_POST_BUILD_SCRIPT`, and `BR2_ROOTFS_POST_IMAGE_SCRIPT` — pointing at the corresponding files under `board/prime-os/`.
+- New Buildroot packages are added by dropping a `<pkg>.mk` and `Config.in` under `package/<vendor>/`; they are auto-discovered by the wildcard include in `external.mk` and registered via a `menu "..."` block in `Config.in`.
+- Post-build and post-image scripts use `set -euo pipefail` and guard optional steps (curl download, mkbootimg availability, model file presence) with `if command -v ...` / `[[ -f ... ]] || true` checks instead of failing the build.
