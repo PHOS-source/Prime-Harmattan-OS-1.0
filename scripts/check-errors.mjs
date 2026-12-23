@@ -94,7 +94,13 @@ const voices = [
 ];
 for (const [rel, min] of voices) {
   const full = join(root, "system/share/prime/voices", rel);
-  if (!existsSync(full)) { fail("voices/" + rel, "missing"); continue; }
+  if (!existsSync(full)) {
+    if (rel === "en-male/en_US-ryan-high.onnx") {
+      console.log("  skip voices/" + rel + " (not in the repository; run bash scripts/fetch-voices.sh - see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)");
+      continue;
+    }
+    fail("voices/" + rel, "missing"); continue;
+  }
   const size = statSync(full).size;
   if (size < min) fail("voices/" + rel, `size ${size} < ${min}`); else pass(`voices/${rel} (${size} bytes)`);
 }

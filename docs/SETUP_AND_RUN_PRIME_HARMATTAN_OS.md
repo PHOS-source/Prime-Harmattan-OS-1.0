@@ -66,6 +66,8 @@ Outputs in `out/android/`:
 - `initramfs.cpio.gz` — initramfs archive
 - `boot-prime-os.img` — standalone boot image (if `mkbootimg` is installed)
 
+> **Large files are not in this repository:** GitHub rejects files larger than 100 MB. Download the two GGUF models and the English (Male) voice into the project folders before you run `make build-android`. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
+
 ### 2.4 Build the Dual-Boot chooser image (`boot-dualboot-prime-os.img` or `init_boot-dualboot-prime-os.img`)
 `scripts/build-dualboot-image.sh` **automatically detects and preserves** your stock image's `header_version` (v2, v3, or v4), `page size`, `os version`, `os patch level`, and `cmdline`, and handles both `gzip` and `lz4` ramdisks!
 
@@ -197,6 +199,8 @@ Prime Harmattan OS supports **four dual-boot paths** so you can run it alongside
 ## 6. Installing the 4 Bundled APKs & Media
 
 The 4 simulated mini-games/apps have been **removed** and replaced with **real QML Waydroid/ART host wrappers** (`ui/qml/apps/apk/`).
+
+> **Note:** The build copies every APK file it finds in `APKs/` into `/sdcard/PrimeOS/APKs/` in the image. The repository includes `Minecraft` and `Eliminate Slime`. The three files larger than 100 MB (`APKs/base.apk`, `APKs/Rednote/base.apk`, `APKs/Subway_Surfers_City_2.8.1.xapk`) are not in the repository. To add them, put them in `APKs/` before the build. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
 
 | App | Package | Bundled File | Size | Real Technical Note |
 |---|---|---|---|---|

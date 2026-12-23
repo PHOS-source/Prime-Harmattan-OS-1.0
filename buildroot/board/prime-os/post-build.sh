@@ -81,11 +81,25 @@ for unit in prime-gesture.service primed.service prime-dnsguard.service prime-wa
 done
 install -d "$TARGET_DIR/etc/systemd/system/sysinit.target.wants"
 ln -sf /etc/systemd/system/prime-binderfs.service "$TARGET_DIR/etc/systemd/system/sysinit.target.wants/prime-binderfs.service"
-# Ship the real Subway Surfers City package where Prime OS looks for APKs.
-if [ -f "$REPO_ROOT/APKs/Subway_Surfers_City_2.8.1.xapk" ]; then
-    install -d "$TARGET_DIR/sdcard/PrimeOS/APKs"
-    install -m 0644 "$REPO_ROOT/APKs/Subway_Surfers_City_2.8.1.xapk" "$TARGET_DIR/sdcard/PrimeOS/APKs/Subway_Surfers_City_2.8.1.xapk"
-fi
+# Ship every APK from the repository where Prime OS looks for APKs.
+install -d "$TARGET_DIR/sdcard/PrimeOS/APKs"
+for apk in "$REPO_ROOT/APKs"/*.apk "$REPO_ROOT/APKs"/*.xapk "$REPO_ROOT/APKs/Rednote"/*.apk; do
+    [ -f "$apk" ] || continue
+    rel="${apk#"$REPO_ROOT/APKs/"}"
+    install -d "$TARGET_DIR/sdcard/PrimeOS/APKs/$(dirname "$rel")"
+    install -m 0644 "$apk" "$TARGET_DIR/sdcard/PrimeOS/APKs/$rel"
+    echo "[prime-os] Installed APK $rel"
+done
+
+# Large APKs are not in the repository (GitHub 100 MB limit). Warn when they are missing.
+for apk in \
+    "Subway_Surfers_City_2.8.1.xapk" \
+    "base.apk" \
+    "Rednote/base.apk"; do
+    if [ ! -f "$REPO_ROOT/APKs/$apk" ]; then
+        echo "[prime-os] warning: APK $apk is not in APKs/ (see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)"
+    fi
+done
 
 # Add the Phi-4-mini-instruct model to the Prime AOS model folder on the target.
 # The source file lives in the Prime Harmattan OS folder on the build laptop.
@@ -95,7 +109,7 @@ if [ -f "$PHI4_SRC" ]; then
     cp "$PHI4_SRC" "$TARGET_DIR/sdcard/PrimeOS/models/phi-4-mini-instruct/"
     echo "[prime-os] Installed Phi-4-mini-instruct model for Prime AOS"
 else
-    echo "[prime-os] warning: Phi-4-mini-instruct model is missing from $REPO_ROOT/Phi-4-mini-instruct"
+    echo "[prime-os] warning: Phi-4-mini-instruct model is missing from $REPO_ROOT/Phi-4-mini-instruct (see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)"
 fi
 
 # Add the Ministral-3-3B-Instruct model for the .gguf ai model runner.
@@ -105,7 +119,7 @@ if [ -f "$MINISTRAL_SRC" ]; then
     cp "$MINISTRAL_SRC" "$TARGET_DIR/sdcard/PrimeOS/models/ministral-3-3b-instruct/"
     echo "[prime-os] Installed Ministral-3-3B-Instruct model for .gguf ai model runner"
 else
-    echo "[prime-os] warning: Ministral-3-3B-Instruct model is missing from $REPO_ROOT/Ministral 3 3b instruct"
+    echo "[prime-os] warning: Ministral-3-3B-Instruct model is missing from $REPO_ROOT/Ministral 3 3b instruct (see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)"
 fi
 
 # Lock resolv.conf against DHCP overwrite
