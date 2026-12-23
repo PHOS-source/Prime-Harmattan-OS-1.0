@@ -12,8 +12,25 @@ mkdir -p "$ANDROID_OUT"
 
 KERNEL_IMG="${BINARIES_DIR}/Image.gz"
 [[ -f "$KERNEL_IMG" ]] || KERNEL_IMG="${BINARIES_DIR}/Image"
-RAMDISK_IMG="${BINARIES_DIR}/rootfs.cpio.gz"
 ROOTFS_EXT4="${BINARIES_DIR}/rootfs.ext4"
+TARGET_DIR="${TARGET_DIR:-$BINARIES_DIR/../target}"
+RAMDISK_IMG="${BINARIES_DIR}/rootfs.cpio.gz"
+
+# Pack the initramfs without the model and APK data folders. They stay in
+# rootfs.ext4 only, so boot-prime-os.img does not grow by about 4.6 GB.
+if [[ -d "$TARGET_DIR" ]] && command -v cpio >/dev/null 2>&1; then
+    echo "[prime-os] Packing initramfs without /sdcard/PrimeOS/models and /sdcard/PrimeOS/APKs..."
+    (
+        cd "$TARGET_DIR"
+        find . \
+            -path './sdcard/PrimeOS/models/*' -prune -o \
+            -path './sdcard/PrimeOS/APKs/*' -prune -o \
+            -print | LC_ALL=C sort | cpio --quiet -o -H newc | gzip -c > "$RAMDISK_IMG"
+    )
+else
+    echo "[prime-os] warning: cannot pack initramfs; target folder or cpio is missing"
+    rm -f "$RAMDISK_IMG"
+fi
 
 [[ -f "$ROOTFS_EXT4" ]] && cp "$ROOTFS_EXT4" "$ANDROID_OUT/prime-os-rootfs.img"
 [[ -f "$KERNEL_IMG" ]] && cp "$KERNEL_IMG" "$ANDROID_OUT/kernel-Image.gz"

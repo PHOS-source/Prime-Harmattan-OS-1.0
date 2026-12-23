@@ -49,8 +49,9 @@ BR2_PACKAGE_QT6WAYLAND=y
 BR2_PACKAGE_DEJAVU=y
 
 # RootFS Images for Android Flashing
-BR2_TARGET_ROOTFS_CPIO=y
-BR2_TARGET_ROOTFS_CPIO_GZIP=y
+# The ext4 rootfs is the image that runs on the phone. The initramfs
+# (rootfs.cpio.gz) is packed by board/prime-os/post-image-android.sh without
+# the model and APK data, so boot-prime-os.img stays small.
 BR2_TARGET_ROOTFS_EXT2=y
 BR2_TARGET_ROOTFS_EXT2_4=y
 BR2_TARGET_ROOTFS_EXT2_SIZE="1536M"

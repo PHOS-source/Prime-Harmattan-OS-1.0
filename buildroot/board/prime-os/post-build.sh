@@ -122,5 +122,25 @@ else
     echo "[prime-os] warning: Ministral-3-3B-Instruct model is missing from $REPO_ROOT/Ministral 3 3b instruct (see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)"
 fi
 
+# Boot script for the RAM disk. This is the same script that Buildroot's cpio
+# helper installs. The ARM64 build packs its own initramfs without the model
+# and APK data (see post-image-android.sh).
+if [ ! -e "$TARGET_DIR/init" ]; then
+    cat > "$TARGET_DIR/init" <<'PRIME_INIT'
+#!/bin/sh
+# devtmpfs does not get automounted for initramfs
+/bin/mount -t devtmpfs devtmpfs /dev
+
+if (exec 0</dev/console) 2>/dev/null; then
+    exec 0</dev/console
+    exec 1>/dev/console
+    exec 2>/dev/console
+fi
+
+exec /sbin/init "$@"
+PRIME_INIT
+    chmod 0755 "$TARGET_DIR/init"
+fi
+
 # Lock resolv.conf against DHCP overwrite
 chmod 0444 "$TARGET_DIR/etc/resolv.conf" || true

@@ -63,8 +63,10 @@ PRIME_DEVICE_DTB=/path/to/stock.dtb make build-android
 Outputs in `out/android/`:
 - `prime-os-rootfs.img` — ext4 ARM64 root filesystem (copied onto `/sdcard/PrimeOS/` for dual-boot)
 - `kernel-Image.gz` — mainline Linux ARM64 kernel compiled with `config/kernel/prime-arm64-android.fragment`
-- `initramfs.cpio.gz` — initramfs archive
-- `boot-prime-os.img` — standalone boot image (if `mkbootimg` is installed)
+- `initramfs.cpio.gz` — initramfs archive (without models and APKs)
+- `boot-prime-os.img` — standalone boot image (if `mkbootimg` is installed; it uses the small initramfs without models and APKs)
+
+The models and bundled APKs go into `prime-os-rootfs.img` only. Use the dual-boot image with `prime-os-rootfs.img` on the phone to use the models.
 
 > **Large files are not in this repository:** GitHub rejects files larger than 100 MB. Download the two GGUF models and the English (Male) voice into the project folders before you run `make build-android`. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
 
