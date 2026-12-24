@@ -1,0 +1,7 @@
+[Unit]
+Description=Prime Harmattan OS scheduled backup
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/prime-backup create encrypted

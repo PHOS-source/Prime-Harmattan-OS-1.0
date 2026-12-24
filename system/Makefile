@@ -106,6 +106,8 @@ install: all
 	install -m 0644 etc/systemd/system/prime-binderfs.service $(DESTDIR)/etc/systemd/system/prime-binderfs.service
 	install -m 0644 etc/systemd/system/prime-waydroid.service $(DESTDIR)/etc/systemd/system/prime-waydroid.service
 	install -m 0644 etc/systemd/system/prime-gesture.service $(DESTDIR)/etc/systemd/system/prime-gesture.service
+	install -m 0644 etc/systemd/system/prime-backup.service $(DESTDIR)/etc/systemd/system/prime-backup.service
+	install -m 0644 etc/systemd/system/prime-backup.timer $(DESTDIR)/etc/systemd/system/prime-backup.timer
 	install -m 0644 etc/sysusers.d/prime.conf $(DESTDIR)$(LIBDIR)/sysusers.d/prime.conf
 	install -m 0644 etc/tmpfiles.d/prime.conf $(DESTDIR)$(LIBDIR)/tmpfiles.d/prime.conf
 	install -m 0644 share/resolv.conf.prime $(DESTDIR)/usr/share/prime/resolv.conf.prime
@@ -127,7 +129,7 @@ install: all
 	fi
 	@if [ -d usr/bin ]; then \
 	    install -d $(DESTDIR)$(PREFIX)/bin; \
-	    install -m 0755 usr/bin/prime-voice-piper usr/bin/prime-voice-sherpa usr/bin/prime-voice-listen usr/bin/prime-gesture $(DESTDIR)$(PREFIX)/bin/; \
+	    		    install -m 0755 usr/bin/prime-voice-piper usr/bin/prime-voice-sherpa usr/bin/prime-voice-listen usr/bin/prime-gesture usr/bin/prime-backup usr/bin/prime-modem $(DESTDIR)$(PREFIX)/bin/; \
 	    echo "  INSTALL voice runtime wrappers"; \
 	fi
 	@if [ -d usr/lib/prime/voice-runtime ]; then \

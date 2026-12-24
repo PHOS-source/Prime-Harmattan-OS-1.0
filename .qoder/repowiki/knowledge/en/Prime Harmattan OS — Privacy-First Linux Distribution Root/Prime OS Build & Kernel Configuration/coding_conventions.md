@@ -1,5 +1,0 @@
-- Kernel config fragments group related CONFIG_* entries under ASCII comment section headers (e.g. Identity & Security Hardening, Networking & Prime Firewall, Graphics, Storage & USB Drivers) for readability.
-- Arch-specific differences are isolated into separate `.fragment` files rather than branching inside a single file, with the active fragment chosen centrally in `prime-os.conf` via `KERNEL_CONFIG_FRAGMENT`.
-- Security hardening options (CONFIG_SECURITY, CONFIG_STACKPROTECTOR_STRONG, CONFIG_STRICT_KERNEL_RWX, CONFIG_RANDOMIZE_BASE, CONFIG_HARDENED_USERCOPY) are enabled together in every fragment's first block.
-- Build-time tunables in `prime-os.conf` use uppercase SNAKE_CASE variable names assigned with double quotes (e.g. `OS_NAME="..."`, `PRIME_FIREWALL_MODE="strict"`).
-- Each fragment sets `CONFIG_LOCALVERSION` to an arch-tagged suffix (`-prime` or `-prime-arm64`) so built kernels can be distinguished by architecture.

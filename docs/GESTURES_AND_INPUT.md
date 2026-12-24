@@ -15,7 +15,6 @@ touch input and a fast UI pipeline.
 | `system/etc/systemd/system/prime-gesture.service` | Runs `prime-gesture tune` at boot, before `prime-ui.service`. |
 | `system/etc/systemd/system-sleep/prime-gesture` | Re-applies tuning after suspend/resume. |
 | `config/kernel/prime-arm64-android.fragment` | Adds touchscreen controller drivers (Goodix, Atmel MXT, Synaptics DSX, STMFTS, EDT FT5X06), `uinput`, devfreq/CPUfreq governors, DRM KMS helpers and high-resolution timers. |
-| `config/kernel/prime-x86_64.fragment` | Adds `uinput`, devfreq performance governor, DMA shared buffers and high-resolution timers for touch/tablet and mouse input. |
 | `system/etc/prime/drivers.conf` | Driver manifest now lists touchscreen controllers, `uinput`, `devfreq`, `kgsl`, `gpu_keys` and `wakeup`. |
 
 ## Boot speed and smoothness
@@ -32,5 +31,5 @@ prime-gesture tune            # apply tuning now
 prime-drivers check           # verify touch, DRM, input and other required drivers
 ```
 **Tested here:** shell syntax, static checks, C builds, the QML shell render and the
-preview. The kernel touchscreen drivers and sysfs tuning paths could not be run on
-this Windows PC; run the commands above on the Pixel or Motorola Signature 27.
+preview. The kernel touchscreen drivers and sysfs tuning paths must be run on a real
+Pixel or Motorola Signature 27 phone.

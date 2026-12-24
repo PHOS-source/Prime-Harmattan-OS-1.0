@@ -27,16 +27,8 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
-#ifdef _WIN32
-#include <windows.h>
-#include <io.h>
-#ifndef R_OK
-#define R_OK 4
-#endif
-#else
 #include <sys/mman.h>
 #include <unistd.h>
-#endif
 
 #define DEFAULT_MODEL "/sdcard/PrimeOS/models/phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
 #define LOCAL_MODEL "Phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
@@ -601,35 +593,8 @@ static float read_f32(const uint8_t **pp, const uint8_t *end)
     return f;
 }
 
-#ifdef _WIN32
-/* Read-only file mapping on Windows. The mapping stays open for the process. */
-static const uint8_t *map_model_windows(const char *path, size_t *out_size)
-{
-    HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL,
-                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) {
-        fprintf(stderr, "gguf-ai-model-runner: cannot open %s (Win32 error %lu)\n",
-                path, (unsigned long)GetLastError());
-        exit(1);
-    }
-    LARGE_INTEGER sz;
-    if (!GetFileSizeEx(h, &sz)) { CloseHandle(h); die("cannot stat model file"); }
-    HANDLE map = CreateFileMappingA(h, NULL, PAGE_READONLY, 0, 0, NULL);
-    CloseHandle(h);
-    if (!map) die("cannot map model file");
-    void *view = MapViewOfFile(map, FILE_MAP_READ, 0, 0, 0);
-    if (!view) { CloseHandle(map); die("cannot map model file"); }
-    *out_size = (size_t)sz.QuadPart;
-    return (const uint8_t *)view;
-}
-#endif
-
 static void load_model(model_t *m, const char *path)
 {
-#ifdef _WIN32
-    m->size = 0;
-    m->base = map_model_windows(path, &m->size);
-#else
     int fd = open(path, O_RDONLY);
     if (fd < 0) {
         fprintf(stderr, "gguf-ai-model-runner: cannot open %s: %s\n", path, strerror(errno));
@@ -642,7 +607,6 @@ static void load_model(model_t *m, const char *path)
     close(fd);
     if (map == MAP_FAILED) die("cannot map model file");
     m->base = (const uint8_t *)map;
-#endif
 
     const uint8_t *p = m->base, *end = m->base + m->size;
     need(p, end, 4);
@@ -1797,14 +1761,8 @@ int main(int argc, char **argv)
         else model_path = LOCAL_MINISTRAL;
     }
     if (g_threads <= 0) {
-#ifdef _WIN32
-        SYSTEM_INFO si;
-        GetSystemInfo(&si);
-        g_threads = si.dwNumberOfProcessors > 0 ? (int)si.dwNumberOfProcessors : 1;
-#else
         long nc = sysconf(_SC_NPROCESSORS_ONLN);
         g_threads = nc > 0 ? (int)nc : 1;
-#endif
         if (g_threads > 64) g_threads = 64;
     }
     if (g.n_ctx < 16) g.n_ctx = 16;

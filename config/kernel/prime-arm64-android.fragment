@@ -2,7 +2,7 @@
 # Targets ARM64 (aarch64) smartphones: Google Pixel (Tensor G1-G5), Motorola Signature 27,
 # Qualcomm Snapdragon, MediaTek Dimensity/Helio, and Generic GKI 2.0 devices.
 # Apply on top of your device's vendor defconfig (preferred for SoC display/modem/Wi-Fi)
-# or mainline arm64 defconfig for generic QEMU virt / mainline-supported phones.
+# or mainline arm64 defconfig for Pixel, Motorola Signature 27 and other ARM64 phones.
 
 # --- Identity & Security ---
 CONFIG_LOCALVERSION="-prime-arm64"

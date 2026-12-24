@@ -186,17 +186,6 @@ Item {
                     ctx.moveTo(w*0.40, h*0.50); ctx.lineTo(w*0.58, h*0.50)
                     ctx.moveTo(w*0.52, h*0.43); ctx.lineTo(w*0.59, h*0.50); ctx.lineTo(w*0.52, h*0.57)
                     ctx.stroke()
-                } else if (root.appId === "freebuff") {
-                    // Freebuff: a bolt
-                    ctx.beginPath()
-                    ctx.moveTo(w*0.56, h*0.18)
-                    ctx.lineTo(w*0.30, h*0.56)
-                    ctx.lineTo(w*0.47, h*0.56)
-                    ctx.lineTo(w*0.42, h*0.82)
-                    ctx.lineTo(w*0.70, h*0.44)
-                    ctx.lineTo(w*0.53, h*0.44)
-                    ctx.closePath()
-                    ctx.fill()
                 } else if (root.appId === "keyboard") {
                     // Keyboard: a key grid in a rounded frame
                     ctx.strokeRect(w*0.20, h*0.30, w*0.60, h*0.40)

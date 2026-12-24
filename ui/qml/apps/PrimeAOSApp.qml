@@ -94,8 +94,8 @@ Rectangle {
     property string voiceNote: "Offline voices in Prime Harmattan OS: English (Male) on Piper and Asante Twi on sherpa-onnx. Runtimes are installed. Tap Speak to hear the reply."
     property string voiceEnPath: "/usr/share/prime/voices/en-male/en_US-ryan-high.onnx"
     property string voiceTwPath: "/usr/share/prime/voices/tw-asante/twi_ep045_steps2.onnx"
-    property string voicePiperRuntime: "/usr/lib/prime/voice-runtime/x86_64/piper/piper"
-    property string voiceSherpaRuntime: "/usr/lib/prime/voice-runtime/x86_64/sherpa-onnx/sherpa-onnx-offline-tts"
+    property string voicePiperRuntime: "/usr/lib/prime/voice-runtime/aarch64/piper/piper"
+    property string voiceSherpaRuntime: "/usr/lib/prime/voice-runtime/aarch64/sherpa-onnx/sherpa-onnx-offline-tts"
 
     // Offline models that Prime AOS can run. Switching is easy and both models
     // have the same full OS access.

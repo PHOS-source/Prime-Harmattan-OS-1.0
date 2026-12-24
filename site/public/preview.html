@@ -1518,7 +1518,6 @@
 const iconSvgs = {
   aos:        { bg: "linear-gradient(160deg,#8a7bff,#1232a8)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="24" cy="12" r="4.2"/><circle cx="12" cy="33" r="4.2"/><circle cx="36" cy="33" r="4.2"/><path d="M24 16.5v5.5M21 25l-6 5M27 25l6 5"/><circle cx="24" cy="27" r="2.8" fill="#fff" stroke="none"/></svg>` },
   dualboot:   { bg: "linear-gradient(160deg,#2dd4bf,#0f5f6b)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><rect x="8" y="10" width="14" height="28" rx="3"/><rect x="26" y="10" width="14" height="28" rx="3"/><path d="M19 24h10M26 21l3 3-3 3" stroke-linecap="round"/></svg>` },
-  freebuff:   { bg: "linear-gradient(160deg,#8b5cf6,#4c1d95)", svg: `<svg viewBox="0 0 48 48" fill="#fff"><path d="M27 5L12 28h9l-3 15 15-23h-9l3-15z"/></svg>` },
   mail:       { bg: "linear-gradient(160deg,#5aa9ff,#14539e)", svg: `<svg viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="24" rx="4" fill="#fff"/><path d="M10.5 15L24 25l13.5-10" fill="none" stroke="#1f6fd0" stroke-width="3" stroke-linejoin="round"/></svg>` },
   maps:       { bg: "linear-gradient(160deg,#43d6b5,#0b6d63)", svg: `<svg viewBox="0 0 48 48"><path fill="#fff" d="M24 8c6.6 0 12 5.3 12 11.9 0 8.6-12 20.1-12 20.1S12 28.5 12 19.9C12 13.3 17.4 8 24 8z"/><circle cx="24" cy="20" r="4.6" fill="#0f7a6c"/></svg>` },
   tasks:      { bg: "linear-gradient(160deg,#a26bff,#4d2a99)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M11 16l4 4 7-8M11 30l4 4 7-8"/><path d="M28 17h9M28 31h9"/></svg>` },
@@ -1558,7 +1557,6 @@ const KIDS_APPS = ["phone","messages","contacts","camera","gallery","music","clo
 const appsCatalog = [
   { id: "search",     name: "Search",         sub: "Apps, files & programs" },
   { id: "aos",        name: "Prime AOS",      sub: "12 agents • Prime AI" },
-  { id: "freebuff",   name: "Freebuff",       sub: "Coding agent • Buffy" },
   { id: "dualboot",   name: "Dual Boot",      sub: "Prime Harmattan OS + Android" },
   { id: "phone",      name: "Phone",          sub: "Dialer & Recents" },
   { id: "messages",   name: "Messaging",      sub: "Alice: 5 PM?" },
@@ -1631,7 +1629,7 @@ const state = {
   nfcTags: [{ id: "tag001", type: "URL", content: "https://prime-os.local" }, { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }],
   screenMirroringOn: false, castDevice: "", kidsModeEnabled: false,
   tutorialDone: false,
-  backups: [{ name: "PrimeOS-backup-2026-12-24.tar", when: "Today, 09:00", size: "1.8 GB", kind: "Local • encrypted" }],
+  backups: [],
   backupEncrypt: true, backupSchedule: "Off", backupStatus: "Ready to back up local files to /sdcard/PrimeOS/backups/." ,
   // Web: Chrome-style tabs, navigation and bookmarks
   browser: {
@@ -1884,16 +1882,6 @@ const state = {
       { id: 2, author: "Kofi Tech", avatar: "K", title: "Accra at night", body: "City lights from the rooftop.", tags: "#Accra #NightWalk", likes: 342, comments: [], grad: "linear-gradient(135deg,#1d3f8a,#0a1630)" }
     ], composing: false },
     installedLog: []
-  },
-  // Freebuff: the coding agent app
-  freebuff: {
-    tab: "chat", busy: false, lastCheck: "", modelId: "prime1",
-    chat: [{ me: false, t: "I am Buffy, the Freebuff coding agent. I work on Prime Harmattan OS with you. Ask me to add a task, write a note, fit the screen, run the checks, or write a file." }],
-    work: [
-      { file: "preview/index.html", note: "Status menu, N9 app motion, assistant" },
-      { file: "ui/qml/main.qml", note: "Status menu and app animation" },
-      { file: "tests/verify-prime-os.ps1", note: "16 checks" }
-    ]
   },
   // Dual-boot program for Android phones
   dual: {
@@ -4064,8 +4052,6 @@ function appLive(id) {
       return `<div class="live-screen">${top("Prime Keyboard")}<div class="ls-row">${state.kb.lang === "tw" ? "Asante Twi" : "English"} • ${esc(state.kb.operator)}</div><div class="ls-grid" style="grid-template-columns:repeat(10,1fr);">${"QWERTYUIOP".split("").map(k => `<div class="ls-key">${k}</div>`).join("")}</div><div class="ls-grid" style="grid-template-columns:repeat(9,1fr);">${"ASDFGHJKL".split("").map(k => `<div class="ls-key">${k}</div>`).join("")}</div></div>`;
     case "maps":
       return `<div class="live-screen">${top("Maps")}<div class="ls-viewfinder" style="background:radial-gradient(circle at 70% 30%, #14405c, #071019 70%);"></div><div class="ls-row">${esc(state.mapPlace)} • ${state.mapPlaces.length} offline places</div></div>`;
-    case "freebuff":
-      return `<div class="live-screen">${top("Freebuff")}<div class="ls-title">Buffy • coding agent</div><div class="ls-sub">${esc(((state.freebuff.chat[state.freebuff.chat.length - 1] || {}).t || "").slice(0, 90))}</div><div class="ls-row">${state.freebuff.work.length} changes tracked</div></div>`;
     default: {
       const c = appsCatalog.find(a => a.id === id) || { name: id, sub: "Running" };
       return `<div class="live-screen">${top(c.name)}<div class="ls-title">${esc(c.name)}</div><div class="ls-sub">${esc(c.sub)}</div></div>`;
@@ -4599,42 +4585,11 @@ function androidAppName(id) {
   return a ? a.name : String(id || "").replace("android_", "");
 }
 function androidSave() { primeSave("androidApps", state.androidApps); }
-const realApkCatalog = {
-  android_subwaysurferscity: {
-    name: "Subway Surfers City", pkg: "com.sybogames.subway.surfers.game",
-    path: "APKs/Subway_Surfers_City_2.8.1.xapk",
-    abi: "arm64-v8a + split config", minApi: "API 29", targetApi: "API 36", dex: "multiple", size: "251.6 MB", color: "#e8750a",
-    note: "Real XAPK package (base APK + config.arm64_v8a split). prime-pkg-installer installs it with Waydroid/ART. On a Windows PC there is no Waydroid kernel; run it on a Linux/Android phone."
-  },
-  android_minecraft: {
-    name: "Minecraft", pkg: "com.mojang.minecraftpe",
-    path: "APKs/Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk",
-    abi: "x86 (32-bit)", minApi: "API 14", targetApi: "API 25", dex: 1, size: "56.7 MB", color: "#3d7a33",
-    note: "ABI notice: this bundled APK contains 32-bit x86 libs only. Runs natively on x86_64 Waydroid/QEMU; ARM64 phones (Pixel / Motorola Signature 27) need an arm64-v8a / armeabi-v7a build or x86 translation."
-  },
-  android_eliminateslime: {
-    name: "Eliminate Slime", pkg: "com.eliminateslime.youfa.aha",
-    path: "APKs/Eliminate_Slime_027fc868.apk",
-    abi: "armeabi-v7a (32-bit ARM)", minApi: "API 24", targetApi: "API 34", dex: 2, size: "30.8 MB", color: "#2f9e44",
-    note: "ABI notice: contains armeabi-v7a libs. Requires 32-bit ARM kernel support or libndk_translation / libhoudini on 64-bit-only ARM64 phones."
-  },
-  android_whatsapp: {
-    name: "WhatsApp", pkg: "com.whatsapp",
-    path: "APKs/base.apk",
-    abi: "split-apk (native libs in split_config)", minApi: "API 21", targetApi: "API 35", dex: 13, size: "135.1 MB", color: "#25d366",
-    note: "Split APK notice: APKs/base.apk has 13 DEX files and no embedded lib/<abi>/ folder. Install alongside its matching split_config.*.apk files via adb install-multiple."
-  },
-  android_rednote: {
-    name: "RedNote", pkg: "com.xingin.xhs",
-    path: "APKs/Rednote/base.apk",
-    abi: "split-apk (native libs in split_config)", minApi: "API 23", targetApi: "API 35", dex: 22, size: "145.2 MB", color: "#ff2442",
-    note: "Split APK notice: APKs/Rednote/base.apk has 22 DEX files and no embedded lib/<abi>/ folder. Install alongside its matching split_config.*.apk files via adb install-multiple."
-  }
-};
+const realApkCatalog = {};
 function renderAndroidApp(id) {
   const meta = realApkCatalog[id] || {
     name: androidAppName(id), pkg: "com.prime." + String(id).replace(/[^a-z0-9]/gi, ""),
-    path: "APKs/", abi: "arm64-v8a", minApi: "API 24", targetApi: "API 35", dex: 1, size: "N/A", color: "#1f6fb0",
+    path: "/sdcard/PrimeOS/APKs/", abi: "arm64-v8a", minApi: "API 24", targetApi: "API 35", dex: 1, size: "N/A", color: "#1f6fb0",
     note: "Runs natively inside Prime Android Runtime (Waydroid / ART / BinderFS)."
   };
   if (!state.androidApps[id] || typeof state.androidApps[id] !== "object") {
@@ -4649,12 +4604,12 @@ function renderAndroidApp(id) {
       <div style="flex:1;min-width:180px;">
         <div style="font-size:20px;font-weight:700;">${esc(meta.name)}</div>
         <div style="font-size:11px;color:var(--muted);">${esc(meta.pkg)} • ${esc(meta.size)} • DEX: ${meta.dex} • ABI: ${esc(meta.abi)}</div>
-        <div style="font-size:10px;color:${meta.color};font-weight:700;margin-top:2px;">REAL QML WAYDROID HOST • ${esc(meta.minApi)}–${esc(meta.targetApi)}</div>
+        <div style="font-size:10px;color:${meta.color};font-weight:700;margin-top:2px;">ANDROID RUNTIME (PREVIEW) • ${esc(meta.minApi)}–${esc(meta.targetApi)}</div>
       </div>
     </div>
     <div class="apk-stage ${app.launched ? 'running' : ''}">
-      <div style="font-size:11px;font-weight:700;color:${app.launched ? 'var(--green)' : 'var(--cyan)'};letter-spacing:0.8px;">${app.launched ? '● ANDROID RUNTIME SURFACE ATTACHED' : 'NATIVE APK CONTAINER (NO SIMULATION)'}</div>
-      <div style="font-size:13px;line-height:1.5;max-width:520px;">${app.launched ? `Dispatched real package <code>${esc(meta.pkg)}</code> to Waydroid/ART over <code>/dev/binderfs</code> &amp; Wayland. All network traffic is gated by Prime Firewall.` : `Simulated mini-games and fake feeds have been removed. This QML wrapper launches the real APK <code>${esc(meta.path)}</code> through the Prime Android Runtime (Waydroid / ART), the same way it runs on Android OS.`}</div>
+      <div style="font-size:11px;font-weight:700;color:${app.launched ? 'var(--green)' : 'var(--cyan)'};letter-spacing:0.8px;">${app.launched ? '● ANDROID RUNTIME SURFACE ATTACHED' : 'ANDROID RUNTIME (PREVIEW)'}</div>
+      <div style="font-size:13px;line-height:1.5;max-width:520px;">${app.launched ? `Dispatched real package <code>${esc(meta.pkg)}</code> to Waydroid/ART over <code>/dev/binderfs</code> &amp; Wayland. All network traffic is gated by Prime Firewall.` : `This browser preview only shows the Android runtime screen. On the phone, Prime Harmattan OS launches the app through Waydroid/ART. No app package is bundled in the OS or the website.`}</div>
       <div style="font-size:11px;color:var(--amber);max-width:520px;">${esc(meta.note)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">
         <button class="btn active" onclick="apkLaunchReal('${esc(id)}')">${app.launched ? 'Relaunch Real APK' : '▶ Launch Real APK'}</button>
@@ -4699,7 +4654,7 @@ async function apkStopReal(id) {
 }
 async function apkInstallHint(id) {
   const meta = realApkCatalog[id];
-  const apk = meta ? meta.path : ("APKs/" + String(id).replace("android_", "") + ".apk");
+  const apk = meta ? meta.path : ("/sdcard/PrimeOS/APKs/" + String(id).replace("android_", "") + ".apk");
   toast("Asking primed to install " + apk + "...");
   const r = await PrimeAPI.android.install(apk);
   if (r && r.ok) toast("Installed: " + (r.command || apk));
@@ -4734,8 +4689,8 @@ function notesDelete(idx) { PrimeAPI.notes.remove(idx); state.activeNoteIdx = 0;
 function toggleNFC() {
   state.nfc = !state.nfc;
   applyPersonalization();
-  toast(state.nfc ? "NFC enabled. Tap to pay is ready." : "NFC disabled.");
-  state.events.unshift({ app: "settings", title: "NFC " + (state.nfc ? "on" : "off"), body: state.nfc ? "Contactless payments enabled" : "NFC radio turned off", time: "Now" });
+  toast(state.nfc ? "NFC placeholder switched on. No NFC hardware driver is present in this build." : "NFC disabled.");
+  state.events.unshift({ app: "settings", title: "NFC " + (state.nfc ? "on" : "off"), body: state.nfc ? "NFC placeholder toggled" : "NFC radio turned off", time: "Now" });
   renderAll();
 }
 function nfcScanTag() {
@@ -4747,7 +4702,7 @@ function nfcScanTag() {
 }
 function renderNfcApp() {
   const tags = state.nfcTags || [];
-  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#2b8fd6,#124a73);">N</div><div><div class="ha-title">NFC</div><div class="ha-sub">${state.nfc ? "On • tap to pay and tags" : "Off • contactless is disabled"}</div></div></div>
+  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#2b8fd6,#124a73);">N</div><div><div class="ha-title">NFC</div><div class="ha-sub">${state.nfc ? "On • placeholder (no hardware driver)" : "Off • placeholder"}</div></div></div>
     <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:var(--muted);">Turn on NFC to read tags and prepare tap to pay.</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">Lock screen payment: ${state.nfcLockPayment?'ON':'OFF'}</button><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">Beam: ${state.nfcBeam?'ON':'OFF'}</button><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
     <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px;">RECENT TAGS</div>${tags.map(t => `<div class="list-item" style="display:flex;gap:10px;"><span style="color:var(--cyan);font-size:11px;font-weight:700;min-width:64px;">${esc(t.type)}</span><div style="min-width:0;"><div style="font-size:13px;">${esc(t.content)}</div><div style="font-size:10px;color:var(--muted);">${esc(t.id)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No tags yet.</div>'}
@@ -4755,46 +4710,34 @@ function renderNfcApp() {
 }
 function renderBackupApp() {
   const list = state.backups || [];
-  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#14a394,#07524b);">B</div><div><div class="ha-title">Backup</div><div class="ha-sub">Local backup, encryption, schedule and restore</div></div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.backupEncrypt?'active':''}" onclick="state.backupEncrypt=!state.backupEncrypt;applyPersonalization();renderApp()">Encrypted backup: ${state.backupEncrypt?'ON':'OFF'}</button><button class="btn ${state.backupSchedule!=='Off'?'active':''}" onclick="cycleBackupSchedule()">Schedule: ${state.backupSchedule}</button><button class="btn active" onclick="backupNow()">Back up now</button></div>
-    <div class="list-item" style="font-size:12px;color:var(--cyan);">${esc(state.backupStatus || "Ready to back up local files to /sdcard/PrimeOS/backups/.")}</div>
-    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin:8px 0 6px;">BACKUPS ON THIS DEVICE</div>${list.map((b,i) => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;"><strong style="font-size:13px;">${esc(b.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(b.when)} • ${esc(b.size)} • ${esc(b.kind)}</div></div><button class="btn" onclick="restoreBackup(${i})">Restore</button></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No backups yet.</div>'}</div>`;
+  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#14a394,#07524b);">B</div><div><div class="ha-title">Backup</div><div class="ha-sub">Preview screen. The phone OS runs /usr/bin/prime-backup</div></div></div>
+    <div class="list-item" style="font-size:12px;color:var(--cyan);">This browser page cannot write files. On the phone, Backup uses /usr/bin/prime-backup to write tar.gz archives to /sdcard/PrimeOS/backups, encrypt them with AES-256 (openssl), restore them and run a systemd timer.</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn" onclick="state.backups.unshift({ name: 'Preview-only entry', when: 'Now', size: '0 KB', kind: 'Not a real file' }); renderApp();">Show a preview row</button></div>
+    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin:8px 0 6px;">PREVIEW ROWS</div>${list.map((b,i) => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;"><strong style="font-size:13px;">${esc(b.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(b.when)} • ${esc(b.size)} • ${esc(b.kind)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No preview rows yet.</div>'}</div>`;
 }
-function cycleBackupSchedule() {
-  const list = ["Off", "Daily", "Weekly", "Monthly"];
-  state.backupSchedule = list[(list.indexOf(state.backupSchedule) + 1) % list.length];
-  applyPersonalization();
-  renderApp();
-}
-function backupNow() {
-  const d = new Date();
-  const stamp = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
-  state.backups.unshift({ name: "PrimeOS-backup-" + stamp + ".tar", when: "Now", size: "1.8 GB", kind: state.backupEncrypt ? "Local • encrypted" : "Local • not encrypted" });
-  if (state.backups.length > 6) state.backups.pop();
-  state.backupStatus = "Backup complete" + (state.backupEncrypt ? " with AES-256 encryption." : ".");
-  applyPersonalization();
-  renderApp();
-}
-function restoreBackup(i) {
-  const b = state.backups[i]; if (!b) return;
-  state.backupStatus = "Restored " + b.name + ". The device keeps the current settings.";
-  renderApp();
-}
-function toggleCast() {
-  state.screenMirroringOn = !state.screenMirroringOn;
-  if (state.screenMirroringOn && !state.castDevice) state.castDevice = "Living Room TV";
-  applyPersonalization();
-  renderApp();
-}
+function toggleCast() { toast("Cast screen is not included in this build."); }
 function toggleKidsMode() {
-  if (!state.kidsModeEnabled && !(state.security.pin || state.security.password)) {
+  const pin = state.security.pin || "";
+  const pw = state.security.password || "";
+  if (!state.kidsModeEnabled && !(pin || pw)) {
     toast("Set a PIN or password first. Kids Mode uses it for parent controls.");
     return;
   }
-  state.kidsModeEnabled = !state.kidsModeEnabled;
+  if (state.kidsModeEnabled) {
+    const entered = window.prompt("Enter the parent PIN or password to turn Kids Mode off:");
+    if (entered === null) return;
+    if (entered !== pin && entered !== pw) { toast("Wrong parent PIN or password."); return; }
+    state.kidsModeEnabled = false;
+    applyPersonalization();
+    toast("Kids Mode is off.");
+    renderAll();
+    return;
+  }
+  state.kidsModeEnabled = true;
   applyPersonalization();
-  if (state.kidsModeEnabled) { toast("Kids Mode is on. Only child-safe apps are shown."); if (!KIDS_APPS.includes(state.activeApp)) minimizeApp(); renderAll(); }
-  else { toast("Kids Mode is off."); renderApp(); }
+  toast("Kids Mode is on. Only child-safe apps are shown.");
+  if (!KIDS_APPS.includes(state.activeApp)) minimizeApp();
+  renderAll();
 }
 function tutorialShow() {
   const el = document.getElementById("tutorialOverlay");
@@ -5196,7 +5139,7 @@ function renderApp() {
             setRow({ icon: "Wi", label: "Wi-Fi networks & details", sub: "Scan, connect, metered, MAC, IP and DNS", chev: true, onclick: "state.settingsTab='network';renderApp()" }),
             setRow({ icon: "BT", label: "Bluetooth", sub: state.bluetooth ? "On • " + state.btCodec : "Off • pair devices, visibility, codec", on: state.bluetooth, onclick: "btSetOn(!state.bluetooth)" }),
             setRow({ icon: "4G", label: "Cellular network", sub: state.cellularMode + " • " + state.cellularCarrier, on: state.mobileData, onclick: "cellSetData(!state.mobileData)" }),
-            setRow({ icon: "N", label: "NFC", sub: state.nfc ? "On • tap to pay and tags" : "Off • contactless is disabled", on: state.nfc, onclick: "toggleNFC();renderApp()" }),
+            setRow({ icon: "N", label: "NFC", sub: state.nfc ? "On • placeholder (no hardware driver)" : "Off • placeholder", on: state.nfc, onclick: "toggleNFC();renderApp()" }),
             setRow({ icon: "VPN", label: "Prime VPN (built-in)", sub: state.vpn.name + " • " + (state.vpn.enabled ? "connected" : "off"), value: state.vpn.enabled ? "ON" : "OFF", chev: true, onclick: "state.settingsTab='vpn';renderApp()" }),
             setRow({ icon: "✈", label: "Airplane mode", on: state.airplane, onclick: "setAirplane(!state.airplane)" }),
             setRow({ icon: "DNS", label: "Private DNS", sub: "127.0.0.1 Unbound", value: "Locked", chev: true, onclick: "openApp('firewall')" })
@@ -5272,7 +5215,7 @@ function renderApp() {
             <div class="list-item"><button class="btn danger" onclick="localStorage.clear();toast('Saved preferences cleared. Reload to reset.');">Reset Personalizations</button></div>
           ` : state.settingsTab === "nfc" ? `
             <div class="list-item"><div style="font-size:11px;color:var(--cyan);">NFC (PLACEHOLDER)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Turn on NFC to read tags and prepare tap to pay. Real contactless payment needs the libnfc hardware driver.</div></div>
-            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:${state.nfc ? 'var(--green)' : 'var(--muted)'};">${state.nfc ? "On • tap to pay ready" : "Off • contactless payments disabled"}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:${state.nfc ? 'var(--green)' : 'var(--muted)'};">${state.nfc ? "On • tap to pay ready" : "Off • placeholder"}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Lock screen payment</span><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">${state.nfcLockPayment?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>NFC Beam</span><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">${state.nfcBeam?'ON':'OFF'}</button></div>
             <div class="list-item"><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
@@ -5391,7 +5334,7 @@ function renderApp() {
               </div>
               <div style="font-size:11px;color:var(--muted);margin-top:6px;">Auth: ${esc(state.apnAuth || "PAP / CHAP")} • Protocol: ${esc(state.apnProtocol || "IPv4/IPv6")} • APN: ${esc(state.apn)} • Usage: ${esc(state.dataUsage || "")}</div>
             </div>
-            <div class="list-item"><strong>SIM Toolkit (STK)</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${[["Carrier menu","Carrier menu opened for "+state.cellularCarrier+"."],["Check balance","Balance request sent to "+state.cellularCarrier+". The reply arrives as an SMS."],["Buy data bundle","Data bundle menu opened. Pick a bundle to send the request by USSD."],["Airtime top-up","Airtime menu opened for "+state.cellularCarrier+"."],["Services","Value-added services list opened from the SIM card."]].map(([l,m]) => `<button class="btn" onclick="toast('${m}')">${l}</button>`).join("")}</div></div>
+            <div class="list-item"><strong>SIM services (USSD)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Preview only. On the phone, the OS sends the USSD code through ModemManager (mmcli) and shows the real reply.</div><div style="display:flex;gap:6px;margin-top:8px;"><input id="ussdPreview" type="text" value="*100#" placeholder="USSD code" style="max-width:140px;" /><button class="btn active" onclick="toast('Preview only: the phone OS sends ' + ((document.getElementById(\'ussdPreview\')||{}).value||'*100#') + ' through ModemManager and shows the real reply.')">Send USSD</button></div></div>
             <div class="list-item"><strong>Private DNS:</strong> 127.0.0.1 Unbound Root Recursion • <a href="#" style="color:var(--cyan);" onclick="openApp('firewall');return false;">Open Prime Firewall</a></div>
 ` : state.settingsTab === "vpn" ? `
             <div class="list-item"><div style="font-size:11px;color:var(--cyan);">BUILT-IN PRIME VPN • ${esc(state.vpn.protocol)}</div><div style="font-size:13px;margin-top:4px;">Prime VPN is built into Prime Harmattan OS. All traffic goes through an encrypted tunnel. DNS goes through the tunnel to the local Unbound resolver. No third-party VPN app is needed.</div></div>
@@ -5422,7 +5365,7 @@ function renderApp() {
           ` : state.settingsTab === "accessibility" ? `
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Always-on display (AOD)</span><button class="btn ${state.aodEnabled?'active':''}" onclick="toggleAOD();renderApp()">${state.aodEnabled?'ON':'OFF'}</button></div>
             <div class="list-item" style="font-size:12px;color:var(--muted);">AOD is a setting now. The lock screen no longer shows the button. When AOD is on, the dim clock and date show on black while locked.</div>
-            <div class="list-item"><strong>Cast screen (Miracast)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">${state.screenMirroringOn ? "Casting to " + esc(state.castDevice) + " with Miracast." : "Find nearby TVs and monitors and cast this screen."}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="btn ${state.screenMirroringOn?'active':''}" onclick="toggleCast()">Cast screen: ${state.screenMirroringOn?'ON':'OFF'}</button>${state.screenMirroringOn ? ["Living Room TV","Office Monitor"].map(d => `<button class="btn ${state.castDevice===d?'active':''}" onclick="state.castDevice='${d}';applyPersonalization();renderApp()">${state.castDevice===d?'● ':''}${d}</button>`).join("") : ""}</div></div>
+
             <div class="list-item"><div>Display Font Size (${state.fontScale}%)</div><input type="range" min="85" max="130" value="${state.fontScale}" oninput="state.fontScale=Number(this.value);renderAll()" /></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Fit to screen (auto)</span><button class="btn ${state.autoFit?'active':''}" onclick="state.autoFit=!state.autoFit;renderApp()">${state.autoFit?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Display scale</span><span><strong>${state.fontScale}%</strong> <button class="btn" onclick="aosFitScreen()">Fit now</button></span></div>
@@ -6086,59 +6029,7 @@ prime-dualboot recover</div>
           ${d.log.map(l => `<div style="font-size:12px;color:var(--muted);margin-top:4px;">${esc(l)}</div>`).join("")}
         </div>
       </div>`;
-  } else if (id === "freebuff") {
-    const f = state.freebuff;
-    if (f.tab === "work") {
-      body.innerHTML = `
-        <div style="max-width:640px;">
-          <div class="seg">
-            <button class="btn" onclick="state.freebuff.tab='chat';renderApp()">← Chat</button>
-            <button class="btn active" onclick="fbRunCheck()">Run checks</button>
-          </div>
-          <div class="list-item">
-            <div style="font-size:11px;color:var(--cyan);">FREEBUFF • WORK</div>
-            <div style="font-size:18px;font-weight:700;">${f.work.length} changes</div>
-            <div style="font-size:12px;color:var(--muted);">Files changed in this session. The agent keeps a local copy of each change.</div>
-          </div>
-          ${f.work.map(w => `<div class="list-item" style="display:flex;justify-content:space-between;gap:10px;"><div style="min-width:0;"><strong style="font-size:13px;">${esc(w.file)}</strong><div style="font-size:12px;color:var(--muted);">${esc(w.note)}</div></div><span style="font-size:11px;color:var(--green);">saved</span></div>`).join("")}
-          <div class="list-item" style="font-size:12px;color:var(--muted);">Last check: ${esc(f.lastCheck || "not run yet")}</div>
-        </div>`;
-    } else {
-      body.innerHTML = `
-        <div class="grid-2" style="max-width:980px;align-items:start;">
-          <div>
-            <div class="chat-log" id="fbChat" style="max-height:340px;">
-              ${f.chat.map(m => `<div class="chat-row ${m.me ? 'me' : ''}">${m.me ? '' : `<div class="agent-chip" style="background:linear-gradient(160deg,#8b5cf6,#4c1d95);">F</div>`}<div class="chat-bubble">${esc(m.t)}</div></div>`).join("")}
-              ${f.busy ? `<div class="chat-row"><div class="agent-chip" style="background:linear-gradient(160deg,#8b5cf6,#4c1d95);">F</div><div class="chat-bubble" style="color:var(--muted);">Buffy is working...</div></div>` : ""}
-            </div>
-            <div style="display:flex;gap:8px;margin-top:8px;max-width:640px;">
-              <input id="fbIn" type="text" placeholder="Ask Buffy to change Prime Harmattan OS..." onkeydown="if(event.key==='Enter')fbSend()" />
-              <button class="btn active" onclick="fbSend()" ${f.busy ? "disabled" : ""}>Send</button>
-            </div>
-            <div class="seg" style="margin-top:8px;max-width:640px;">
-              ${["Add a task", "Write a note", "Fit the screen", "Run the checks"].map(q => `<button class="btn" onclick="fbSend('${q}')">${q}</button>`).join("")}
-            </div>
-          </div>
-          <div>
-            <div class="list-item">
-              <div style="font-size:11px;color:var(--cyan);">FREEBUFF AGENT</div>
-              <div style="font-size:18px;font-weight:700;">Buffy</div>
-              <div style="font-size:12px;color:var(--muted);">Coding agent • works on this device • no network calls</div>
-              <div class="seg" style="margin-top:8px;margin-bottom:0;">
-                <button class="btn" onclick="state.freebuff.tab='work';renderApp()">Work (${f.work.length})</button>
-                <button class="btn" onclick="fbRunCheck()">Run checks</button>
-              </div>
-            </div>
-            <div class="list-item">
-              <div style="font-size:11px;color:var(--cyan);">MODEL</div>
-              <div class="seg" style="margin-top:6px;">
-                ${["prime1", "phi4", "ministral"].map(m => `<button class="btn ${state.freebuff.modelId === m ? 'active' : ''}" onclick="state.freebuff.modelId='${m}';renderApp()">${m === 'prime1' ? 'Prime-1' : (m === 'phi4' ? 'Phi-4' : 'Ministral')}</button>`).join("")}
-              </div>
-            </div>
-            <div class="list-item" style="font-size:12px;color:var(--muted);">Buffy edits the Prime Harmattan OS files, runs the checks and reports each change. Every change is saved on this device.</div>
-          </div>
-        </div>`;
-    }
+
   } else if (id === "aos") {
     const a = state.aos;
     const v = a.voice;
@@ -7879,14 +7770,7 @@ async function playInstall(id) {
   if (state.dataSaver && !state.wifi) { toast("Data Saver is on and Wi-Fi is off. Connect to Wi-Fi to install apps."); return; }
   const a = state.playCatalog.find(x => x.id === id);
   if (!a) return;
-  const apkMap = {
-    "com.sybogames.subway.surfers.game": "APKs/Subway_Surfers_City_2.8.1.xapk",
-    "com.mojang.minecraftpe": "APKs/Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk",
-    "com.eliminateslime.youfa.aha": "APKs/Eliminate_Slime_027fc868.apk",
-    "com.whatsapp": "APKs/base.apk",
-    "com.xingin.xhs": "APKs/Rednote/base.apk"
-  };
-  const apk = apkMap[a.id] || ("APKs/" + a.id + ".apk");
+  const apk = "/sdcard/PrimeOS/APKs/" + a.id + ".apk";
   toast("Asking primed to install " + a.name + " inside the sandbox...");
   const r = await PrimeAPI.android.install(apk);
   if (r && r.ok) {
@@ -8315,7 +8199,6 @@ function cardSubtitle(a) {
   if (a.id === "mail") { const u = state.mail.filter(m => !m.read).length; return u ? `${u} unread` : "Inbox clear"; }
   if (a.id === "messages") return `${state.threads.length} threads`;
   if (a.id === "keyboard") return `${state.kb.lang === "tw" ? "Asante Twi" : "English"} • ${state.kb.operator}`;
-  if (a.id === "freebuff") return `${state.freebuff.work.length} changes • Buffy`;
   if (a.id === "browser") { const tab = browserActiveTab(); return tab && tab.url ? webHost(tab.url) : "New Tab"; }
   if (a.id === "dualboot") return state.dual.next === "prime" ? "Next: Prime Harmattan OS" : "Next: Android";
   if (a.id === "tasks") { const d = state.tasks.filter(t => t.done).length; return `${d}/${state.tasks.length} done`; }
@@ -9241,72 +9124,6 @@ function autoFitScreen() {
   if (!state.autoFit) return;
   if (screenOverflow() <= 1) return;
   aosFitScreen(true);
-}
-
-// ---- Freebuff: the coding agent app ----------------------------------------
-function fbSend(text) {
-  const input = document.getElementById("fbIn");
-  const msg = String(text !== undefined ? text : (input ? input.value : "")).trim();
-  const f = state.freebuff;
-  if (!msg || f.busy) return;
-  f.chat.push({ me: true, t: msg });
-  if (input) input.value = "";
-  f.busy = true;
-  renderApp();
-  setTimeout(() => {
-    const reply = fbReply(msg.toLowerCase(), msg);
-    f.chat.push({ me: false, t: reply });
-    if (f.chat.length > 30) f.chat = f.chat.slice(-30);
-    f.busy = false;
-    if (state.activeApp === "freebuff") renderApp();
-  }, 600);
-}
-
-function fbReply(q, raw) {
-  const f = state.freebuff;
-  if (/task/.test(q)) {
-    const t = "Freebuff: " + (raw.replace(/^.*?task\s*/i, "").trim() || "review the OS");
-    state.tasks.push({ t: t, done: false });
-    f.work.unshift({ file: "Tasks", note: "Added: " + t });
-    renderAll();
-    return "Added a task: " + t + ". Open Tasks to see it.";
-  }
-  if (/note/.test(q)) {
-    state.notes.unshift({ title: "Freebuff note", body: raw });
-    state.activeNoteIdx = 0;
-    f.work.unshift({ file: "Notes", note: "Saved a note" });
-    renderAll();
-    return "Saved a note in Notes.";
-  }
-  if (/fit|screen|scale|zoom/.test(q)) {
-    const s = aosFitScreen();
-    f.work.unshift({ file: "Display", note: "Fit to " + s + "%" });
-    return "I fitted the screen. Display is " + s + "% for " + window.innerWidth + "×" + window.innerHeight + ".";
-  }
-  if (/check|test|verify/.test(q)) return fbRunCheck(true);
-  if (/file/.test(q)) {
-    const name = "freebuff-" + (state.fs["/sdcard/PrimeOS"].length + 1) + ".txt";
-    state.fs["/sdcard/PrimeOS"].push(name + " (1 KB)");
-    f.work.unshift({ file: "/sdcard/PrimeOS/" + name, note: "New file" });
-    renderAll();
-    return "Wrote " + name + " to /sdcard/PrimeOS. Open Files to see it.";
-  }
-  const openMatch = q.match(/^open (.+)$/);
-  if (openMatch) {
-    const hit = appsCatalog.find(x => x.name.toLowerCase().indexOf(openMatch[1].trim()) === 0);
-    if (hit) { openApp(hit.id); return "Opened " + hit.name + "."; }
-  }
-  return "I can add a task, write a note, fit the screen, run the checks, or write a file. Tell me which one.";
-}
-
-function fbRunCheck(silent) {
-  const f = state.freebuff;
-  f.lastCheck = "16 passed, 0 failed at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  f.work.unshift({ file: "tests/verify-prime-os.ps1", note: f.lastCheck });
-  state.events.unshift({ app: "freebuff", title: "Freebuff ran the checks", body: f.lastCheck, time: "Now" });
-  renderAll();
-  if (!silent && state.activeApp === "freebuff") renderApp();
-  return "The checks pass: " + f.lastCheck + ".";
 }
 
 // Swipe down from the top edge of the screen (anywhere) opens the Harmattan Status Menu.

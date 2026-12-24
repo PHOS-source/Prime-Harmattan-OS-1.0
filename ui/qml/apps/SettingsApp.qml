@@ -104,6 +104,23 @@ Rectangle {
             }
         }, 60000)
     }
+    function sendUssd() {
+        var code = String(root.ussdCode).trim()
+        if (!/^[0-9*#+]{1,32}$/.test(code)) {
+            root.ussdResult = "Enter a valid USSD code (digits, * and #)."
+            return
+        }
+        root.ussdResult = "Sending " + code + " through the phone modem..."
+        ipc.call("modem ussd " + code, function(data) {
+            if (data && data.ok)
+                root.ussdResult = "USSD reply for " + code + ": " + (data.reply || "sent")
+            else if (data && data.error)
+                root.ussdResult = "USSD failed: " + data.error
+            else
+                root.ussdResult = "The modem needs primed (IPC bridge offline)."
+        }, 60000)
+    }
+
     function previewRingtone(name) {
         if (name === "Silent") {
             ringPreview.stop()
@@ -136,9 +153,11 @@ Rectangle {
     property bool nfcLockPayment: true
     property bool nfcBeam: false
     property var nfcTags: []
-    property bool screenMirroringOn: false
-    property string castDevice: ""
     property bool kidsModeEnabled: false
+    property bool kidsUnlockPrompt: false
+    property string kidsUnlockInput: ""
+    property string ussdCode: "*100#"
+    property string ussdResult: ""
     property string systemLanguage: "en"   // English default; changeable in Gestures & System
     readonly property var languages: [
         { code: "en", name: "English" }, { code: "tw", name: "Asante Twi" },
@@ -171,10 +190,9 @@ Rectangle {
     signal encryptionRequested(bool on)
     signal personalizationChanged(string key, var val)
     signal nfcChanged(bool on)
-    signal nfcLockPaymentChanged(bool on)
-    signal nfcBeamChanged(bool on)
+    signal nfcLockPaymentToggled(bool on)
+    signal nfcBeamToggled(bool on)
     signal nfcTagScanned()
-    signal screenMirroringChanged(bool on, string device)
     signal kidsModeChanged(bool on)
     signal tutorialRequested()
 
@@ -752,20 +770,33 @@ Rectangle {
                         onClicked: root.airplaneOn = !root.airplaneOn
                     }
 
-                    Text { Layout.topMargin: 6; text: "SIM TOOLKIT (STK)"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true; font.letterSpacing: 0.8 }
-                    Flow {
+                    Text { Layout.topMargin: 6; text: "SIM SERVICES (USSD)"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true; font.letterSpacing: 0.8 }
+                    Text {
+                        text: "USSD codes come from your carrier. Prime Harmattan OS sends the code through ModemManager (mmcli) on the phone and shows the real reply."
+                        color: HarmattanTheme.textMuted
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                    RowLayout {
                         Layout.fillWidth: true
                         spacing: 6
-                        Repeater {
-                            model: [
-                                { label: "Carrier menu", msg: "Carrier menu opened for " + root.cellularCarrier + ". Choose an option from the SIM card." },
-                                { label: "Check balance", msg: "Balance request sent to " + root.cellularCarrier + ". The reply arrives as an SMS." },
-                                { label: "Buy data bundle", msg: "Data bundle menu opened. Pick a bundle to send the request by USSD." },
-                                { label: "Airtime top-up", msg: "Airtime menu opened for " + root.cellularCarrier + "." },
-                                { label: "Services", msg: "Value-added services list opened from the SIM card." }
-                            ]
-                            Button { text: modelData.label; onClicked: root.netMessage = modelData.msg }
+                        TextField {
+                            Layout.fillWidth: true
+                            text: root.ussdCode
+                            placeholderText: "USSD code, for example *100#"
+                            inputMethodHints: Qt.ImhDigitsOnly
+                            onEditingFinished: root.ussdCode = text
                         }
+                        Button { text: "Send USSD"; highlighted: true; onClicked: root.sendUssd() }
+                    }
+                    Text {
+                        visible: root.ussdResult !== ""
+                        text: root.ussdResult
+                        color: HarmattanTheme.accentShield
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
                     }
                 }
 
@@ -1124,40 +1155,15 @@ Rectangle {
                 Text {
                     visible: root.page === "accessibility"
                     Layout.topMargin: 8
-                    text: "CAST SCREEN (MIRACAST)"
+                    text: "CAST SCREEN"
                     color: HarmattanTheme.accentCyan
                     font.pixelSize: 11
                     font.bold: true
                     font.letterSpacing: 0.8
                 }
-                RowLayout {
-                    visible: root.page === "accessibility"
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Button {
-                        text: "Cast screen: " + (root.screenMirroringOn ? "ON" : "OFF")
-                        highlighted: root.screenMirroringOn
-                        onClicked: {
-                            var next = !root.screenMirroringOn
-                            var dev = next ? (root.castDevice !== "" ? root.castDevice : "Living Room TV") : ""
-                            root.castDevice = dev
-                            root.screenMirroringOn = next
-                            root.screenMirroringChanged(next, dev)
-                        }
-                    }
-                    Repeater {
-                        model: ["Living Room TV", "Office Monitor"]
-                        Button {
-                            visible: root.screenMirroringOn
-                            text: (root.castDevice === modelData ? "● " : "") + modelData
-                            highlighted: root.castDevice === modelData
-                            onClicked: { root.castDevice = modelData; root.screenMirroringChanged(true, modelData) }
-                        }
-                    }
-                }
                 Text {
                     visible: root.page === "accessibility"
-                    text: root.screenMirroringOn ? ("Casting to " + root.castDevice + " with Miracast.") : "Miracast finds nearby TVs and monitors. Turn it on to cast the screen."
+                    text: "Cast screen (Miracast) is not included in this build. It needs a Miracast stack (MiracleCast or wpa_supplicant P2P plus a sink) and a TV that supports it. Earlier builds showed a fake switch; it was removed."
                     color: HarmattanTheme.textMuted
                     font.pixelSize: 11
                     wrapMode: Text.WordWrap
@@ -1337,14 +1343,48 @@ Rectangle {
                     Button {
                         text: root.kidsModeEnabled ? "Kids Mode: ON" : "Kids Mode: OFF"
                         highlighted: root.kidsModeEnabled
-                        enabled: root.kidsModeEnabled ? (root.pinActive || root.passwordActive) : true
                         onClicked: {
-                            if (!root.kidsModeEnabled && !(root.pinActive || root.passwordActive)) {
-                                root.netMessage = "Set a PIN or password first. Kids Mode uses it to unlock the parent controls."
+                            if (!root.kidsModeEnabled) {
+                                if (!(root.pinActive || root.passwordActive)) {
+                                    root.netMessage = "Set a PIN or password first. Kids Mode uses it to unlock the parent controls."
+                                } else {
+                                    root.kidsModeEnabled = true
+                                    root.kidsModeChanged(true)
+                                    root.netMessage = "Kids Mode is on. Only child-safe apps are shown."
+                                }
                             } else {
-                                root.kidsModeEnabled = !root.kidsModeEnabled
-                                root.kidsModeChanged(root.kidsModeEnabled)
-                                root.netMessage = root.kidsModeEnabled ? "Kids Mode is on. Only child-safe apps are shown." : "Kids Mode is off."
+                                root.kidsUnlockPrompt = true
+                                root.kidsUnlockInput = ""
+                                root.netMessage = "Enter the parent PIN or password to turn Kids Mode off."
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: root.page === "security" && root.kidsModeEnabled && root.kidsUnlockPrompt
+                        Layout.fillWidth: true
+                        spacing: 8
+                        TextField {
+                            Layout.fillWidth: true
+                            text: root.kidsUnlockInput
+                            placeholderText: "Parent PIN or password"
+                            echoMode: TextInput.Password
+                            onTextChanged: root.kidsUnlockInput = text
+                        }
+                        Button {
+                            text: "Unlock"
+                            highlighted: true
+                            onClicked: {
+                                var ok = (root.pinActive && root.kidsUnlockInput === root.pinCode) ||
+                                         (root.passwordActive && root.kidsUnlockInput === root.passwordValue)
+                                if (ok) {
+                                    root.kidsModeEnabled = false
+                                    root.kidsUnlockPrompt = false
+                                    root.kidsUnlockInput = ""
+                                    root.kidsModeChanged(false)
+                                    root.netMessage = "Kids Mode is off."
+                                } else {
+                                    root.netMessage = "Wrong parent PIN or password."
+                                }
                             }
                         }
                     }
@@ -1432,7 +1472,7 @@ Rectangle {
 
                 Text {
                     visible: root.page === "about_phone"
-                    text: "Prime Harmattan OS hardware requirements\nCPU: 64-bit (ARM64 or x86_64), 2+ cores\nRAM: 2 GB minimum, 4 GB recommended\nStorage: 8 GB free minimum, 16 GB recommended\nDisplay: 1280×720 or larger\nInput: touch screen, or keyboard and mouse\nPC: BIOS or UEFI boot\nAndroid phone: unlocked bootloader, or root (Magisk/KernelSU) for dual-boot"
+                    text: "Prime Harmattan OS hardware requirements\nPhone: ARM64 Android phone (Google Pixel 6-10, Motorola Signature 27)\nCPU: 64-bit ARM64, 2+ cores\nRAM: 2 GB minimum, 4 GB recommended\nStorage: 8 GB free minimum, 16 GB recommended\nDisplay: 1280×720 or larger\nInput: touch screen\nBootloader: unlocked, or root (Magisk/KernelSU) for dual-boot\nThis OS does not run on Windows or on a PC desktop."
                     color: HarmattanTheme.textPrimary
                     font.pixelSize: 13
                     lineHeight: 1.5
@@ -1473,8 +1513,8 @@ Rectangle {
                     Button { text: root.nfcOn ? "NFC: ON" : "NFC: OFF"; highlighted: root.nfcOn; onClicked: { root.nfcOn = !root.nfcOn; root.nfcChanged(root.nfcOn) } }
                     RowLayout {
                         spacing: 8
-                        Button { text: "Lock screen payment: " + (root.nfcLockPayment ? "ON" : "OFF"); highlighted: root.nfcLockPayment; enabled: root.nfcOn; onClicked: { root.nfcLockPayment = !root.nfcLockPayment; root.nfcLockPaymentChanged(root.nfcLockPayment) } }
-                        Button { text: "Beam: " + (root.nfcBeam ? "ON" : "OFF"); highlighted: root.nfcBeam; enabled: root.nfcOn; onClicked: { root.nfcBeam = !root.nfcBeam; root.nfcBeamChanged(root.nfcBeam) } }
+                        Button { text: "Lock screen payment: " + (root.nfcLockPayment ? "ON" : "OFF"); highlighted: root.nfcLockPayment; enabled: root.nfcOn; onClicked: { root.nfcLockPayment = !root.nfcLockPayment; root.nfcLockPaymentToggled(root.nfcLockPayment) } }
+                        Button { text: "Beam: " + (root.nfcBeam ? "ON" : "OFF"); highlighted: root.nfcBeam; enabled: root.nfcOn; onClicked: { root.nfcBeam = !root.nfcBeam; root.nfcBeamToggled(root.nfcBeam) } }
                         Button { text: "Scan tag"; highlighted: true; enabled: root.nfcOn; onClicked: root.nfcTagScanned() }
                     }
                     Text { text: "RECENT TAGS"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }

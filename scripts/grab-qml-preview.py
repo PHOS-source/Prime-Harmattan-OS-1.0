@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-"""Render the Prime Harmattan OS QML shell offscreen and save a PNG preview.
+"""Render the Prime Harmattan OS QML shell offscreen and save a PNG image.
 
-Usage: python scripts/grab-qml-preview.py <out.png> [--drawer]
+The OS runs on Pixel phones and Motorola Signature 27 with Qt platform
+eglfs or wayland. This helper is for a Linux build host only: it uses the Qt
+offscreen platform to render the shell for screenshots.
+
+Usage: python3 scripts/grab-qml-preview.py <out.png> [--drawer]
 """
 import os
 import sys
 from pathlib import Path
 
-# On Windows the offscreen platform has no system fonts (text shows as boxes),
-# so use the normal Windows platform there. Elsewhere use offscreen.
-if sys.platform.startswith("win"):
-    os.environ.setdefault("QT_QPA_PLATFORM", "windows")
-else:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QUICK_BACKEND", "software")
 
 from PySide6.QtCore import QTimer, QUrl

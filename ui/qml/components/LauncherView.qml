@@ -11,7 +11,6 @@ Item {
     // Authentic Nokia N9 Harmattan 1.2 4-Column Daily Essential Apps + Prime Harmattan OS Apps
     readonly property var appList: [
         { id: "aos",        name: "Prime AOS",      sub: "12 agents • Prime AI", col: "#3a3cc8", glyph: "AOS" },
-        { id: "freebuff",   name: "Freebuff",       sub: "Coding agent • Buffy", col: "#5b21b6", glyph: "FB" },
         { id: "dualboot",   name: "Dual Boot",      sub: "Prime Harmattan OS + Android", col: "#0f5f6b", glyph: "DB" },
         { id: "phone",      name: "Phone",          sub: "Dialer & Calls",      col: "#38a832", glyph: "TEL" },
         { id: "messages",   name: "Messaging",      sub: "SMS & Chats",         col: "#2d9c47", glyph: "MSG" },

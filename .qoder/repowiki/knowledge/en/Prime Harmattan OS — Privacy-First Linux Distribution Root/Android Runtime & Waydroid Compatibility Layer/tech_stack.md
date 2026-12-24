@@ -1,1 +1,0 @@
-Bash/shell scripts orchestrating Waydroid (containerized AOSP/LineageOS ART over Linux `binderfs` + Wayland); device profiles are plain KEY=VALUE config files consumed by Prime OS boot/dual-boot tooling.

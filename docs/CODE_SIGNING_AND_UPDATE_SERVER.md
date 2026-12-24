@@ -50,9 +50,9 @@ openssl x509 -in system/keys/prime-harmattan-os-signing.crt -noout -subject -iss
 | Local address | `http://127.0.0.1:47750` |
 | Public address | `https://www.ph-os.com/updates/manifest.json` |
 | Manifest `version` | Current OS version (for example `1.0`) |
-| Website domain | `www.ph-os.com` (`preview/CNAME` points the static site there) |
+| Website domain | GitHub Pages: `https://phos-source.github.io/Prime-Harmattan-OS-1.0/` (static site in `site/public/`) |
 
-The server serves `updates/` at `/updates/` and the OS website in `preview/`
+The server serves `updates/` at `/updates/`. Host it on your own Linux server; the OS website is separate on GitHub Pages
 at `/`. It uses only the Python standard library.
 
 ### Start the server
@@ -68,9 +68,8 @@ The OS checks `https://www.ph-os.com/updates/manifest.json`. In Settings, open
 same manifest through `primed web fetch` and falls back to a clear message when
 the server is not reachable.
 
-To make `www.ph-os.com` live, host the `preview/` folder and the `updates/`
+To make the update server live, host the `updates/` folder on your own Linux host.
 folder behind a static web server, reverse proxy, or CDN for that domain, and
-point the DNS `A`/`CNAME` record of `www.ph-os.com` to that host. `preview/CNAME`
 holds the domain name for static hosts that read it.
 
 ### Publish a signed update

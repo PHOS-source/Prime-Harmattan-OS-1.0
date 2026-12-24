@@ -1,1 +1,0 @@
-Defines Prime Harmattan OS build identity, target architecture, kernel channel, and per-architecture Linux kernel config fragments used by the build system.

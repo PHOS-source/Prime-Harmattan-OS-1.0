@@ -1,5 +1,7 @@
 # Prime Harmattan OS 1.0 - Bug Fixes and Improvements
 
+> This document is the audit requirements list. It is not a claim that every item is done. See `FINAL_REPORT.md` for the real status. In particular, Cast screen (Miracast) is not implemented, NFC is a placeholder only, and the OS does not run on Windows or on a PC desktop.
+
 ## Critical Fixes Required
 
 ### 1. Lock Screen Wallpaper Feature ⚠️ HIGH PRIORITY

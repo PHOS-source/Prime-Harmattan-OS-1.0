@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 import "theme"
 import "components"
 import "apps"
@@ -8,8 +9,11 @@ import "apps"
 ApplicationWindow {
     id: root
     visible: true
-    width: 1024
-    height: 768
+    // Prime Harmattan OS runs on phones: full screen on Pixel and Motorola Signature 27.
+    readonly property bool phonePlatform: Qt.platform.os === "android" || Qt.platform.os === "linux"
+    width: phonePlatform && Screen.width > 0 ? Screen.width : 1024
+    height: phonePlatform && Screen.height > 0 ? Screen.height : 768
+    visibility: phonePlatform ? Window.FullScreen : Window.Windowed
     title: "Prime Harmattan OS — Harmattan Shell"
     color: root.shellBg
     // Use the selected font when it exists; otherwise fall back to a font on this device.
@@ -78,8 +82,6 @@ ApplicationWindow {
         { id: "tag001", type: "URL", content: "https://prime-os.local" },
         { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }
     ]
-    property bool screenMirroringOn: false
-    property string castDevice: ""
     property bool kidsModeEnabled: false
     property bool tutorialOpen: false
     property bool tutorialSeen: false
@@ -270,6 +272,15 @@ ApplicationWindow {
         { title: "Prime Harmattan OS Kernel Ready", body: "Linux mainline kernel booted with nftables & Wayland/DRM support.", tag: "SYSTEM", time: "15m ago" }
     ]
 
+    function focusApp(appId) {
+        // Kids Mode also guards the Open Applications switcher.
+        if (kidsModeEnabled) {
+            var kids = ["phone", "messages", "contacts", "camera", "gallery", "music", "calendar", "clock", "notes", "calculator", "keyboard", "weather", "maps", "recorder", "scanner"]
+            if (kids.indexOf(appId) < 0) return
+        }
+        activeAppId = appId
+    }
+
     function launchApp(appId, appName, subtitle, accentColor) {
         // Kids Mode keeps only child-safe apps. Settings is blocked here too.
         if (kidsModeEnabled) {
@@ -427,7 +438,7 @@ ApplicationWindow {
                 SwitcherView {
                     apps: root.openApps
                     sandboxOn: root.playSandboxEnabled
-                    onFocusApp: function(id) { root.activeAppId = id }
+                    onFocusApp: function(id) { root.focusApp(id) }
                     onCloseApp: function(id) { root.closeOpenApp(id) }
                 }
             }
@@ -518,7 +529,6 @@ ApplicationWindow {
                         if (id === "browser") return browserComp
                         if (id === "terminal") return terminalComp
                         if (id === "dualboot") return dualbootComp
-                        if (id === "freebuff") return freebuffComp
                         if (id === "keyboard") return keyboardComp
                         if (id === "nfc") return nfcComp
                         if (id === "backup") return backupComp
@@ -1329,7 +1339,7 @@ ApplicationWindow {
             beamOn: root.nfcBeam
             tags: root.nfcTags
             onNfcChanged: function(on) { root.nfcOn = on }
-            onLockPaymentChanged: function(on) { root.nfcLockPayment = on }
+            onLockPaymentToggled: function(on) { root.nfcLockPayment = on }
             onBeamChanged: function(on) { root.nfcBeam = on }
             onScanTagRequested: root.addNfcTag()
         }
@@ -1356,27 +1366,6 @@ ApplicationWindow {
         }
     }
     Component {
-        id: freebuffComp
-        FreebuffApp {
-            onTaskRequested: function(text) {
-                var feed = root.eventFeed.slice()
-                feed.unshift({ title: "Freebuff added a task", body: text, tag: "FREEBUFF", time: "Now" })
-                root.eventFeed = feed
-            }
-            onNoteRequested: function(text) {
-                var feed = root.eventFeed.slice()
-                feed.unshift({ title: "Freebuff saved a note", body: text, tag: "FREEBUFF", time: "Now" })
-                root.eventFeed = feed
-            }
-            onFitScreenRequested: root.fitScreen()
-            onCheckRequested: {
-                var feed = root.eventFeed.slice()
-                feed.unshift({ title: "Freebuff ran the checks", body: "16 passed, 0 failed", tag: "FREEBUFF", time: "Now" })
-                root.eventFeed = feed
-            }
-        }
-    }
-    Component {
         id: sysmonComp
         SystemMonitorApp {
             firewallMode: root.firewallMode
@@ -1398,8 +1387,6 @@ ApplicationWindow {
             nfcLockPayment: root.nfcLockPayment
             nfcBeam: root.nfcBeam
             nfcTags: root.nfcTags
-            screenMirroringOn: root.screenMirroringOn
-            castDevice: root.castDevice
             kidsModeEnabled: root.kidsModeEnabled
             alwaysOnDisplay: root.alwaysOnDisplay
             encryptionOn: root.encryptionOn
@@ -1430,11 +1417,17 @@ ApplicationWindow {
             colorBlindMode: root.colorBlindMode
             appPermissions: root.appPermissions
             onNfcChanged: function(on) { root.nfcOn = on }
-            onNfcLockPaymentChanged: function(on) { root.nfcLockPayment = on }
-            onNfcBeamChanged: function(on) { root.nfcBeam = on }
+            onNfcLockPaymentToggled: function(on) { root.nfcLockPayment = on }
+            onNfcBeamToggled: function(on) { root.nfcBeam = on }
             onNfcTagScanned: root.addNfcTag()
-            onScreenMirroringChanged: function(on, device) { root.screenMirroringOn = on; root.castDevice = device }
-            onKidsModeChanged: function(on) { root.kidsModeEnabled = on }
+            onKidsModeChanged: function(on) {
+                root.kidsModeEnabled = on
+                if (on) {
+                    var kids = ["phone", "messages", "contacts", "camera", "gallery", "music", "calendar", "clock", "notes", "calculator", "keyboard", "weather", "maps", "recorder", "scanner"]
+                    root.openApps = root.openApps.filter(function(a) { return kids.indexOf(a.id) >= 0 })
+                    root.activeAppId = ""
+                }
+            }
             onTutorialRequested: { tutorialOverlay.step = 0; root.tutorialOpen = true }
             onEncryptionRequested: function(on) { root.encryptionOn = on }
             onScreenTimeAlertRequested: function(on) { root.screenTimeAlerts = on }

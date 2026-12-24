@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux/WSL2 Helper: test-boot the Prime OS dual-boot image on an unlocked Android ARM64 phone.
+# Linux helper: test-boot the Prime OS dual-boot image on an unlocked Android ARM64 phone.
 # Put prime-os-rootfs.img at /sdcard/PrimeOS/prime-os-rootfs.img on the phone first.
 # Do not use boot-prime-os.img: it holds the whole OS in the RAM disk and does not fit the boot partition.
 # Usage: bash scripts/flash-android.sh [out/android/boot-dualboot-prime-os.img] [stock-vbmeta.img]
@@ -32,6 +32,6 @@ fi
 echo "Testing temporary boot first (does not overwrite stock boot partition if supported)..."
 fastboot boot "$BOOT_IMG" || {
     echo "Note: Many MediaTek bootloaders disable 'fastboot boot' and require 'fastboot flash boot'." >&2
-    echo "Use scripts/push-and-setup-dualboot.ps1 or flash the dual-boot image with fastboot." >&2
+    echo "Flash the dual-boot image with fastboot instead." >&2
     exit 1
 }

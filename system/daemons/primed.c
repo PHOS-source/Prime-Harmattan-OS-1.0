@@ -554,6 +554,152 @@ static void android_command(int fd, char *args)
     }
 }
 
+/* Run prime-backup with argv. The helper prints one JSON line. */
+static int valid_backup_name(const char *s)
+{
+    if (*s == '\0' || s[0] == '.') return 0;
+    for (; *s != '\0'; s++) {
+        if (!((*s >= 'A' && *s <= 'Z') || (*s >= 'a' && *s <= 'z') ||
+              (*s >= '0' && *s <= '9') || *s == '.' || *s == '_' || *s == '-'))
+            return 0;
+    }
+    return 1;
+}
+
+static int valid_ussd_code(const char *s)
+{
+    size_t n = 0;
+    if (*s == '\0') return 0;
+    for (; *s != '\0'; s++, n++) {
+        if (!((*s >= '0' && *s <= '9') || *s == '*' || *s == '#' || *s == '+'))
+            return 0;
+    }
+    return n <= 32;
+}
+
+static void backup_command(int fd, char *args)
+{
+    char *sub = next_word(&args);
+    char *arg = prime_trim(args);
+    const char *helper_cfg = prime_config_get_def(platform_cfg, "PRIME_BACKUP",
+                                                  "/usr/bin/prime-backup");
+    char helper[512];
+    char out[16000];
+    char reply[16500];
+    char *argv[4];
+    int rc;
+    size_t i;
+
+    if (strcmp(sub, "list") != 0 && strcmp(sub, "create") != 0 &&
+        strcmp(sub, "restore") != 0 && strcmp(sub, "schedule") != 0) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"backup needs list, create, restore or schedule\"}");
+        return;
+    }
+    if (strcmp(sub, "restore") == 0 && !valid_backup_name(arg)) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"restore needs a backup file name\"}");
+        return;
+    }
+    if (strcmp(sub, "schedule") == 0 && strcmp(arg, "daily") != 0 &&
+        strcmp(arg, "weekly") != 0 && strcmp(arg, "monthly") != 0 &&
+        strcmp(arg, "off") != 0) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"backup schedule needs daily, weekly, monthly or off\"}");
+        return;
+    }
+    if (strcmp(sub, "create") == 0 && *arg != '\0' &&
+        strcmp(arg, "encrypted") != 0 && strcmp(arg, "--encrypted") != 0) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"backup create takes no argument or encrypted\"}");
+        return;
+    }
+    snprintf(helper, sizeof helper, "%s", helper_cfg);
+    out[0] = '\0';
+    argv[0] = helper;
+    argv[1] = sub;
+    argv[2] = *arg != '\0' ? arg : NULL;
+    argv[3] = NULL;
+    rc = run_capture(argv, out, sizeof out);
+    if (rc == 127) {
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"backup helper is not installed\",\"helper\":\"%s\"}",
+                 helper);
+        send_reply(fd, reply);
+        return;
+    }
+    for (i = 0; out[i] != '\0'; i++) {
+        if (out[i] == '\n' || out[i] == '\r')
+            out[i] = ' ';
+    }
+    arg = prime_trim(out);
+    if (arg[0] == '{') {
+        send_reply(fd, arg);
+    } else {
+        char esc[3000];
+
+        prime_json_escape(arg, esc, sizeof esc);
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"backup helper failed\",\"detail\":\"%s\",\"code\":%d}",
+                 esc, rc);
+        send_reply(fd, reply);
+    }
+}
+
+/* Run prime-modem with argv. The helper prints one JSON line. */
+static void modem_command(int fd, char *args)
+{
+    char *sub = next_word(&args);
+    char *arg = prime_trim(args);
+    const char *helper_cfg = prime_config_get_def(platform_cfg, "PRIME_MODEM",
+                                                  "/usr/bin/prime-modem");
+    char helper[512];
+    char out[16000];
+    char reply[16500];
+    char *argv[4];
+    int rc;
+    size_t i;
+
+    if (strcmp(sub, "status") != 0 && strcmp(sub, "ussd") != 0) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"modem needs status or ussd <code>\"}");
+        return;
+    }
+    if (strcmp(sub, "ussd") == 0 && !valid_ussd_code(arg)) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"USSD code can only contain digits, * and # (max 32)\"}");
+        return;
+    }
+    if (strcmp(sub, "status") == 0 && *arg != '\0') {
+        send_reply(fd, "{\"ok\":false,\"error\":\"modem status takes no argument\"}");
+        return;
+    }
+    snprintf(helper, sizeof helper, "%s", helper_cfg);
+    out[0] = '\0';
+    argv[0] = helper;
+    argv[1] = sub;
+    argv[2] = strcmp(sub, "ussd") == 0 ? arg : NULL;
+    argv[3] = NULL;
+    rc = run_capture(argv, out, sizeof out);
+    if (rc == 127) {
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"modem helper is not installed\",\"helper\":\"%s\"}",
+                 helper);
+        send_reply(fd, reply);
+        return;
+    }
+    for (i = 0; out[i] != '\0'; i++) {
+        if (out[i] == '\n' || out[i] == '\r')
+            out[i] = ' ';
+    }
+    arg = prime_trim(out);
+    if (arg[0] == '{') {
+        send_reply(fd, arg);
+    } else {
+        char esc[3000];
+
+        prime_json_escape(arg, esc, sizeof esc);
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"modem helper failed\",\"detail\":\"%s\",\"code\":%d}",
+                 esc, rc);
+        send_reply(fd, reply);
+    }
+}
+
 /* ---------------- Maps search (OpenStreetMap Nominatim) ---------------- */
 
 static void url_encode(const char *in, char *out, size_t cap)
@@ -1249,6 +1395,10 @@ static void handle_request(int fd, char *request)
         }
     } else if (strcmp(cmd, "android") == 0) {
         android_command(fd, args);
+    } else if (strcmp(cmd, "backup") == 0) {
+        backup_command(fd, args);
+    } else if (strcmp(cmd, "modem") == 0) {
+        modem_command(fd, args);
     } else if (strcmp(cmd, "voice-listen") == 0) {
         voice_listen_command(fd, args);
     } else if (strcmp(cmd, "maps") == 0) {

@@ -1,6 +1,0 @@
-- Each library file `lib/<name>.c` has a matching header `include/prime/<name>.h` and is compiled into a versioned shared object `libprime-<name>.so.<version>` with `.so` and `.so.<soname>` symlinks created by the Makefile loop.
-- IPC requests follow a single-line protocol: clients send one newline-terminated command line and receive one newline-terminated JSON reply, parsed by `next_word`/`split_bars` helpers in `primed.c`.
-- JSON output is assembled with the local `jadd` helper or `snprintf` into fixed-size stack buffers (typically 16384 bytes), and user-supplied strings are passed through `prime_json_escape` before embedding.
-- Configuration is loaded via `prime_config_load`/`prime_config_get_def`/`prime_config_set`/`prime_config_save` on `KEY=value` files, keeping comments and key order intact.
-- Error paths return `-1` and set `errno`, while successful replies use `{"ok":true}` and failures use `{"ok":false,"error":"..."}` JSON shapes across every command handler.
-- Daemon main loops use `volatile sig_atomic_t` flags (`stop_requested`, `reload_requested`) set by `SIGTERM`/`SIGINT`/`SIGHUP` handlers and polled inside the accept loop.

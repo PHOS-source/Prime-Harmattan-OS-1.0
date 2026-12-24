@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prime Harmattan OS 1.0 - Privacy-first Linux mobile OS</title>
-<meta name="description" content="Prime Harmattan OS 1.0 is a privacy-first Linux mobile operating system with a MeeGo Harmattan-inspired shell, offline AI, Prime Firewall and Android app support.">
+<meta name="description" content="Prime Harmattan OS 1.0 is a privacy-first Linux mobile operating system for Google Pixel and Motorola Signature 27 phones. MeeGo Harmattan-inspired Qt6/QML shell, offline AI, Prime Firewall and Android app support.">
 <style>
 :root{
   --bg:#05080f; --bg2:#0a101c; --panel:#0f1726; --panel2:#131e30;
@@ -51,7 +51,7 @@ h1{font-size:clamp(34px,5vw,58px); line-height:1.08; margin:0 0 18px; letter-spa
 h2{font-size:clamp(26px,3.2vw,38px); line-height:1.18; margin:0 0 14px; letter-spacing:-.5px}
 h3{font-size:19px; margin:0 0 8px}
 p.lead{font-size:clamp(17px,2vw,20px); color:#c3d4ea; max-width:760px; margin:0 0 26px}
-.sub{color:var(--muted); max-width:760px; margin:0 0 30px}
+.sub{color:var(--muted); max-width:820px; margin:0 0 30px}
 .hero{padding:86px 0 70px}
 .hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:44px; align-items:center}
 .pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:rgba(15,23,38,.8); font-size:12.5px; color:#c9d8ee; margin-bottom:20px}
@@ -65,6 +65,10 @@ p.lead{font-size:clamp(17px,2vw,20px); color:#c3d4ea; max-width:760px; margin:0 
 .shot-card img{display:block; width:100%; height:auto}
 .shot-row{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px}
 .shot-row img{width:100%; border:1px solid var(--line); border-radius:14px; display:block}
+.shot-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:22px}
+.shot-grid figure{margin:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--panel)}
+.shot-grid img{display:block; width:100%; height:auto}
+.shot-grid figcaption{padding:10px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line)}
 .caption{font-size:12px; color:var(--muted); padding:10px 14px; border-top:1px solid var(--line)}
 .grid{display:grid; gap:16px}
 .g2{grid-template-columns:repeat(2,1fr)}
@@ -111,12 +115,12 @@ footer .wrap{display:flex; gap:20px; flex-wrap:wrap; justify-content:space-betwe
 footer a{color:#c9d8ee}
 @media(max-width:960px){
   .hero-grid,.split{grid-template-columns:1fr}
-  .g4,.app-grid{grid-template-columns:repeat(2,1fr)}
+  .g4,.app-grid,.shot-grid{grid-template-columns:repeat(2,1fr)}
   .g3{grid-template-columns:repeat(2,1fr)}
   nav.main{display:none}
 }
 @media(max-width:620px){
-  .g2,.g3,.g4,.app-grid,dl.docs,.stats{grid-template-columns:1fr}
+  .g2,.g3,.g4,.app-grid,dl.docs,.stats,.shot-grid{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
   .shot-row{grid-template-columns:1fr}
   section{padding:54px 0}
@@ -131,18 +135,20 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <div class="brand"><span class="dot"></span><span>Prime Harmattan OS<small>VERSION 1.0 &middot; HARMATTAN 1.2</small></span></div>
     <nav class="main">
+      <a href="#screenshots">Screenshots</a>
       <a href="#overview">Overview</a>
       <a href="#features">Features</a>
       <a href="#apps">Apps</a>
       <a href="#firewall">Firewall</a>
       <a href="#ai">Prime AI</a>
       <a href="#android">Android</a>
-      <a href="#hardware">Hardware</a>
+      <a href="#hardware">Phones</a>
       <a href="#install">Install</a>
+      <a href="#status">Status</a>
       <a href="#docs">Docs</a>
     </nav>
     <div class="top-cta">
-      <a class="btn primary small" href="/preview.html">Open live preview</a>
+      <a class="btn primary small" href="/preview.html">Open UI preview</a>
     </div>
   </div>
 </header>
@@ -151,12 +157,12 @@ footer a{color:#c9d8ee}
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <span class="pill">Privacy-first Linux mobile OS &middot; <b>Version 1.0</b></span>
+      <span class="pill">Privacy-first Linux phone OS &middot; <b>Pixel &amp; Motorola Signature 27</b></span>
       <h1>A private phone OS with the Harmattan touch.</h1>
-      <p class="lead">Prime Harmattan OS is a Linux mobile operating system built on a MeeGo Harmattan 1.2-inspired Qt6/QML shell. It has a local recursive DNS firewall, offline AI with 12 agents, built-in dual-boot and Android app support through Waydroid.</p>
+      <p class="lead">Prime Harmattan OS is a Linux mobile operating system for ARM64 phones. It is built on a MeeGo Harmattan 1.2-inspired Qt6/QML shell. It has a local recursive DNS firewall, offline AI with 12 agents, built-in dual-boot and Android app support through Waydroid.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="/preview.html">Open the live OS preview</a>
-        <a class="btn" href="#overview">Explore the OS</a>
+        <a class="btn primary" href="#screenshots">See real screenshots</a>
+        <a class="btn" href="/preview.html">Open the UI preview</a>
         <a class="btn ghost" href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub repository</a>
       </div>
       <div class="stats">
@@ -168,14 +174,31 @@ footer a{color:#c9d8ee}
     </div>
     <div>
       <div class="shot-card">
-        <img src="media/qml-shell.png" alt="Prime Harmattan OS QML shell home screen">
-        <div class="caption">Prime Shell: events pane, app grid and neon notch on the real QML shell.</div>
+        <img src="media/os-home.jpg" alt="Prime Harmattan OS QML shell home screen">
+        <div class="caption">Prime Shell application grid. Real screenshot of the QML shell code, rendered with Qt 6.</div>
       </div>
       <div class="shot-row">
-        <img src="media/qml-status-menu.png" alt="Prime Harmattan OS status pull-down menu">
-        <img src="assets/cyberface-male.jpg" alt="Prime-E cyberface assistant">
+        <img src="media/os-lock.jpg" alt="Prime Harmattan OS lock screen">
+        <img src="media/os-status.jpg" alt="Prime Harmattan OS status pull-down menu">
       </div>
     </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <span class="eyebrow">Screenshots</span>
+    <h2>Real screenshots of the QML shell</h2>
+    <p class="sub">These are real screenshots of the Prime Shell QML code (<code class="inline">ui/qml/main.qml</code>), rendered with Qt 6. They are not HTML mockups and not generated pictures. The browser preview at <code class="inline">/preview.html</code> is a separate UI mockup for desktop browsers.</p>
+    <div class="shot-grid">
+      <figure><img src="media/os-home.jpg" alt="Applications launcher"><figcaption>Applications launcher with the neon notch and bottom switch bar.</figcaption></figure>
+      <figure><img src="media/os-lock.jpg" alt="Lock screen with Aurora Night wallpaper"><figcaption>Lock screen: separate Aurora Night wallpaper, clock, notifications and Emergency Call button.</figcaption></figure>
+      <figure><img src="media/os-status.jpg" alt="Harmattan status pull-down menu"><figcaption>Pull-down status menu with quick toggles, brightness, volume and Prime Firewall modes.</figcaption></figure>
+      <figure><img src="media/os-phone.jpg" alt="Phone dial pad app"><figcaption>Phone app: dial pad, recents and contacts.</figcaption></figure>
+      <figure><img src="media/os-backup.jpg" alt="Backup app"><figcaption>Backup app. On the phone it calls <code class="inline">/usr/bin/prime-backup</code> through primed; this render has no primed daemon, so the list is empty.</figcaption></figure>
+      <figure><img src="assets/cyberface-male.jpg" alt="Prime-E male cyberface"><figcaption>Prime-E cyberface for English (Male) voice.</figcaption></figure>
+    </div>
+    <div class="note">The OS image runs on supported ARM64 phones only. It does not run on Windows or on a PC desktop. Build it on a Linux host.</div>
   </div>
 </section>
 
@@ -183,12 +206,12 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">Overview</span>
     <h2>Three pillars hold the OS together</h2>
-    <p class="sub">Prime Harmattan OS joins a small Linux core, a gesture-driven Harmattan shell and a strict firewall into one phone system. It runs on ARM64 phones and on x86_64 PCs through QEMU or ISO boot.</p>
+    <p class="sub">Prime Harmattan OS joins a small Linux core, a gesture-driven Harmattan shell and a strict firewall into one phone system. Target phones are Google Pixel (6-10) and Motorola Signature 27. Infinix Smart 20 and other ARM64 GKI phones can also run it with a device profile.</p>
     <div class="grid g3">
       <div class="card">
         <div class="ico">&#9881;</div>
         <h3>Linux kernel layer</h3>
-        <p>Latest mainline Linux kernel with nftables, DRM/KMS, Wayland and a small, fast footprint. No Google services are needed for the OS to work.</p>
+        <p>Latest mainline ARM64 Linux kernel for phones, with nftables, DRM/KMS, Wayland and a small, fast footprint. No Google services are needed for the OS to work.</p>
       </div>
       <div class="card green">
         <div class="ico">&#9635;</div>
@@ -215,7 +238,7 @@ footer a{color:#c9d8ee}
       <div class="card">
         <div class="ico">&#8646;</div>
         <h3>Built-in dual-boot</h3>
-        <p>A dual-boot image and boot menu let the phone start either the installed Android system or Prime Harmattan OS.</p>
+        <p>A dual-boot image and boot menu let the phone start either the installed Android system or Prime Harmattan OS. Pixel 7+ and Motorola Signature 27 use <code class="inline">init_boot.img</code>.</p>
       </div>
     </div>
   </div>
@@ -225,7 +248,7 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">Features</span>
     <h2>What the OS can do</h2>
-    <p class="sub">Every item below is part of the OS design and the HTML preview. Items marked as fixed were added in the latest OS-wide update.</p>
+    <p class="sub">This page separates features that run in the OS code from placeholders that still need hardware or drivers.</p>
     <div class="grid g2">
       <div class="card">
         <h3>Harmattan shell and gestures</h3>
@@ -236,16 +259,17 @@ footer a{color:#c9d8ee}
           <li>Pull-down status menu with quick toggles</li>
           <li>Notch shows on all home panes, hides on lock screen and in apps <span class="badge">Fixed</span></li>
           <li>First-boot tutorial and replay from Settings <span class="badge">Fixed</span></li>
+          <li>Full-screen on phones (Pixel, Motorola Signature 27)</li>
         </ul>
       </div>
       <div class="card green">
         <h3>Lock screen and security</h3>
         <ul class="clean">
           <li>Separate lock wallpaper with 8 choices <span class="badge">Fixed</span></li>
-          <li>Emergency Call button without unlocking <span class="badge">Fixed</span></li>
+          <li>Emergency dialer opens above the lock screen without unlocking <span class="badge">Fixed</span></li>
           <li>Clock styles: Minimal, Bold, Compact, Analog</li>
           <li>Owner message and notification privacy</li>
-          <li>PIN, password, face unlock and fingerprint where hardware supports it</li>
+          <li>PIN and password lock; face unlock and fingerprint need device drivers</li>
           <li>Always-on display with dim clock and notification dots</li>
         </ul>
       </div>
@@ -266,9 +290,9 @@ footer a{color:#c9d8ee}
           <li>Wi-Fi with WPA3 and Private DNS 127.0.0.1</li>
           <li>Bluetooth with aptX Adaptive; 5G, 4G and 3G cellular</li>
           <li>Hotspot, airplane mode and Prime VPN (WireGuard)</li>
-          <li>SIM Toolkit menu in Cellular settings <span class="badge">Fixed</span></li>
-          <li>NFC placeholder: toggle, lock payment, beam and tags <span class="badge">Fixed</span></li>
-          <li>Cast screen (Miracast) in Display settings <span class="badge">Fixed</span></li>
+          <li>SIM services (USSD) sent through ModemManager (mmcli) <span class="badge">New</span></li>
+          <li>NFC settings placeholder only. No NFC hardware driver yet. <span class="badge amber">Placeholder</span></li>
+          <li>Cast screen (Miracast) is not included yet. <span class="badge amber">Open</span></li>
         </ul>
       </div>
       <div class="card pink">
@@ -285,12 +309,12 @@ footer a{color:#c9d8ee}
       <div class="card">
         <h3>Family, backup and everyday tools</h3>
         <ul class="clean">
-          <li>Kids Mode limits the home screen to child-safe apps <span class="badge">Fixed</span></li>
-          <li>Backup and Restore with encryption and schedule <span class="badge">Fixed</span></li>
+          <li>Kids Mode limits apps and needs the parent PIN or password to leave <span class="badge">Fixed</span></li>
+          <li>Backup uses <code class="inline">/usr/bin/prime-backup</code>, AES-256 via openssl and a systemd timer <span class="badge">New</span></li>
           <li>Maps drag with inertia and momentum <span class="badge">Fixed</span></li>
           <li>Satellite SOS in Maps</li>
           <li>Screen time warnings at 3, 5, 7 and 10 hours</li>
-          <li>Cast screen, SIM Toolkit and NFC controls in Settings</li>
+          <li>12 offline AI agents with cyberface and voice</li>
         </ul>
       </div>
     </div>
@@ -301,7 +325,7 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">App ecosystem</span>
     <h2>Apps built for the phone</h2>
-    <p class="sub">Native Qt6/QML apps cover communication, work, media, security and AI. No Android packages are bundled in the repository; Android apps are installed on the device from the Play Store or local files.</p>
+    <p class="sub">Native Qt6/QML apps cover communication, work, media, security and AI. No Android packages are bundled in the repository or the website; Android apps are installed on the phone from the Play Store or local files.</p>
     <h3 style="margin-top:26px; color:var(--cyan)">Communication</h3>
     <div class="app-grid" style="margin-top:10px">
       <div class="app"><strong>Phone</strong><span>Dial pad, recents, call screen</span></div>
@@ -317,8 +341,8 @@ footer a{color:#c9d8ee}
       <div class="app"><strong>Clock</strong><span>Alarms, stopwatch, timer, world clock</span></div>
       <div class="app"><strong>Calendar</strong><span>Month view and events</span></div>
       <div class="app"><strong>Notes</strong><span>Local notes with timestamps</span></div>
-      <div class="app"><strong>Settings</strong><span>Full system configuration</span></div>
-      <div class="app"><strong>Backup</strong><span>Local and encrypted backup, restore</span></div>
+      <div class="app"><strong>Settings</strong><span>System configuration</span></div>
+      <div class="app"><strong>Backup</strong><span>Real tar.gz + AES-256 backup, restore, timer</span></div>
     </div>
     <h3 style="margin-top:26px; color:var(--cyan)">Media and location</h3>
     <div class="app-grid" style="margin-top:10px">
@@ -333,14 +357,14 @@ footer a{color:#c9d8ee}
       <div class="app"><strong>Web</strong><span>Tabs, bookmarks, history, reader mode</span></div>
       <div class="app"><strong>Prime AOS</strong><span>12 agents, offline models, cyberface</span></div>
       <div class="app"><strong>Scanner</strong><span>QR and barcode scanning</span></div>
-      <div class="app"><strong>NFC</strong><span>Tags list and placeholder controls</span></div>
+      <div class="app"><strong>NFC</strong><span>Settings placeholder and tag list only</span></div>
     </div>
     <h3 style="margin-top:26px; color:var(--cyan)">Security and privacy</h3>
     <div class="app-grid" style="margin-top:10px">
       <div class="app"><strong>Prime Firewall</strong><span>Packet and DNS control, logs</span></div>
       <div class="app"><strong>Vault</strong><span>Encrypted notes and secrets</span></div>
       <div class="app"><strong>System Monitor</strong><span>CPU, RAM, zRAM, storage, services</span></div>
-      <div class="app"><strong>Kids Mode</strong><span>Child-safe launcher with parent lock</span></div>
+      <div class="app"><strong>Kids Mode</strong><span>Child-safe launcher with parent PIN/password gate</span></div>
     </div>
   </div>
 </section>
@@ -431,46 +455,45 @@ footer a{color:#c9d8ee}
         <li>Turning the sandbox off stops the Play Store at once</li>
         <li>Google traffic goes through Prime Firewall and local Unbound DNS</li>
         <li>Scoped app permissions: storage, camera, microphone, location</li>
-        <li>Apps install on the device from the Play Store or local files</li>
-        <li>No Android app packages are shipped in the repository</li>
+        <li>Apps install on the phone from the Play Store or local files</li>
+        <li>No Android app packages are shipped in the repository or the website</li>
       </ul>
     </div>
     <div class="card">
       <h3>Device profiles and control</h3>
-      <p>The runtime detects the phone and loads a profile for Pixel, Motorola Signature 27, Infinix Smart 20 or a generic ARM64 GKI phone.</p>
+      <p>The runtime detects the phone and loads a profile for Google Pixel, Motorola Signature 27, Infinix Smart 20 or a generic ARM64 GKI phone.</p>
       <pre class="code">prime-android-setup setup
 prime-android-setup start
 prime-android-ctl status
 prime-pkg-installer install /path/to/app.pkg
 prime-android-ctl launch com.example.app</pre>
-      <div class="note">Waydroid needs Linux binderfs and Wayland. A Windows PC cannot run the Android container; the UI and scripts still run on the desktop preview.</div>
+      <div class="note">Waydroid needs Linux <code class="inline">binderfs</code> and Wayland on the phone. The browser preview does not run Android apps.</div>
     </div>
   </div>
 </section>
 
 <section id="hardware">
   <div class="wrap">
-    <span class="eyebrow">Hardware and devices</span>
-    <h2>What the OS needs</h2>
+    <span class="eyebrow">Phones</span>
+    <h2>Phones that run Prime Harmattan OS</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr></thead>
         <tbody>
-          <tr><td><strong>CPU</strong></td><td>64-bit ARM64 or x86_64, 2 cores</td><td>4 or more cores</td></tr>
-          <tr><td><strong>RAM</strong></td><td>2 GB</td><td>4 GB</td></tr>
-          <tr><td><strong>Storage</strong></td><td>8 GB free</td><td>16 GB free</td></tr>
-          <tr><td><strong>Display</strong></td><td>1280 x 720</td><td>1920 x 1080</td></tr>
-          <tr><td><strong>Input</strong></td><td>Touch screen or keyboard and mouse</td><td>10-point touch</td></tr>
+          <tr><td><strong>CPU</strong></td><td>64-bit ARM64, 2 cores</td><td>4 or more cores</td></tr>
+          <tr><td><strong>RAM</strong></td><td>2 GB</td><td>4 GB or more</td></tr>
+          <tr><td><strong>Storage</strong></td><td>8 GB free</td><td>16 GB or more free</td></tr>
+          <tr><td><strong>Display</strong></td><td>1280 x 720</td><td>1920 x 1080 or more</td></tr>
+          <tr><td><strong>Input</strong></td><td>Touch screen</td><td>10-point touch</td></tr>
           <tr><td><strong>GPU</strong></td><td>DRM/KMS compatible</td><td>DRM/KMS with hardware compositing</td></tr>
-          <tr><td><strong>PC</strong></td><td>BIOS or UEFI boot in QEMU</td><td>UEFI boot with hardware acceleration</td></tr>
-          <tr><td><strong>Phone</strong></td><td>Unlocked bootloader, or root (Magisk/KernelSU) for dual-boot</td><td>Infinix Smart 20, Pixel or Motorola Signature 27</td></tr>
+          <tr><td><strong>Phone</strong></td><td>ARM64 Android phone with unlocked bootloader, or root (Magisk/KernelSU) for dual-boot</td><td>Google Pixel (6-10) or Motorola Signature 27</td></tr>
         </tbody>
       </table>
     </div>
     <div class="grid g3" style="margin-top:16px">
-      <div class="card"><h3>Primary phone</h3><p>Infinix Smart 20 (Helio G81, ARM64). The dual-boot image installs beside Android and the boot menu selects the system.</p></div>
-      <div class="card"><h3>Other phones</h3><p>Google Pixel, Motorola Signature 27 and generic ARM64 GKI phones through device profiles.</p></div>
-      <div class="card"><h3>Desktop</h3><p>x86_64 PCs through QEMU or ISO boot, with the same QML shell and apps.</p></div>
+      <div class="card"><h3>Google Pixel</h3><p>Pixel 6 uses boot.img. Pixel 7, 8, 9 and 10 use init_boot.img (header v4). Clean official bootloader unlock flow.</p></div>
+      <div class="card"><h3>Motorola Signature 27</h3><p>Profile: <code class="inline">motorola-signature-27.conf</code>. Uses init_boot.img (header v4). Unlock key from Motorola's official portal.</p></div>
+      <div class="card"><h3>Other ARM64 phones</h3><p>Infinix Smart 20 (Helio G81) and other generic ARM64 GKI phones through device profiles.</p></div>
     </div>
   </div>
 </section>
@@ -479,15 +502,15 @@ prime-android-ctl launch com.example.app</pre>
   <div class="wrap split">
     <div>
       <span class="eyebrow">Install and build</span>
-      <h2>From source to phone</h2>
-      <p class="sub">The project uses a Buildroot external tree. Build Linux and Windows hosts can make the tarball and the desktop ISO; the Android image build needs Linux or WSL2.</p>
-      <div class="note">Large files over 100 MB are not on GitHub: two AI models and the English (Male) voice. The build uses them if they are in the project folder; the OS still boots without them.</div>
+      <h2>From Linux host to phone</h2>
+      <p class="sub">Build the OS on a Linux host with the Android build tools. The project uses a Buildroot external tree. Build the ARM64 phone image, copy the root filesystem to the phone and flash the dual-boot image with <code class="inline">fastboot</code>.</p>
+      <div class="note">The OS does not run on Windows or on a PC desktop. Large files over 100 MB are not on GitHub: two AI models and the English (Male) voice. The build uses them if they are in the project folder; the OS still boots without them.</div>
     </div>
     <div class="steps">
-      <div class="step"><h3>Get the repository</h3><p>Clone <code class="inline">PHOS-source/Prime-Harmattan-OS-1.0</code> on Linux, WSL2 or a Windows PC with the needed tools.</p></div>
+      <div class="step"><h3>Get the repository on Linux</h3><p>Clone <code class="inline">PHOS-source/Prime-Harmattan-OS-1.0</code> on a Linux host with <code class="inline">adb</code>, <code class="inline">fastboot</code>, <code class="inline">mkbootimg</code> and Buildroot dependencies.</p></div>
       <div class="step"><h3>Add the optional models and voice</h3><p>Put Phi-4-mini-instruct, Ministral-3-3B-Instruct and <code class="inline">en_US-ryan-high.onnx</code> in the folders listed in the download guide.</p></div>
-      <div class="step"><h3>Build the OS</h3><p>Run <code class="inline">make build-android</code> for the phone image or the desktop target for QEMU and ISO output.</p></div>
-      <div class="step"><h3>Flash or dual-boot</h3><p>Use the dual-boot image on the phone. Slots keep Android working; the boot menu picks Android or Prime Harmattan OS.</p></div>
+      <div class="step"><h3>Build the phone OS</h3><p>Run <code class="inline">make build</code> (same as <code class="inline">make build-android</code>) for Pixel or Motorola Signature 27 output.</p></div>
+      <div class="step"><h3>Flash or dual-boot</h3><p>Copy <code class="inline">prime-os-rootfs.img</code> to <code class="inline">/sdcard/PrimeOS/</code>, then flash <code class="inline">boot-dualboot-prime-os.img</code> or <code class="inline">init_boot-dualboot-prime-os.img</code> built from your stock image.</p></div>
     </div>
   </div>
 </section>
@@ -507,7 +530,7 @@ prime-android-ctl launch com.example.app</pre>
           <tr><td><strong>Company blocklists</strong></td><td>Built in</td><td>No</td><td>No</td><td>No</td></tr>
           <tr><td><strong>Dual-boot</strong></td><td>Built in</td><td>Third-party</td><td>No</td><td>No</td></tr>
           <tr><td><strong>Swipe navigation</strong></td><td>3 panes</td><td>2 panes</td><td>1 pane</td><td>Edge</td></tr>
-          <tr><td><strong>Emergency call</strong></td><td><span class="badge">Yes</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+          <tr><td><strong>Emergency dialer</strong></td><td><span class="badge">Yes</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
         </tbody>
       </table>
     </div>
@@ -517,27 +540,27 @@ prime-android-ctl launch com.example.app</pre>
 <section id="status">
   <div class="wrap">
     <span class="eyebrow">Status</span>
-    <h2>Fixed in the OS-wide update</h2>
-    <p class="sub">These issues were fixed in the QML OS files first, then mirrored to the HTML preview. The website and docs were updated to match.</p>
+    <h2>What is fixed and what is not</h2>
+    <p class="sub">Fixed items were changed in the QML OS files first, then in the HTML preview. UI items are real QML behaviour. Features that need phone hardware are marked open or need a phone test.</p>
     <div class="grid g3">
       <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 8 choices, saved in personalization.</p></div>
-      <div class="card"><h3>Emergency call <span class="badge">Fixed</span></h3><p>Dialer opens above the lock screen and does not unlock the phone.</p></div>
+      <div class="card"><h3>Emergency dialer <span class="badge">Fixed</span></h3><p>Dial pad opens above the lock screen and does not unlock the phone.</p></div>
       <div class="card"><h3>Notch <span class="badge">Fixed</span></h3><p>Visible on all three home panes; hidden on the lock screen and inside apps.</p></div>
       <div class="card"><h3>Keyboard overlap <span class="badge">Fixed</span></h3><p>Input moves above the keyboard and emoji/GIF panel on small screens.</p></div>
       <div class="card"><h3>Map inertia <span class="badge">Fixed</span></h3><p>Maps drag with momentum, plus arrow panning and zoom.</p></div>
-      <div class="card"><h3>NFC placeholder <span class="badge">Fixed</span></h3><p>Settings page, launcher app, tag list, lock payment and beam controls.</p></div>
       <div class="card"><h3>First-boot tutorial <span class="badge">Fixed</span></h3><p>Four-step tour of the panes, switch bar, notch and lock screen.</p></div>
-      <div class="card"><h3>Backup app <span class="badge">Fixed</span></h3><p>Local backup, AES-256 encryption option, schedule and restore.</p></div>
-      <div class="card"><h3>SIM Toolkit <span class="badge">Fixed</span></h3><p>Carrier menu, balance check, data bundles, airtime and services.</p></div>
-      <div class="card"><h3>Cast screen <span class="badge">Fixed</span></h3><p>Miracast controls and device list in Display settings.</p></div>
-      <div class="card"><h3>Kids Mode <span class="badge">Fixed</span></h3><p>Child-safe home screen with a parent PIN or password gate.</p></div>
-      <div class="card"><h3>Bundled packages <span class="badge">Fixed</span></h3><p>Android app packages removed from the repository, scripts and docs.</p></div>
+      <div class="card"><h3>Kids Mode <span class="badge">Fixed</span></h3><p>Child-safe launcher and switcher; turning it off needs the parent PIN or password.</p></div>
+      <div class="card"><h3>Backup app <span class="badge">New</span></h3><p>QML app calls real <code class="inline">/usr/bin/prime-backup</code>: tar.gz, AES-256 with openssl, restore and systemd timer. Needs a phone test.</p></div>
+      <div class="card"><h3>SIM services (USSD) <span class="badge">New</span></h3><p>Settings sends a USSD code through ModemManager (mmcli) and shows the real reply. Needs a phone test and ModemManager installed.</p></div>
+      <div class="card"><h3>Bundled packages <span class="badge">Fixed</span></h3><p>Android app packages and APK wrapper screens removed from the OS, scripts, preview and docs.</p></div>
+      <div class="card"><h3>Windows / PC target <span class="badge">Fixed</span></h3><p>Removed. The OS targets Pixel and Motorola Signature 27 (ARM64 phones) only.</p></div>
     </div>
     <h3 style="margin-top:34px">Still open</h3>
     <div class="grid g3" style="margin-top:12px">
-      <div class="card"><h3>NFC hardware <span class="badge amber">Open</span></h3><p>Real payment needs the libnfc hardware driver. The UI is a placeholder.</p></div>
+      <div class="card"><h3>NFC hardware <span class="badge amber">Open</span></h3><p>NFC is a settings placeholder only. Real tag reading and payment need an NFC driver.</p></div>
+      <div class="card"><h3>Cast screen <span class="badge amber">Open</span></h3><p>Miracast is not included. The old fake switch was removed.</p></div>
       <div class="card"><h3>Biometrics <span class="badge amber">Open</span></h3><p>Face unlock and fingerprint need device biometric drivers.</p></div>
-      <div class="card"><h3>Hardware drivers <span class="badge amber">Open</span></h3><p>Kernel, touchscreen and modem paths need checks on real phones.</p></div>
+      <div class="card"><h3>Hardware drivers <span class="badge amber">Open</span></h3><p>Kernel, touchscreen and modem paths need checks on real Pixel and Motorola phones.</p></div>
       <div class="card"><h3>Call recording <span class="badge amber">Open</span></h3><p>Not included yet.</p></div>
       <div class="card"><h3>USB OTG and F-Droid <span class="badge amber">Open</span></h3><p>Not included yet.</p></div>
       <div class="card"><h3>Maps voice guidance <span class="badge amber">Open</span></h3><p>Turn-by-turn voice guidance is not implemented.</p></div>
@@ -558,12 +581,12 @@ prime-android-ctl launch com.example.app</pre>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/BUG_FIXES_AND_IMPROVEMENTS.md" target="_blank" rel="noopener">Bug fixes and improvements<small>Issues and requirements from the audit</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/NEW_FEATURES_GUIDE.md" target="_blank" rel="noopener">New features guide<small>How to use added features</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/SETUP_AND_RUN_PRIME_HARMATTAN_OS.md" target="_blank" rel="noopener">Setup and run guide<small>Build, run, dual-boot and media copy</small></a>
-      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/ANDROID_AND_INFINIX_SMART_20.md" target="_blank" rel="noopener">Android and Infinix Smart 20<small>Phone install and dual-boot steps</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/ANDROID_AND_INFINIX_SMART_20.md" target="_blank" rel="noopener">Android phone install guide<small>Phone install and dual-boot steps</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md" target="_blank" rel="noopener">Download models and male voice<small>Files, hashes, folders and build checks</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/CODE_SIGNING_AND_UPDATE_SERVER.md" target="_blank" rel="noopener">Code signing and update server<small>Signing keys and update flow</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/GESTURES_AND_INPUT.md" target="_blank" rel="noopener">Gestures and input<small>Touch, gestures and tuning</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/REPO_WIKI.md" target="_blank" rel="noopener">Repository wiki<small>Folder map and project structure</small></a>
-      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/WEBSITE_AND_PREVIEW.md" target="_blank" rel="noopener">Website and preview notes<small>Mirror rules and publishing</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/WEBSITE_AND_PREVIEW.md" target="_blank" rel="noopener">Website and preview notes<small>Website, screenshots and mirror rules</small></a>
       <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/CHANGELOG_FIXES.md" target="_blank" rel="noopener">Change log<small>List of fixes and document changes</small></a>
     </dl>
   </div>
@@ -574,10 +597,10 @@ prime-android-ctl launch com.example.app</pre>
   <div class="wrap">
     <div>
       <div class="brand" style="margin-bottom:10px"><span class="dot"></span><span>Prime Harmattan OS 1.0</span></div>
-      <div>Privacy-first Linux mobile OS. Harmattan 1.2 UI. Version 1.0, December 2026.</div>
+      <div>Privacy-first Linux phone OS for Pixel and Motorola Signature 27. Harmattan 1.2 UI. Version 1.0, December 2026.</div>
     </div>
     <div>
-      <div><a href="/preview.html">Live OS preview</a></div>
+      <div><a href="/preview.html">UI preview (mockup)</a></div>
       <div><a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub: PHOS-source/Prime-Harmattan-OS-1.0</a></div>
       <div><a href="#overview">Back to top</a></div>
     </div>

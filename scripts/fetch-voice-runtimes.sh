@@ -51,7 +51,7 @@ install_piper() {
     local tmp="$CACHE/extract-piper-$arch"
     rm -rf "$tmp"
     mkdir -p "$tmp"
-    # Skip symlinks (Windows cannot create them here). Make real file copies instead.
+    # Skip archive links and make real file copies for the phone image.
     tar -xzf "$archive" -C "$tmp" \
         --exclude='piper/libpiper_phonemize.so' --exclude='piper/libpiper_phonemize.so.1' \
         --exclude='piper/libespeak-ng.so' --exclude='piper/libespeak-ng.so.1' \

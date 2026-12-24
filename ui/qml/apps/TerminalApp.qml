@@ -329,7 +329,7 @@ Rectangle {
         }
         if (cmd === "whoami") return "root"
         if (cmd === "hostname") return "prime-os"
-        if (cmd === "uname") return rest.indexOf("-a") !== -1 ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Prime Harmattan OS 1.0)" : "Linux"
+        if (cmd === "uname") return rest.indexOf("-a") !== -1 ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC aarch64 GNU/Linux (Prime Harmattan OS 1.0)" : "Linux"
         if (cmd === "date") return Qt.formatDateTime(new Date(), "dddd, d MMMM yyyy hh:mm:ss")
         if (cmd === "uptime") return Qt.formatTime(new Date(), "hh:mm") + " up 0 days, 00:12, 1 user, load average: 0.08, 0.05, 0.01"
         if (cmd === "free") return "               total        used        free      shared  buff/cache   available\nMem:         4096Mi       812Mi      2140Mi        42Mi      1144Mi      3010Mi\nSwap:        2048Mi         0Mi      2048Mi"
@@ -376,7 +376,7 @@ Rectangle {
             appRequested(appId)
             return "Opening " + appId + "..."
         }
-        if (cmd === "apps") return "aos, freebuff, dualboot, phone, messages, contacts, browser, camera, gallery, music, calendar, clock, notes, calculator, keyboard, files, playstore, installer, firewall, terminal, weather, settings, mail, maps, tasks, gservices"
+        if (cmd === "apps") return "aos, dualboot, phone, messages, contacts, browser, camera, gallery, music, calendar, clock, notes, calculator, keyboard, files, playstore, installer, firewall, terminal, weather, settings, mail, maps, tasks, gservices"
         if (cmd === "du") return "1.5G\t/sdcard/PrimeOS/prime-os-rootfs.img\n48M\t/sdcard/Downloads/signal-android16.apk\n36M\t/sdcard/Downloads/vlc-arm64.apk\n64G\t/dev/root (/)\n2.0G\t/tmp"
         if (cmd === "lsblk") return "NAME        MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT\nmmcblk0     179:0    0  128G  0 disk\n├─mmcblk0p1 179:1    0  512M  0 part /boot\n└─mmcblk0p2 179:2    0  127.5G 0 part /\nzram0       252:0    0    2G  0 disk [SWAP]"
         if (cmd === "mount") return "/dev/root on / type ext4 (rw,relatime)\ntmpfs on /tmp type tmpfs (rw,nosuid,nodev)\n/dev/zram0 on [SWAP] type swap (rw)"

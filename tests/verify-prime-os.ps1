@@ -1,4 +1,4 @@
-﻿# Prime OS Automated Verification Suite (Windows PowerShell)
+﻿﻿﻿# Prime OS Automated Verification Suite (Windows PowerShell)
 $ErrorActionPreference = "Stop"
 
 $Root = (Resolve-Path "$PSScriptRoot\..").Path
@@ -29,15 +29,11 @@ $RequiredFiles = @(
     "README.md",
     "Makefile",
     "config\prime-os.conf",
-    "config\kernel\prime-x86_64.fragment",
     "config\kernel\prime-arm64-android.fragment",
     "buildroot\external.desc",
     "buildroot\Config.in",
-    "buildroot\configs\prime_os_x86_64_defconfig",
     "buildroot\configs\prime_os_arm64_android_defconfig",
-    "buildroot\board\prime-os\grub.cfg",
     "buildroot\board\prime-os\post-build.sh",
-    "buildroot\board\prime-os\post-image.sh",
     "buildroot\board\prime-os\post-image-android.sh",
     "buildroot\board\prime-os\rootfs-overlay\etc\os-release",
     "buildroot\board\prime-os\rootfs-overlay\etc\resolv.conf",
@@ -62,25 +58,18 @@ $RequiredFiles = @(
     "ui\qml\apps\BrowserApp.qml",
     "ui\qml\apps\PrimeAOSApp.qml",
     "ui\qml\apps\KeyboardApp.qml",
-    "ui\qml\apps\FreebuffApp.qml",
     "ui\qml\components\PrimeKeyboard.qml",
     "ui\qml\components\BootAnimation.qml",
     "ui\qml\apps\TerminalApp.qml",
     "ui\qml\apps\SettingsApp.qml",
     "scripts\fetch-latest-kernel.sh",
-    "scripts\build-os.sh",
     "scripts\build-android.sh",
     "scripts\flash-android.sh",
-    "scripts\flash-infinix-smart20.ps1",
     "scripts\build-dualboot-image.sh",
-    "scripts\push-and-setup-dualboot.ps1",
-    "scripts\setup-wsl-and-qemu.ps1",
-    "scripts\run-qemu.ps1",
     "dualboot\prime-bootmenu.c",
     "dualboot\init",
     "dualboot\prime-dualboot",
     "ui\qml\apps\DualBootApp.qml",
-    "scripts\setup-dualboot-any-phone.ps1",
     "docs\ANDROID_AND_INFINIX_SMART_20.md",
     "preview\index.html",
     "system\Makefile",
@@ -121,7 +110,17 @@ $RequiredFiles = @(
     "system\share\resolv.conf.prime",
     "buildroot\package\prime-system\Config.in",
     "buildroot\package\prime-system\prime-system.mk",
-    "tests\test-system.sh"
+    "tests\test-system.sh",
+    "system\usr\bin\prime-backup",
+    "system\usr\bin\prime-modem",
+    "system\etc\systemd\system\prime-backup.service",
+    "system\etc\systemd\system\prime-backup.timer",
+    "android-runtime\device-profiles\google-pixel.conf",
+    "android-runtime\device-profiles\motorola-signature-27.conf",
+    "site\public\index.html",
+    "site\public\preview.html",
+    "site\public\media\os-home.jpg",
+    "site\public\.nojekyll"
 )
 
 Assert-Check "All core Prime OS source files exist ($($RequiredFiles.Count) files)" {
@@ -133,13 +132,13 @@ Assert-Check "All core Prime OS source files exist ($($RequiredFiles.Count) file
 
 Assert-Check "OS identity is set to Prime Harmattan OS across os-release and defconfig" {
     $osRel = Get-Content (Join-Path $Root "buildroot\board\prime-os\rootfs-overlay\etc\os-release") -Raw -Encoding UTF8
-    $defCfg = Get-Content (Join-Path $Root "buildroot\configs\prime_os_x86_64_defconfig") -Raw -Encoding UTF8
+    $defCfg = Get-Content (Join-Path $Root "buildroot\configs\prime_os_arm64_android_defconfig") -Raw -Encoding UTF8
     ($osRel -match 'NAME="Prime Harmattan OS"') -and ($osRel -match 'PRETTY_NAME="Prime Harmattan OS 1\.0 \(Harmattan\)"') -and ($defCfg -match 'BR2_TARGET_GENERIC_HOSTNAME="prime-os"') -and ($defCfg -match 'BR2_PACKAGE_NFTABLES=y') -and ($defCfg -match 'BR2_PACKAGE_UNBOUND=y') -and ($defCfg -match 'BR2_PACKAGE_QT6=y')
 }
 
 Assert-Check "Kernel fragment enables nftables, hardening, DRM/KMS, and touchscreen input" {
-    $kfrag = Get-Content (Join-Path $Root "config\kernel\prime-x86_64.fragment") -Raw -Encoding UTF8
-    ($kfrag -match 'CONFIG_NF_TABLES=y') -and ($kfrag -match 'CONFIG_DRM_VIRTIO_GPU=y') -and ($kfrag -match 'CONFIG_INPUT_TOUCHSCREEN=y') -and ($kfrag -match 'CONFIG_STACKPROTECTOR_STRONG=y')
+    $kfrag = Get-Content (Join-Path $Root "config\kernel\prime-arm64-android.fragment") -Raw -Encoding UTF8
+    ($kfrag -match 'CONFIG_NF_TABLES=y') -and ($kfrag -match 'CONFIG_DRM=y') -and ($kfrag -match 'CONFIG_INPUT_TOUCHSCREEN=y') -and ($kfrag -match 'CONFIG_STACKPROTECTOR_STRONG=y')
 }
 
 Assert-Check "resolv.conf is locked to 127.0.0.1 (no external DNS)" {
@@ -233,25 +232,23 @@ Assert-Check "ARM64 Android phone defconfig, kernel fragment, and boot.img packa
     $armCfg = Get-Content (Join-Path $Root "buildroot\configs\prime_os_arm64_android_defconfig") -Raw -Encoding UTF8
     $armFrag = Get-Content (Join-Path $Root "config\kernel\prime-arm64-android.fragment") -Raw -Encoding UTF8
     $mkboot = Get-Content (Join-Path $Root "buildroot\board\prime-os\post-image-android.sh") -Raw -Encoding UTF8
-    $flashPs = Get-Content (Join-Path $Root "scripts\flash-infinix-smart20.ps1") -Raw -Encoding UTF8
+    $flashSh = Get-Content (Join-Path $Root "scripts\flash-android.sh") -Raw -Encoding UTF8
     ($armCfg -match 'BR2_aarch64=y') -and
     ($armCfg -match 'BR2_PACKAGE_NFTABLES=y') -and
     ($armFrag -match 'CONFIG_NF_TABLES=y') -and
     ($armFrag -match 'CONFIG_ANDROID_BINDER_IPC=y') -and
     ($mkboot -match 'mkbootimg') -and
-    ($flashPs -match 'fastboot flash boot')
+    ($flashSh -match 'fastboot')
 }
 
 Assert-Check "Dual-Boot OS Chooser (prime-bootmenu.c, init, builder, and phone pusher) is configured" {
     $c = Get-Content (Join-Path $Root "dualboot\prime-bootmenu.c") -Raw -Encoding UTF8
     $init = Get-Content (Join-Path $Root "dualboot\init") -Raw -Encoding UTF8
     $builder = Get-Content (Join-Path $Root "scripts\build-dualboot-image.sh") -Raw -Encoding UTF8
-    $pusher = Get-Content (Join-Path $Root "scripts\push-and-setup-dualboot.ps1") -Raw -Encoding UTF8
     $html = Get-Content (Join-Path $Root "preview\index.html") -Raw -Encoding UTF8
     ($c -match 'KEY_VOLUMEUP') -and ($c -match 'KEY_POWER') -and
     ($init -match 'prime-os-rootfs\.img') -and ($init -match 'switch_root') -and ($init -match '/init\.android') -and
     ($builder -match 'unpack_bootimg') -and ($builder -match 'aarch64-linux-gnu-gcc') -and
-    ($pusher -match '/sdcard/PrimeOS/prime-os-rootfs\.img') -and
     ($html -match 'showBootMenu')
 }
 
@@ -309,27 +306,30 @@ Assert-Check "Status menu, N9 app motion and the stronger assistant are wired" {
     ($aos -match 'mediaVolume')
 }
 
-Assert-Check "Freebuff app and the screen-fit action are wired" {
+Assert-Check "Freebuff is removed and the OS targets phones only" {
     $html = Get-Content (Join-Path $Root "preview\index.html") -Raw -Encoding UTF8
     $launcher = Get-Content (Join-Path $Root "ui\qml\components\LauncherView.qml") -Raw -Encoding UTF8
     $main = Get-Content (Join-Path $Root "ui\qml\main.qml") -Raw -Encoding UTF8
-    $fb = Get-Content (Join-Path $Root "ui\qml\apps\FreebuffApp.qml") -Raw -Encoding UTF8
     $aos = Get-Content (Join-Path $Root "ui\qml\apps\PrimeAOSApp.qml") -Raw -Encoding UTF8
-    ($html -match 'id: "freebuff"') -and ($html -match 'fbSend') -and
-    ($html -match 'fbRunCheck') -and ($html -match 'Buffy') -and
-    ($html -match 'aosFitScreen') -and ($html -match 'screenOverflow') -and
-    ($html -match 'autoFitScreen') -and ($html -match 'Fit to screen') -and
-    ($launcher -match 'id: "freebuff"') -and ($main -match 'FreebuffApp') -and
-    ($main -match 'fitScreen') -and ($main -match 'uiScale') -and
-    ($fb -match 'fitScreenRequested') -and ($fb -match 'Buffy') -and
-    ($aos -match 'fitScreenRequested')
+    $runner = Get-Content (Join-Path $Root "system\daemons\gguf-ai-model-runner.c") -Raw -Encoding UTF8
+    $site = Get-Content (Join-Path $Root "site\public\index.html") -Raw -Encoding UTF8
+    $make = Get-Content (Join-Path $Root "Makefile") -Raw -Encoding UTF8
+    (-not ($html -match 'id: "freebuff"')) -and (-not ($html -match 'Buffy')) -and
+    (-not ($launcher -match 'id: "freebuff"')) -and (-not ($main -match 'FreebuffApp')) -and
+    (-not (Test-Path (Join-Path $Root "ui\qml\apps\FreebuffApp.qml"))) -and
+    (-not ($runner -match '_WIN32')) -and
+    (-not ($site -match 'freebuff\.site')) -and (-not ($site -match 'QEMU')) -and
+    ($site -match 'os-home\.jpg') -and ($site -match 'Motorola Signature 27') -and
+    ($main -match 'phonePlatform') -and ($main -match 'Window\.FullScreen') -and
+    ($make -match 'build: build-android') -and
+    (-not (Test-Path (Join-Path $Root "scripts\run-qemu.ps1"))) -and
+    ($html -match 'aosFitScreen') -and ($main -match 'fitScreen') -and ($aos -match 'fitScreenRequested')
 }
 
 Assert-Check "Dual-boot any-phone program, improved chooser and hardware requirements are wired" {
     $prog = Get-Content (Join-Path $Root "dualboot\prime-dualboot") -Raw -Encoding UTF8
     $init = Get-Content (Join-Path $Root "dualboot\init") -Raw -Encoding UTF8
     $menu = Get-Content (Join-Path $Root "dualboot\prime-bootmenu.c") -Raw -Encoding UTF8
-    $ps = Get-Content (Join-Path $Root "scripts\setup-dualboot-any-phone.ps1") -Raw -Encoding UTF8
     $html = Get-Content (Join-Path $Root "preview\index.html") -Raw -Encoding UTF8
     $settings = Get-Content (Join-Path $Root "ui\qml\apps\SettingsApp.qml") -Raw -Encoding UTF8
     $db = Get-Content (Join-Path $Root "ui\qml\apps\DualBootApp.qml") -Raw -Encoding UTF8
@@ -340,7 +340,6 @@ Assert-Check "Dual-boot any-phone program, improved chooser and hardware require
     ($prog -match 'proot') -and
     ($init -match 'boot\.cfg') -and ($init -match 'MAX_FAILS') -and
     ($menu -match 'RB_POWER_OFF') -and ($menu -match 'PRIME_NEXT') -and
-    ($ps -match 'prime-dualboot install') -and
     ($html -match 'Prime Harmattan OS hardware requirements') -and ($html -match 'id: "dualboot"') -and
     ($html -match 'dualRunBoot') -and ($html -match 'setNextBoot') -and
     ($settings -match 'hardware requirements') -and ($db -match 'runBootHook') -and
@@ -363,17 +362,12 @@ Assert-Check "Music pause and camera capture work in preview and QML" {
 }
 
 Assert-Check "OS drivers, file systems and storage config are updated" {
-    $x86 = Get-Content (Join-Path $Root "config\kernel\prime-x86_64.fragment") -Raw -Encoding UTF8
     $arm = Get-Content (Join-Path $Root "config\kernel\prime-arm64-android.fragment") -Raw -Encoding UTF8
     $drv = Get-Content (Join-Path $Root "system\etc\prime\drivers.conf") -Raw -Encoding UTF8
     $fstab = Get-Content (Join-Path $Root "system\etc\fstab") -Raw -Encoding UTF8
     $mk = Get-Content (Join-Path $Root "system\Makefile") -Raw -Encoding UTF8
     $tool = Get-Content (Join-Path $Root "system\daemons\prime-drivers.c") -Raw -Encoding UTF8
     $tmp = Get-Content (Join-Path $Root "system\etc\tmpfiles.d\prime.conf") -Raw -Encoding UTF8
-    ($x86 -match 'CONFIG_F2FS_FS=y') -and ($x86 -match 'CONFIG_OVERLAY_FS=y') -and
-    ($x86 -match 'CONFIG_EXFAT_FS=y') -and ($x86 -match 'CONFIG_USB_STORAGE=y') -and
-    ($x86 -match 'CONFIG_CFG80211=y') -and ($x86 -match 'CONFIG_DRM_I915=y') -and
-    ($x86 -match 'CONFIG_POWER_SUPPLY=y') -and ($x86 -match 'CONFIG_IIO=y') -and
     ($arm -match 'CONFIG_F2FS_FS=y') -and ($arm -match 'CONFIG_OVERLAY_FS=y') -and
     ($arm -match 'CONFIG_MMC_BLOCK=y') -and ($arm -match 'CONFIG_DRM_PANEL=y') -and
     ($drv -match 'DRIVER fs ext4\s+required') -and ($drv -match 'DRIVER fs f2fs\s+required') -and

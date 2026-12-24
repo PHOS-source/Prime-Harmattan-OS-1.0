@@ -42,7 +42,7 @@
 | Calendar | Works | Multi-year calendar and events |
 | Notes | Works | Local notes |
 | Settings | Works | Full configuration |
-| Backup | Works | Local and encrypted backup, schedule, restore |
+| Backup | Real helper | Calls `prime-backup`: tar.gz, AES-256, restore, systemd timer |
 
 ### Media and location
 | App | Status | Function |
@@ -66,8 +66,8 @@
 | Prime Firewall | Works | Packet and DNS filtering, logs |
 | Vault | Works | Encrypted secrets |
 | System Monitor | Works | CPU, RAM, storage, services |
-| NFC | Placeholder | Toggle, lock payment, beam, tags |
-| Kids Mode | Works | Child-safe launcher with parent PIN/password |
+| NFC | Placeholder | Settings placeholder and tag list only. No hardware driver. |
+| Kids Mode | UI gate | Child-safe launcher and switcher; parent PIN/password gate |
 
 ### Android runtime
 - Runtime: Waydroid with Android 7 (API 24) through Android 17 (API 37).
@@ -85,7 +85,7 @@
 - Accent color, theme (Dark, Light, Auto), icon size, font family, bold text, color-blind modes.
 - Night Light, high contrast, reduce motion, font scale, rotation.
 - Always-on display with dim clock, date and notification dots.
-- Cast screen (Miracast) with device list.
+- Cast screen (Miracast) is not included. The old fake switch was removed.
 
 ### Lock screen and security
 - PIN, password, face unlock and fingerprint where hardware supports it.
@@ -97,8 +97,8 @@
 
 ### Connections
 - Wi-Fi (WPA3, Private DNS 127.0.0.1), Bluetooth (aptX Adaptive), Cellular (5G/4G/3G), hotspot, airplane mode.
-- SIM Toolkit (STK): carrier menu, balance check, data bundles, airtime, services.
-- NFC placeholder: toggle, lock screen payment, beam, tag list.
+- SIM services: USSD codes sent through `prime-modem` and ModemManager (`mmcli`).
+- NFC placeholder: settings toggle and tag list only. No hardware driver.
 - Prime VPN (WireGuard) with kill switch and always-on.
 
 ### Sound, keyboard and language
@@ -146,20 +146,25 @@
 |---|---|
 | Separate lock screen wallpaper | Done |
 | Emergency Call without unlock | Done |
-| NFC placeholder UI and tags app | Done |
+| NFC placeholder UI and tags app | Placeholder only (not fixed) |
 | Notch visible on all home panes | Done |
 | Keyboard / emoji panel overlap | Done |
 | Maps drag with momentum | Done |
 | First-boot tutorial | Done |
-| Backup and Restore app | Done |
-| SIM Toolkit menu | Done |
-| Cast screen (Miracast) | Done |
-| Kids Mode | Done |
+| Backup and Restore | Real `prime-backup` helper (needs phone test) |
+| SIM services (USSD) | Real `prime-modem` helper via ModemManager (needs phone test) |
+| Cast screen (Miracast) | Not included; fake switch removed |
+| Kids Mode | Real parent PIN/password gate |
+| Freebuff app | Removed from OS and preview |
 | Android app packages bundled | Removed |
+| Windows / PC / QEMU target | Removed; OS targets Pixel and Motorola Signature 27 |
 
 ### Still open
-- Real NFC hardware driver (libnfc).
+- Real NFC hardware driver (libnfc/neard). NFC is a placeholder only.
+- Cast screen (Miracast). Not implemented.
 - Face unlock and fingerprint hardware drivers.
+- Kernel, touchscreen and modem checks on real Pixel and Motorola Signature 27 phones.
+- Phone test of Backup and USSD helpers with primed, openssl and ModemManager.
 - Call recording.
 - USB OTG support.
 - F-Droid and Aurora Store integration.
@@ -199,12 +204,11 @@
 ## 8. Hardware Support
 
 ### Target devices
-- Primary phone: Infinix Smart 20 (ARM64).
-- Other phones: Pixel, Motorola Signature 27, generic ARM64 GKI phones.
-- Desktop: x86_64 PCs through QEMU/ISO boot.
+- Google Pixel (6-10), Motorola Signature 27, Infinix Smart 20 (ARM64), other ARM64 GKI phones.
+- The OS does not run on Windows or on a PC desktop.
 
 ### Minimum specs
-- CPU: ARM64 or x86_64, 2+ cores (4+ recommended).
+- CPU: ARM64, 2+ cores (4+ recommended).
 - RAM: 2 GB minimum, 4 GB recommended.
 - Storage: 8 GB minimum, 16 GB recommended.
 - Display: 720p minimum, 1080p recommended.
@@ -245,7 +249,7 @@ Prime Harmattan OS 1.0 is a functional, privacy-first mobile OS. The critical is
 - Firewall: nftables + Unbound
 - AI: llama.cpp with GGUF models
 - Build: Buildroot external tree
-- Bootloader: GRUB (x86_64) / device boot image (ARM64)
+- Bootloader: device boot image / `init_boot.img` (ARM64 phones)
 
 ## Appendix B: Document Info
 - Version: 1.0 (updated December 2026)

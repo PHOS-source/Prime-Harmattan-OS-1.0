@@ -1,1 +1,0 @@
-Linux kernel Kconfig fragments (CONFIG_* symbols) merged onto x86_64_defconfig or arm64 defconfig; Buildroot 2025.02 as the rootfs builder referenced by `BUILDROOT_VERSION`.

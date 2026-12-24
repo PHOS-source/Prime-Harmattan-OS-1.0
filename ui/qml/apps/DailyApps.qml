@@ -6,7 +6,6 @@ import QtQuick.Window
 import QtMultimedia
 import "../theme"
 import "../components"
-import "apk"
 
 Rectangle {
     id: root
@@ -54,12 +53,7 @@ Rectangle {
                     if (root.appId === "installer") return installerComp
                     if (root.appId === "mail") return mailComp
                     if (root.appId === "gservices") return gservicesComp
-                    if (root.appId === "android_com.sybogames.subway.surfers.game") return sscApkComp
-                    if (root.appId === "android_com.mojang.minecraftpe") return mcApkComp
-                    if (root.appId === "android_com.eliminateslime.youfa.aha") return slimeApkComp
-                    if (root.appId === "android_com.whatsapp") return waApkComp
-                    if (root.appId === "android_com.xingin.xhs") return rnApkComp
-                    if (root.appId.indexOf("android_") === 0) return androidAppComp
+                    if (root.appId.indexOf("android_") === 0) return androidMissingComp
                     return defaultDailyComp
                 }
             }
@@ -2681,11 +2675,11 @@ Rectangle {
             property string category: "All"
             property string status: ""
             property var catalog: [
-                { id: "com.sybogames.subway.surfers.game", name: "Subway Surfers City", cat: "Games", api: "Android 10–16 (API 29–36)", size: "252 MB", installed: true },
-                { id: "com.mojang.minecraftpe", name: "Minecraft Pocket Edition", cat: "Games", api: "Android 7–17 (API 24–37)", size: "59 MB", installed: true },
-                { id: "com.eliminateslime.youfa.aha", name: "Eliminate Slime", cat: "Games", api: "Android 7–17 (API 24–37)", size: "32 MB", installed: true },
-                { id: "com.whatsapp", name: "WhatsApp", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "142 MB", installed: true },
-                { id: "com.xingin.xhs", name: "RedNote", cat: "Social", api: "Android 7–17 (API 24–37)", size: "152 MB", installed: true },
+                { id: "com.sybogames.subway.surfers.game", name: "Subway Surfers City", cat: "Games", api: "Android 10–16 (API 29–36)", size: "252 MB", installed: false },
+                { id: "com.mojang.minecraftpe", name: "Minecraft Pocket Edition", cat: "Games", api: "Android 7–17 (API 24–37)", size: "59 MB", installed: false },
+                { id: "com.eliminateslime.youfa.aha", name: "Eliminate Slime", cat: "Games", api: "Android 7–17 (API 24–37)", size: "32 MB", installed: false },
+                { id: "com.whatsapp", name: "WhatsApp", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "142 MB", installed: false },
+                { id: "com.xingin.xhs", name: "RedNote", cat: "Social", api: "Android 7–17 (API 24–37)", size: "152 MB", installed: false },
                 { id: "app_signal", name: "Signal Messenger", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "48 MB", installed: false },
                 { id: "app_vlc", name: "VLC Media Player", cat: "Media", api: "Android 7–17 (API 24–37)", size: "36 MB", installed: false },
                 { id: "app_firefox", name: "Firefox Focus", cat: "Browser", api: "Android 8–17 (API 26–37)", size: "62 MB", installed: false },
@@ -2718,17 +2712,8 @@ Rectangle {
                 }
                 var a = catalog[i]
                 if (!a) return
-                var apkMap = {
-                    "com.sybogames.subway.surfers.game": "APKs/Subway_Surfers_City_2.8.1.xapk",
-                    "com.mojang.minecraftpe": "APKs/Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk",
-                    "com.eliminateslime.youfa.aha": "APKs/Eliminate_Slime_027fc868.apk",
-                    "com.whatsapp": "APKs/base.apk",
-                    "com.xingin.xhs": "APKs/Rednote/base.apk",
-                    "com.aurora.store": "/sdcard/PrimeOS/APKs/aurora-store.apk",
-                    "app.microg": "/sdcard/PrimeOS/APKs/microg.apk",
-                    "org.fdroid.fdroid": "/sdcard/PrimeOS/APKs/fdroid.apk"
-                }
-                var apk = apkMap[a.id] || ("APKs/" + a.id + ".apk")
+                // Local package path on the phone. No package is bundled in the OS.
+                var apk = "/sdcard/PrimeOS/APKs/" + a.id + ".apk"
                 psRoot.status = "Installing " + a.name + " through prime-android-ctl..."
                 ipc.call("android install " + apk, function(data) {
                     if (data && data.ok) {
@@ -3194,20 +3179,20 @@ Rectangle {
         }
     }
 
-    // ---- Real QML APK Host Wrappers (NO simulated games/apps!) ----
-    Component { id: mcApkComp; MinecraftApp { sandboxEnabled: root.sandboxEnabled } }
-    Component { id: slimeApkComp; EliminateSlimeApp { sandboxEnabled: root.sandboxEnabled } }
-    Component { id: waApkComp; WhatsAppApp { sandboxEnabled: root.sandboxEnabled } }
-    Component { id: rnApkComp; RedNoteApp { sandboxEnabled: root.sandboxEnabled } }
-    Component { id: sscApkComp; SubwaySurfersCityApp { sandboxEnabled: root.sandboxEnabled } }
-
+    // Android apps are installed on the phone (Play Store or a local package).
+    // No Android app package is bundled in the OS.
     Component {
-        id: androidAppComp
-        ApkRunner {
-            appName: root.appId.replace("android_", "")
-            packageName: root.appId.replace("android_", "")
-            apkPath: "APKs/"
-            sandboxEnabled: root.sandboxEnabled
+        id: androidMissingComp
+        ColumnLayout {
+            spacing: 10
+            Text { text: "Android app"; color: HarmattanTheme.textPrimary; font.pixelSize: 22; font.bold: true }
+            Text {
+                Layout.fillWidth: true
+                text: "This Android app is not installed. Open the Play Store or use Pkg Installer with a local .apk or .pkg file on the phone."
+                color: HarmattanTheme.textSecondary
+                font.pixelSize: 13
+                wrapMode: Text.WordWrap
+            }
         }
     }
 
@@ -3221,10 +3206,6 @@ Rectangle {
                 { name: "prime-os-rootfs.img", path: "/sdcard/PrimeOS/prime-os-rootfs.img", kind: "IMG" },
                 { name: "cyberface-female.jpg", path: "ui/qml/assets/cyberface-female.jpg", kind: "IMG" },
                 { name: "cyberface-male.jpg", path: "ui/qml/assets/cyberface-male.jpg", kind: "IMG" },
-                { name: "Minecraft - PE 1.1.5 (x86).apk", path: "APKs/Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk", kind: "APK" },
-                { name: "Eliminate Slime.apk", path: "APKs/Eliminate_Slime_027fc868.apk", kind: "APK" },
-                { name: "WhatsApp base.apk", path: "APKs/base.apk", kind: "APK" },
-                { name: "RedNote base.apk", path: "APKs/Rednote/base.apk", kind: "APK" },
                 { name: "prime-firewall.conf", path: "/etc/prime-firewall/prime-firewall.conf", kind: "CFG" },
                 { name: "unbound.conf", path: "/etc/unbound/unbound.conf", kind: "CFG" },
                 { name: "sandbox.conf", path: "/etc/prime/sandbox.conf", kind: "CFG" },

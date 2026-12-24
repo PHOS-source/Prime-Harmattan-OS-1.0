@@ -1,1 +1,0 @@
-Bash + GNU coreutils + curl; Python 3 (`make-boot-seedance.py`); Node.js ESM module (`check-errors.mjs`) executed via Bun; Zig cross-compiler for musl targets; Buildroot external tree (`BR2_EXTERNAL=buildroot`); OpenSSL for RSA-4096 signing; BytePlus Ark / Seedance 2.5 REST API for boot animation generation.

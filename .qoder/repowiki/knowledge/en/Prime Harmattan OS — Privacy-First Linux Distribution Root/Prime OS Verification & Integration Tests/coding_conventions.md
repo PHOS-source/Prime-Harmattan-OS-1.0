@@ -1,5 +1,0 @@
-- Each script sets `set -euo pipefail` (or `$ErrorActionPreference = "Stop"` in PowerShell) so failures abort immediately rather than silently continuing.
-- Test results are reported as `[PASS] <name>` / `[FAIL] <name>` lines and tallied into `PASS`/`FAIL` counters, with the script exiting non-zero when any failure occurred.
-- Assertions are expressed as grep/regex matches against concrete file contents (e.g. `grep -q 'local-zone'`, `$html -match 'function ...'`) rather than external test frameworks.
-- Shell scripts resolve their root directory relative to `BASH_SOURCE[0]` (`ROOT_DIR=$(cd "$(dirname ...)" && pwd)`) instead of relying on the caller's working directory.
-- Long-running or resource-holding processes are registered in a `cleanup` function bound to `trap cleanup EXIT` to guarantee sockets, PIDs, and temp dirs are torn down.

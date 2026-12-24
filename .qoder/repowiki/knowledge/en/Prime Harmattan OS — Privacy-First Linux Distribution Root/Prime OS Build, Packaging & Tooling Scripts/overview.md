@@ -1,1 +1,0 @@
-Shell and helper scripts that build Prime OS images (x86_64 ISO, ARM64 Android), compile C sources with Zig, fetch kernels/voices/runtimes, sign artifacts, and run static checks.

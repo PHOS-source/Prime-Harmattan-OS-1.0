@@ -15,7 +15,7 @@ Rectangle {
     property var tags: []
 
     signal nfcChanged(bool on)
-    signal lockPaymentChanged(bool on)
+    signal lockPaymentToggled(bool on)
     signal beamChanged(bool on)
     signal scanTagRequested()
 
@@ -54,7 +54,7 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Button { text: "Lock screen payment: " + (root.lockPayment ? "ON" : "OFF"); highlighted: root.lockPayment; enabled: root.nfcOn; onClicked: root.lockPaymentChanged(!root.lockPayment) }
+            Button { text: "Lock screen payment: " + (root.lockPayment ? "ON" : "OFF"); highlighted: root.lockPayment; enabled: root.nfcOn; onClicked: root.lockPaymentToggled(!root.lockPayment) }
             Button { text: "Beam: " + (root.beamOn ? "ON" : "OFF"); highlighted: root.beamOn; enabled: root.nfcOn; onClicked: root.beamChanged(!root.beamOn) }
             Button { text: "Scan tag"; highlighted: true; enabled: root.nfcOn; onClicked: root.scanTagRequested() }
         }

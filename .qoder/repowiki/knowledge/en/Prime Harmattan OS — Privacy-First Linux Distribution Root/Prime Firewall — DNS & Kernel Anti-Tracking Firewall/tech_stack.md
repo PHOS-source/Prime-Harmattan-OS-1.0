@@ -1,1 +1,0 @@
-POSIX shell (`#!/bin/sh`, `set -euo pipefail`), `nftables` (`table inet prime_firewall` with interval+timeout sets and rate-limited `log prefix "[PRIME-FW ...]" counter drop` rules), Unbound root-recursive resolver with QNAME minimization and DNSSEC, LUKS2/AES-256-XTS/Argon2id encryption metadata in config.

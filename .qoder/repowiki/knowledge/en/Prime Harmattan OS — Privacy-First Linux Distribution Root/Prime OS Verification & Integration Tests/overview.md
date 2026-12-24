@@ -1,1 +1,0 @@
-Cross-platform verification suite that builds and exercises Prime OS system daemons, validates firewall rule generation, and asserts the presence and correctness of every core source file across the project.

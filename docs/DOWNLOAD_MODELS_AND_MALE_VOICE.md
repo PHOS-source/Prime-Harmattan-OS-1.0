@@ -105,7 +105,7 @@ Linux is case sensitive. Keep the folder names and file names exactly as shown. 
 
 ## 6. Make the Android image
 
-Run the Android build in Linux or WSL2:
+Run the Android build on a Linux host:
 
 ```bash
 make build-android

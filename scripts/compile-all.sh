@@ -6,9 +6,8 @@
 #   - system programs:  primed, prime-ctl, prime-dnsguard
 #   - boot menu:        prime-bootmenu
 #
-# Targets:
-#   arm64  - aarch64-linux-musl (Android phones, static)
-#   x86_64 - x86_64-linux-musl  (Prime OS PCs, static)
+# Target:
+#   arm64  - aarch64-linux-musl (Pixel / Motorola Signature 27 phones, static)
 #
 # The QML files need the Qt tools. This script does not build them.
 #
@@ -19,17 +18,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 zig_path() {
     if [ -n "${ZIG:-}" ] && [ -x "${ZIG}" ]; then echo "${ZIG}"; return; fi
-    if [ -n "${LOCALAPPDATA:-}" ]; then
-        local win
-        win="$(cygpath "$LOCALAPPDATA" 2>/dev/null)/prime-toolchain/zig/zig.exe"
-        if [ -x "$win" ]; then echo "$win"; return; fi
-    fi
     command -v zig 2>/dev/null || true
 }
 
 ZIG_BIN="$(zig_path)"
 if [ -z "$ZIG_BIN" ]; then
-    echo "No compiler found. Run: powershell -ExecutionPolicy Bypass -File ./scripts/setup-compiler.ps1"
+    echo "No Zig compiler found on PATH. Install Zig (https://ziglang.org/download/) on the Linux build host."
     exit 1
 fi
 
@@ -92,11 +86,10 @@ build_target() {
 }
 
 build_target aarch64-linux-musl arm64
-build_target x86_64-linux-musl x86_64
 
 echo
 echo "=== Results: $((TOTAL - FAILED)) of $TOTAL builds passed ==="
-echo "Output: $ROOT/out/compiled/arm64  and  $ROOT/out/compiled/x86_64"
+echo "Output: $ROOT/out/compiled/arm64"
 for f in "$ROOT"/out/compiled/*/bin/* "$ROOT"/out/compiled/*/lib/*.so.1.0.0; do
     [ -f "$f" ] || continue
     magic="$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')"

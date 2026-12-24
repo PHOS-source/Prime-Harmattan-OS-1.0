@@ -1,0 +1,62 @@
+#!/bin/sh
+# Prime Modem: real SIM/USSD helper through ModemManager (mmcli) on the phone.
+# Prints one JSON line.
+set -eu
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+
+modem_index() {
+    mmcli -L 2>/dev/null | sed -n 's#.*/org/freedesktop/ModemManager1/Modem/\([0-9][0-9]*\).*#\1#p' | head -n 1
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        if ! command -v mmcli >/dev/null 2>&1; then
+            printf '{"ok":false,"modem":false,"error":"mmcli (ModemManager) is not installed"}\n'
+            exit 0
+        fi
+        idx="$(modem_index)"
+        if [ -z "$idx" ]; then
+            printf '{"ok":false,"modem":false,"error":"No modem found by ModemManager"}\n'
+            exit 0
+        fi
+        info="$(mmcli -m "$idx" 2>/dev/null || true)"
+        state="$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*state:[[:space:]]*//p' | head -n 1)"
+        comms="$(printf '%s\n' "$info" | sed -n 's/^[[:space:]]*operator-name:[[:space:]]*//p' | head -n 1)"
+        printf '{"ok":true,"modem":true,"index":"%s","state":"%s","operator":"%s"}\n' \
+            "$(json_esc "$idx")" "$(json_esc "$state")" "$(json_esc "$comms")"
+        ;;
+    ussd)
+        code="${2:-}"
+        [ -n "$code" ] || err "ussd needs a code"
+        case "$code" in
+            *[!0-9*#+]*|"") err "USSD code can only contain digits, * and #" ;;
+        esac
+        [ "${#code}" -le 32 ] || err "USSD code is too long"
+        if ! command -v mmcli >/dev/null 2>&1; then
+            err "mmcli (ModemManager) is not installed"
+        fi
+        idx="$(modem_index)"
+        [ -n "$idx" ] || err "No modem found by ModemManager"
+        out="$(mmcli -m "$idx" --3gpp-ussd-initiate="$code" 2>&1 || true)"
+        reply="$(printf '%s\n' "$out" | tr '\n' ' ' | sed 's/  */ /g; s/^ *//; s/ *$//')"
+        case "$reply" in
+            *"error:"*|*"Error"*|*"not found"*|*"failed"*|*"Failed"*)
+                err "$reply"
+                ;;
+        esac
+        [ -n "$reply" ] || err "The modem gave no USSD reply"
+        printf '{"ok":true,"code":"%s","reply":"%s"}\n' "$(json_esc "$code")" "$(json_esc "$reply")"
+        ;;
+    *)
+        err "Usage: prime-modem {status|ussd <code>}"
+        ;;
+esac

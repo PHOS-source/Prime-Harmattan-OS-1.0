@@ -1,0 +1,154 @@
+#!/bin/sh
+# Prime Backup: local backup, optional AES-256 encryption, schedule and restore.
+# Runs on the phone (Pixel / Motorola Signature 27). Prints one JSON line.
+set -eu
+
+BACKUP_DIR="${PRIME_BACKUP_DIR:-/sdcard/PrimeOS/backups}"
+KEY_FILE="${PRIME_BACKUP_KEY:-/etc/prime/backup.key}"
+SCHED_CONF="${PRIME_BACKUP_SCHEDULE:-/etc/prime/backup-schedule.conf}"
+RESTORE_ROOT="${PRIME_RESTORE_ROOT:-/}"
+TIMER_DROPIN="${PRIME_BACKUP_TIMER_DROPIN:-/etc/systemd/system/prime-backup.timer.d/schedule.conf}"
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 1
+}
+
+human_size() {
+    awk -v s="$1" 'BEGIN { if (s >= 1048576) printf "%.1f MB", s / 1048576; else printf "%.1f KB", s / 1024 }'
+}
+
+valid_name() {
+    case "$1" in
+        ""|*[!A-Za-z0-9._-]*|.*) return 1 ;;
+    esac
+    return 0
+}
+
+cmd_list() {
+    [ -d "$BACKUP_DIR" ] || { printf '{"ok":true,"dir":"%s","backups":[]}\n' "$(json_esc "$BACKUP_DIR")"; return 0; }
+    printf '{"ok":true,"dir":"%s","backups":[' "$(json_esc "$BACKUP_DIR")"
+    first=1
+    for f in "$BACKUP_DIR"/PrimeOS-backup-*.tar.gz "$BACKUP_DIR"/PrimeOS-backup-*.tar.gz.enc; do
+        [ -f "$f" ] || continue
+        name="${f##*/}"
+        size="$(stat -c '%s' "$f" 2>/dev/null || echo 0)"
+        mtime="$(stat -c '%Y' "$f" 2>/dev/null || echo 0)"
+        when="$(date -d "@$mtime" '+%Y-%m-%d %H:%M' 2>/dev/null || echo "$mtime")"
+        kind="Local - not encrypted"
+        case "$name" in *.enc) kind="Local - AES-256 encrypted" ;; esac
+        [ "$first" -eq 1 ] || printf ','
+        first=0
+        printf '{"name":"%s","when":"%s","size":"%s","kind":"%s","bytes":%s}' \
+            "$(json_esc "$name")" "$(json_esc "$when")" "$(human_size "$size")" "$(json_esc "$kind")" "$size"
+    done
+    printf ']}\n'
+}
+
+cmd_create() {
+    encrypted="$1"
+    mkdir -p "$BACKUP_DIR" 2>/dev/null || err "Cannot create $BACKUP_DIR (need write access on the phone)"
+    stamp="$(date +%Y-%m-%d-%H%M%S)"
+    name="PrimeOS-backup-$stamp.tar.gz"
+    tmp="$BACKUP_DIR/.$name.tmp"
+    set -- /sdcard/PrimeOS /etc/prime /var/lib/prime
+    found=""
+    for d in "$@"; do
+        [ -d "$d" ] && found="$found $d"
+    done
+    [ -n "$found" ] || err "No data folders found to back up"
+    # shellcheck disable=SC2086
+    tar -czf "$tmp" --exclude="$BACKUP_DIR" $found 2>/dev/null || { rm -f "$tmp"; err "tar failed"; }
+    if [ "$encrypted" = "1" ]; then
+        command -v openssl >/dev/null 2>&1 || { rm -f "$tmp"; err "openssl is not installed (needed for AES-256 encryption)"; }
+        if [ ! -s "$KEY_FILE" ]; then
+            mkdir -p "${KEY_FILE%/*}" 2>/dev/null || true
+            ( umask 077; head -c 48 /dev/urandom | base64 > "$KEY_FILE" ) 2>/dev/null || { rm -f "$tmp"; err "Cannot create backup key $KEY_FILE"; }
+        fi
+        final="$name.enc"
+        openssl enc -aes-256-cbc -pbkdf2 -salt -in "$tmp" -out "$BACKUP_DIR/$final" -pass "file:$KEY_FILE" 2>/dev/null \
+            || { rm -f "$tmp" "$BACKUP_DIR/$final"; err "AES-256 encryption failed"; }
+        rm -f "$tmp"
+    else
+        final="$name"
+        mv "$tmp" "$BACKUP_DIR/$final"
+    fi
+    size="$(stat -c '%s' "$BACKUP_DIR/$final" 2>/dev/null || echo 0)"
+    printf '{"ok":true,"name":"%s","size":"%s","bytes":%s,"encrypted":%s,"dir":"%s"}\n' \
+        "$(json_esc "$final")" "$(human_size "$size")" "$size" "$([ "$encrypted" = "1" ] && echo true || echo false)" "$(json_esc "$BACKUP_DIR")"
+}
+
+cmd_restore() {
+    name="$1"
+    valid_name "$name" || err "Backup name is not valid"
+    src="$BACKUP_DIR/$name"
+    [ -f "$src" ] || err "Backup file not found: $name"
+    tmp=""
+    case "$name" in
+        *.enc)
+            command -v openssl >/dev/null 2>&1 || err "openssl is not installed"
+            [ -s "$KEY_FILE" ] || err "Backup key not found: $KEY_FILE"
+            tmp="$(mktemp /tmp/prime-restore.XXXXXX.tar.gz 2>/dev/null || echo "/tmp/prime-restore-$$.tar.gz")"
+            openssl enc -d -aes-256-cbc -pbkdf2 -in "$src" -out "$tmp" -pass "file:$KEY_FILE" 2>/dev/null \
+                || { rm -f "$tmp"; err "Cannot decrypt backup (wrong key or damaged file)"; }
+            src="$tmp"
+            ;;
+    esac
+    tar -xzf "$src" -C "$RESTORE_ROOT" 2>/dev/null || { [ -n "$tmp" ] && rm -f "$tmp"; err "Restore failed"; }
+    [ -n "$tmp" ] && rm -f "$tmp"
+    printf '{"ok":true,"restored":"%s","target":"%s"}\n' "$(json_esc "$name")" "$(json_esc "$RESTORE_ROOT")"
+}
+
+cmd_schedule() {
+    every="$1"
+    case "$every" in
+        daily) cal='*-*-* 03:00:00' ;;
+        weekly) cal='Sun *-*-* 03:00:00' ;;
+        monthly) cal='*-*-01 03:00:00' ;;
+        off) cal='' ;;
+        *) err "schedule needs daily, weekly, monthly or off" ;;
+    esac
+    mkdir -p "${SCHED_CONF%/*}" 2>/dev/null || true
+    printf '%s\n' "$every" > "$SCHED_CONF" 2>/dev/null || err "Cannot write $SCHED_CONF (need root on the phone)"
+    applied=false
+    if command -v systemctl >/dev/null 2>&1; then
+        if [ "$every" = "off" ]; then
+            systemctl disable --now prime-backup.timer >/dev/null 2>&1 || true
+            applied=true
+        else
+            mkdir -p "${TIMER_DROPIN%/*}" 2>/dev/null || true
+            printf '[Timer]\nOnCalendar=%s\n' "$cal" > "$TIMER_DROPIN" 2>/dev/null || err "Cannot write $TIMER_DROPIN"
+            systemctl daemon-reload >/dev/null 2>&1 || true
+            systemctl enable --now prime-backup.timer >/dev/null 2>&1 || err "Could not enable prime-backup.timer"
+            applied=true
+        fi
+    fi
+    printf '{"ok":true,"schedule":"%s","applied":%s}\n' "$every" "$applied"
+}
+
+action="${1:-list}"
+case "$action" in
+    list)
+        cmd_list
+        ;;
+    create)
+        enc=0
+        [ "${2:-}" = "encrypted" ] || [ "${2:-}" = "--encrypted" ] && enc=1
+        cmd_create "$enc"
+        ;;
+    restore)
+        [ $# -ge 2 ] || err "restore needs a backup file name"
+        cmd_restore "$2"
+        ;;
+    schedule)
+        [ $# -ge 2 ] || err "schedule needs daily, weekly, monthly or off"
+        cmd_schedule "$2"
+        ;;
+    *)
+        err "Usage: prime-backup {list|create [encrypted]|restore <name>|schedule <daily|weekly|monthly|off>}"
+        ;;
+esac

@@ -1,1 +1,0 @@
-Buildroot external tree that assembles the Prime Harmattan OS rootfs, packaging the prime-system libraries/services, Prime Firewall, Qt6/QML shell, and Android runtime tools into ARM64 or x86_64 images.

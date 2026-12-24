@@ -1,1 +1,0 @@
-Qt6 / QML (imports `QtQuick`, `QtQuick.Controls`, `QtQuick.Layouts`), launched via the system `qml6` binary; display backend selected at runtime between Wayland, EGLFS, and Linux framebuffer.

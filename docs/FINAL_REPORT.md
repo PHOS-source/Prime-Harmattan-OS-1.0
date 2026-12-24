@@ -1,79 +1,91 @@
 # Prime Harmattan OS 1.0 - Final Analysis Report
 
-**Analysis Date**: December 2026  
-**OS Version**: Prime Harmattan OS 1.0 (Harmattan 1.2)  
+**Analysis Date**: December 2026
+**OS Version**: Prime Harmattan OS 1.0 (Harmattan 1.2)
 **Scope**: System audit, app checks, Android runtime review, privacy model, AI system, bug fixes and remaining work
 
 ---
 
 ## Executive Summary
 
-Prime Harmattan OS is a privacy-first Linux mobile operating system with a MeeGo Harmattan 1.2-inspired Qt6/QML shell, an offline AI assistant, a strict local-DNS firewall and Android app support through Waydroid.
+Prime Harmattan OS is a privacy-first Linux phone operating system with a MeeGo Harmattan 1.2-inspired Qt6/QML shell, an offline AI assistant, a strict local-DNS firewall and Android app support through Waydroid.
 
-The critical gaps found in the first audit are now fixed in the OS files and in the HTML preview:
+The OS runs on **ARM64 phones**: Google Pixel (6-10), Motorola Signature 27, Infinix Smart 20 and other ARM64 GKI phones. It does **not** run on Windows or on a PC desktop.
+
+Fixed and verified in the QML OS and the HTML preview:
 
 - Separate lock screen wallpaper with 8 choices.
-- Emergency Call button on the lock screen. It opens a dialer above the lock screen and does not unlock the phone.
-- NFC placeholder controls and NFC tag manager app.
-- Always-visible notch on all three home panes, hidden on the lock screen and inside apps.
+- Emergency dialer on the lock screen. It opens above the lock screen and does not unlock the phone.
+- Notch visible on all three home panes, hidden on the lock screen and inside apps.
 - Keyboard layout that moves the input above the keyboard and emoji/GIF panel.
 - Map drag with inertia (momentum), plus arrow panning and zoom.
 - First-boot tutorial (swipe panes, bottom switch bar, Prime Assistant notch, lock screen).
-- Backup and Restore app with local, encrypted and scheduled backups.
-- SIM Toolkit (STK) menu in Cellular settings.
-- Cast screen (Miracast) controls in Display settings.
-- Kids Mode with parent PIN or password gate.
-- No Android app packages are bundled in the repository. Apps are installed on the device through the Play Store / Android runtime.
+- Kids Mode with a real parent PIN or password gate. Turning it off needs the parent PIN/password.
+- Backup app wired to a real helper: `/usr/bin/prime-backup` writes `tar.gz` files to `/sdcard/PrimeOS/backups`, encrypts them with AES-256 (openssl), restores them and sets a systemd timer.
+- SIM services: Settings sends a USSD code through `/usr/bin/prime-modem` and ModemManager (`mmcli`) and shows the real reply.
+- No Android app packages are bundled in the repository or the website. The APK wrapper screens and the Freebuff app were removed.
+- No Windows, QEMU or x86_64 OS target remains. The build and docs target Pixel and Motorola Signature 27.
+
+Still open or placeholder:
+
+- NFC is a settings placeholder only. Real tag reading and payment need an NFC hardware driver.
+- Cast screen (Miracast) is not included. The old fake switch was removed.
+- Face unlock and fingerprint need device biometric drivers.
+- Kernel, touchscreen, modem and sensor paths need checks on real Pixel and Motorola phones.
+- Backup and USSD helpers need a phone test with primed and ModemManager.
+- Call recording, USB OTG, F-Droid, turn-by-turn voice, advanced camera modes and gallery auto-tagging are not included.
 
 ---
 
 ## 1. App Functionality
 
+The apps below are Qt6/QML UI apps. Status "UI" means the screens and local state work in the QML shell; hardware actions (calls, radio, camera) need the phone drivers.
+
 ### Communication
 | App | Status | Function |
 |---|---|---|
-| Phone | Works | Dial pad, recents, contacts, call screen |
-| Contacts | Works | Add, edit, delete, search, avatars |
-| Messaging | Works | SMS and RCS threads, bubbles, typing state |
-| Mail | Works | Compose, inbox, read state, real account storage |
+| Phone | UI | Dial pad, recents, contacts, call screen |
+| Contacts | UI | Add, edit, delete, search, avatars |
+| Messaging | UI | SMS and RCS threads, bubbles, typing state |
+| Mail | UI | Compose, inbox, read state, local account storage |
 
 ### Productivity & System
 | App | Status | Function |
 |---|---|---|
-| Terminal | Works | Shell, `prime-ctl`, firewall commands |
-| Files | Works | Local storage browser and storage info |
-| Calculator | Works | Standard and scientific modes |
-| Clock | Works | Alarms, stopwatch, timer, world clock |
-| Calendar | Works | Month view and events |
-| Notes | Works | Local notes with timestamps |
-| Settings | Works | Full system configuration |
-| Tasks | Works | Daily checklist |
-| Backup | Works | Local and encrypted backup, schedule, restore |
+| Terminal | UI | Shell, `prime-ctl`, firewall commands |
+| Files | UI | Local storage browser and storage info |
+| Calculator | UI | Standard and scientific modes |
+| Clock | UI | Alarms, stopwatch, timer, world clock |
+| Calendar | UI | Month view and events |
+| Notes | UI | Local notes with timestamps |
+| Settings | UI | System configuration |
+| Tasks | UI | Daily checklist |
+| Backup | Real helper | Calls `prime-backup`: tar.gz, AES-256, restore, systemd timer |
 
 ### Media & Location
 | App | Status | Function |
 |---|---|---|
-| Camera | Works | Photo and video capture, flash, filters |
-| Gallery | Works | Viewer, albums, edit tools, wallpaper |
-| Music | Works | Offline player, playlists, equalizer, sleep timer |
-| Weather | Works | Current conditions and forecast |
-| Maps | Works | Offline places, OpenStreetMap tiles, drag with inertia, route info, Satellite SOS |
+| Camera | UI | Photo and video preview, flash, filters |
+| Gallery | UI | Viewer, albums, edit tools, wallpaper |
+| Music | UI | Offline player, playlists, equalizer, sleep timer |
+| Weather | UI | Current conditions and forecast |
+| Maps | UI | Offline places, OpenStreetMap tiles, drag with inertia, route info, Satellite SOS |
 
 ### Web & AI
 | App | Status | Function |
 |---|---|---|
-| Web | Works | Tabs, bookmarks, history, reader mode |
-| Prime AOS | Works | 12 agents, offline model runner, cyberface |
-| Scanner | Works | QR and barcode scanning |
+| Web | UI | Tabs, bookmarks, history, reader mode |
+| Prime AOS | UI + local models | 12 agents, offline model runner, cyberface |
+| Scanner | UI | QR and barcode scanning |
 
 ### Security & Privacy
 | App | Status | Function |
 |---|---|---|
 | Prime Firewall | Works | Packet and DNS control, logs, company lists |
-| Vault | Works | Encrypted notes and secrets |
-| System Monitor | Works | CPU, RAM, zRAM, storage, service stats |
-| NFC | Placeholder | Toggle, lock screen payment, beam, tag list |
-| Kids Mode | Works | Limits launcher to child-safe apps |
+| Vault | UI | Encrypted notes and secrets |
+| System Monitor | UI | CPU, RAM, zRAM, storage, service stats |
+| NFC | Placeholder | Settings placeholder and tag list only. No hardware driver. |
+| Kids Mode | UI gate | Child-safe launcher and switcher; parent PIN/password gate |
 
 ---
 
@@ -82,8 +94,8 @@ The critical gaps found in the first audit are now fixed in the OS files and in 
 - Runtime: Waydroid with Android 7 (API 24) to Android 17 (API 37).
 - Play Store runs only when the sandbox is ON. Turning the sandbox off stops the Play Store.
 - Google traffic goes through Prime Firewall and local Unbound DNS.
-- Android apps are installed from the Play Store or local files on the device. The repository does not ship Android app packages.
-- Real device running needs Linux `binderfs` and Wayland. The Windows preview simulates the UI.
+- Android apps are installed from the Play Store or local files on the phone. The repository and website do not ship Android app packages.
+- Real device running needs Linux `binderfs` and Wayland on the phone. The browser preview is a UI mockup and does not run Android apps.
 
 ---
 
@@ -92,24 +104,19 @@ The critical gaps found in the first audit are now fixed in the OS files and in 
 | Feature | Before | Now |
 |---|---|---|
 | Lock screen wallpaper | Same as home | 8 choices, saved in personalization |
-| Emergency call | Missing | Button on lock screen, dialer over lock, no unlock |
-| NFC | Toggle only | Placeholder settings page, NFC app and tag list |
+| Emergency dialer | Missing | Dialer over the lock screen, no unlock |
 | Notch visibility | Hidden on some panes | Visible on all home panes, hidden on lock screen and apps |
 | Keyboard emoji overlap | Panel covered input | Layout moves input above keyboard and panel |
-| Map drag | Precise touch, no inertia | Drag with momentum, arrows and zoom |
-| First-boot tutorial | Missing | 4-step tutorial, can replay from Settings |
-| Backup/Restore | Missing | Backup app with encryption and schedule |
-| SIM Toolkit | Missing | Carrier menu, balance, data, airtime, services |
-| Cast screen | Missing | Miracast controls in Display settings |
-| Kids Mode | Missing | Child-safe launcher, parent PIN/password gate |
-
-### Remaining / future work
-- Real NFC payment needs the libnfc hardware driver.
-- Face unlock and fingerprint need device biometric drivers.
-- Call recording and advanced camera modes.
-- USB OTG and F-Droid are not included.
-- Turn-by-turn voice guidance in Maps.
-- Kernel and sysfs paths need testing on real phones.
+| Map drag | No inertia | Drag with momentum, arrows and zoom |
+| First-boot tutorial | Missing | 4-step tutorial, replay from Settings |
+| Backup/Restore | Fake list | Real `prime-backup` helper: tar.gz, AES-256, restore, systemd timer |
+| SIM services | Fake menu buttons | Real USSD through ModemManager (`mmcli`) |
+| Kids Mode | Toggle without a gate | Parent PIN/password required to turn it off |
+| Cast screen | Fake switch | Removed; Miracast is not included |
+| NFC | Claimed fixed | Marked placeholder; no hardware driver |
+| Freebuff app | Bundled fake agent | Removed from the OS and preview |
+| Bundled app packages | APK wrappers in the OS | Removed from the OS, preview, scripts and docs |
+| Windows/PC target | Docs and scripts | Removed; OS targets Pixel and Motorola Signature 27 |
 
 ---
 
@@ -138,14 +145,13 @@ The critical gaps found in the first audit are now fixed in the OS files and in 
 
 | Item | Requirement |
 |---|---|
-| CPU | 64-bit ARM64 or x86_64, 2+ cores |
+| CPU | 64-bit ARM64, 2+ cores |
 | RAM | 2 GB minimum, 4 GB recommended |
 | Storage | 8 GB free minimum, 16 GB recommended |
 | Display | 720p minimum, 1080p recommended |
-| Input | Touch screen or keyboard and mouse |
+| Input | Touch screen |
 | Phone | Unlocked bootloader, or root (Magisk/KernelSU) for dual-boot |
-| Target phone | Infinix Smart 20 (Helio G81, ARM64), Pixel, Motorola Signature 27, other ARM64 phones |
-| PC | BIOS or UEFI boot in QEMU |
+| Target phones | Google Pixel (6-10), Motorola Signature 27, Infinix Smart 20, other ARM64 GKI phones |
 
 ---
 
@@ -160,32 +166,33 @@ The critical gaps found in the first audit are now fixed in the OS files and in 
 | Company blocklists | Built in | No | No | No |
 | Dual-boot | Built in | Third-party | No | No |
 | Lock screen wallpaper | Yes | Yes | Yes | Yes |
-| Emergency call | Yes | Yes | Yes | Yes |
+| Emergency dialer | Yes | Yes | Yes | Yes |
 | 3-pane swipe | Yes | No | No | Edge |
 
 ---
 
 ## 8. Production Readiness
 
-- Core apps, firewall, offline AI, dual-boot and Android runtime are in place.
-- Desktop/QEMU builds and static checks run on the project files.
-- Phone kernel, touchscreen and modem drivers need checks on real hardware.
-- Bug fixes and new features are in both the QML OS and the HTML preview.
+- Core UI, firewall, offline AI, dual-boot and Android runtime are in place.
+- Static checks pass and the QML shell renders.
+- Backup and USSD helpers are real code but need a phone test with primed, openssl and ModemManager.
+- Phone kernel, touchscreen, modem and sensor drivers need checks on real Pixel and Motorola Signature 27 hardware.
+- The OS does not run on Windows or on a PC desktop.
 
-**Verdict**: Ready for beta use on supported hardware. Remaining work is mostly hardware drivers and polish.
+**Verdict**: Ready for beta testing on supported ARM64 phones. Remaining work is hardware drivers, phone tests and polish.
 
 ---
 
 ## 9. Documentation
 
 - `Prime_Harmattan_OS_ANALYSIS.md` - full analysis
-- `BUG_FIXES_AND_IMPROVEMENTS.md` - issues and requirements
+- `BUG_FIXES_AND_IMPROVEMENTS.md` - issues and requirements from the audit
 - `CHANGELOG_FIXES.md` - change log
-- `NEW_FEATURES_GUIDE.md` - user guide for new features
-- `SETUP_AND_RUN_PRIME_HARMATTAN_OS.md` - build, run and dual-boot
+- `NEW_FEATURES_GUIDE.md` - user guide for the added features
+- `SETUP_AND_RUN_PRIME_HARMATTAN_OS.md` - build, install and dual-boot
 - `ANDROID_AND_INFINIX_SMART_20.md` - phone install guide
 - `DOWNLOAD_MODELS_AND_MALE_VOICE.md` - offline model and voice download
 - `CODE_SIGNING_AND_UPDATE_SERVER.md` - signing and update server
 - `GESTURES_AND_INPUT.md` - gestures and touch tuning
 - `REPO_WIKI.md` - repository map
-- `WEBSITE_AND_PREVIEW.md` - website and preview notes
+- `WEBSITE_AND_PREVIEW.md` - website, screenshots and preview notes

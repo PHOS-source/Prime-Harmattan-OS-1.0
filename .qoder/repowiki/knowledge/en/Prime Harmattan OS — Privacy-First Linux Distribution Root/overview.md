@@ -1,1 +1,0 @@
-Top-level orchestrator that composes the Prime Harmattan OS distribution: a mainline Linux kernel, MeeGo Harmattan-style Qt6/QML shell, privacy firewall, system daemons, Android runtime, and Buildroot rootfs into bootable ISOs and ARM64 phone images.

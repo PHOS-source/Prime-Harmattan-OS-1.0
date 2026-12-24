@@ -191,29 +191,33 @@ Access via **Settings → Security & Privacy → Screen lock**:
 
 ---
 
----
-
 ## Added in the OS-wide update
 
-### NFC placeholder
-- Settings → NFC: toggle, lock screen payment, beam and tag list.
-- NFC app in the launcher shows recent tags. Real payment needs the libnfc hardware driver.
+### NFC placeholder (not hardware)
+- Settings → NFC and the NFC app show a toggle and a tag list only.
+- No NFC hardware driver is included. Real tag reading and payment are still open.
 
 ### First-boot tutorial
 - Shows after the first boot: 3-pane swipe, bottom switch bar, Prime Assistant notch, lock screen gestures.
 - Replay from Settings → Gestures & System → Show first-boot tutorial again.
 
-### Backup and Restore
-- Backup app in the launcher. Local backup, AES-256 encryption option, schedule (daily, weekly, monthly) and restore.
+### Backup and Restore (real helper)
+- Backup app in the launcher calls `/usr/bin/prime-backup` through primed.
+- It writes a real `tar.gz` archive to `/sdcard/PrimeOS/backups`, encrypts it with AES-256 (openssl), restores it and sets a systemd timer (daily, weekly or monthly).
+- Needs a phone test with primed, openssl and write access to `/sdcard/PrimeOS`.
 
-### SIM Toolkit (STK)
-- Settings → Cellular network → SIM Toolkit: carrier menu, balance check, data bundles, airtime and services.
+### SIM services (USSD)
+- Settings → Cellular network → SIM services (USSD).
+- Enter a USSD code (for example `*100#`) and send it. The OS runs `/usr/bin/prime-modem` and ModemManager (`mmcli`) and shows the real reply.
+- Needs a phone test with ModemManager installed.
 
-### Cast screen (Miracast)
-- Settings → Display & Text → Cast screen. Choose Living Room TV or Office Monitor.
+### Cast screen (Miracast) - not included
+- Cast screen is not implemented. The earlier switch and device list were fake and were removed.
+- Real casting needs a Miracast stack (MiracleCast or wpa_supplicant P2P plus a sink) and a supported TV.
 
 ### Kids Mode
-- Settings → Security & Encryption → Kids Mode. Limits the home screen to child-safe apps and blocks Settings. Needs a PIN or password to set up.
+- Settings → Security & Encryption → Kids Mode. Limits the home screen and switcher to child-safe apps and blocks Settings.
+- Turning Kids Mode off needs the parent PIN or password. The old toggle had no gate; this is fixed.
 
 ### UI fixes
 - Notch shows on all three home panes and hides on the lock screen and inside apps.
