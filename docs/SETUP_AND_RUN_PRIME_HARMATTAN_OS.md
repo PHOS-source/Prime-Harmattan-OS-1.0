@@ -10,11 +10,9 @@ This guide explains how to set up and run **Prime Harmattan OS 1.0**, how to bui
 |---|---|
 | `ui/qml/` | Primary Qt 6 / QML shell (edit here first, then mirror to `preview/index.html`) |
 | `ui/qml/assets/` | Prime-E cyberface portraits (`cyberface-male.jpg`, `cyberface-female.jpg` from `folax_ai_draw_762956247-1849229236.png`) |
-| `ui/qml/apps/apk/` | Real QML Waydroid/ART host wrappers (`MinecraftApp`, `EliminateSlimeApp`, `WhatsAppApp`, `RedNoteApp`, `ApkRunner`) |
 | `ui/qml/components/PrimeAssistantPopup.qml` | Interactive Prime-1 + Prime-E audiovisual cyberface popup |
 | `preview/index.html` | Browser preview mirroring `ui/qml/` (served from project root) |
-| `APKs/` | Bundled Android APKs (`base.apk` WhatsApp, `Rednote/base.apk`, `Eliminate_Slime_027fc868.apk`, `Minecraft - Pocket Edition ...apk`) |
-| `android-runtime/` | Waydroid setup, `prime-apk-convert`, `prime-device-detect.sh`, `prime-runtime-setup.sh`, and `device-profiles/` |
+| `android-runtime/` | Waydroid setup, `prime-device-detect.sh`, `prime-runtime-setup.sh`, and `device-profiles/` |
 | `dualboot/` | `prime-dualboot` (hook manager for any phone), `init` (initramfs switcher), `prime-bootmenu.c` (framebuffer Volume/Power chooser) |
 | `firewall/` | Prime Firewall CLI (`prime-firewall`), hardened `nftables`, tuning-hardened `Unbound`, `security_threats.list`, and company lists |
 | `system/` | Platform C libraries (`libprime-*`), `primed`, `prime-drivers`, `prime-sandbox`, `prime-encrypt`, `permissions.conf`, `sandbox.conf`, `99-prime-hardening.conf` |
@@ -63,10 +61,10 @@ PRIME_DEVICE_DTB=/path/to/stock.dtb make build-android
 Outputs in `out/android/`:
 - `prime-os-rootfs.img` — ext4 ARM64 root filesystem (copied onto `/sdcard/PrimeOS/` for dual-boot)
 - `kernel-Image.gz` — mainline Linux ARM64 kernel compiled with `config/kernel/prime-arm64-android.fragment`
-- `initramfs.cpio.gz` — initramfs archive (without models and APKs)
+- `initramfs.cpio.gz` — initramfs archive (without models)
 - `boot-prime-os.img` — RAM-disk boot image (if `mkbootimg` is installed). It puts the whole OS in the RAM disk, so it does not fit a phone boot partition. **Do not flash it to a phone.**
 
-The models and bundled APKs go into `prime-os-rootfs.img` only. On a phone, copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and boot with the dual-boot image from section 2.4.
+The models go into `prime-os-rootfs.img` only. On a phone, copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and boot with the dual-boot image from section 2.4.
 
 > **Large files are not in this repository:** GitHub rejects files larger than 100 MB. Download the two GGUF models and the English (Male) voice into the project folders before you run `make build-android`. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
 
@@ -200,27 +198,7 @@ Prime Harmattan OS supports **four dual-boot paths** so you can run it alongside
 
 ---
 
-## 6. Installing the 4 Bundled APKs & Media
-
-The 4 simulated mini-games/apps have been **removed** and replaced with **real QML Waydroid/ART host wrappers** (`ui/qml/apps/apk/`).
-
-> **Note:** The build copies every APK file it finds in `APKs/` into `/sdcard/PrimeOS/APKs/` in the image. The repository includes `Minecraft` and `Eliminate Slime`. The three files larger than 100 MB (`APKs/base.apk`, `APKs/Rednote/base.apk`, `APKs/Subway_Surfers_City_2.8.1.xapk`) are not in the repository. To add them, put them in `APKs/` before the build. See `docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md`.
-
-| App | Package | Bundled File | Size | Real Technical Note |
-|---|---|---|---|---|
-| **Minecraft** | `com.mojang.minecraftpe` | `APKs/Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk` | 56.7 MB | **32-bit `x86` APK** — runs natively on x86_64 Waydroid/QEMU; ARM64 phones need an `arm64-v8a` / `armeabi-v7a` build or x86 translation. |
-| **Eliminate Slime** | `com.eliminateslime.youfa.aha` | `APKs/Eliminate_Slime_027fc868.apk` | 30.8 MB | **`armeabi-v7a` (32-bit ARM)** — needs 32-bit ARM kernel support or `libndk_translation` / `libhoudini` on 64-bit-only ARM64 phones. |
-| **WhatsApp** | `com.whatsapp` | `APKs/base.apk` | 135.1 MB | **Split base APK** (13 DEX files, no `lib/<abi>/` inside base). Provide matching `split_config.*.apk` files via `adb install-multiple`. |
-| **RedNote** | `com.xingin.xhs` | `APKs/Rednote/base.apk` | 145.2 MB | **Split base APK** (22 DEX files, no `lib/<abi>/` inside base). Provide matching `split_config.*.apk` files via `adb install-multiple`. |
-
-Install standalone APKs via ADB or Waydroid:
-```bash
-adb install -r "APKs/Eliminate_Slime_027fc868.apk"
-# Or inside Prime Harmattan OS (Waydroid container):
-prime-pkg-installer install "APKs/Eliminate_Slime_027fc868.apk"
-# Generate a new QML wrapper for any other APK:
-bash android-runtime/prime-apk-convert path/to/app.apk com.example.app "My App"
-```
+## 6. Copy Media to the Phone
 
 Copy media files to Android storage:
 ```bash
@@ -310,6 +288,4 @@ make test-system
 | Video/audio fails to load in preview | Serve the project root folder, not `preview/`. |
 | Camera / Mic denied | Allow permissions in Chrome/Edge and use `http://127.0.0.1` or `https://`. |
 | Phone won't boot after custom `init_boot` / `boot` flash | Boot to fastboot and re-flash your backed-up `stock-vbmeta.img` + `stock-init_boot.img` / `stock-boot.img`. |
-| Split APK fails with `INSTALL_FAILED_MISSING_SPLIT` | Use `adb install-multiple base.apk split_config.*.apk`. |
-| `Minecraft` x86 APK won't install on Pixel / Motorola | Use an `arm64-v8a` / `armeabi-v7a` APK build (the bundled file only has `lib/x86/`). |
 | Dual-boot looped back to Android | That's safe mode after 3 failed boots. Run `prime-dualboot status` and inspect `/sdcard/PrimeOS/logs/boot.log`. |

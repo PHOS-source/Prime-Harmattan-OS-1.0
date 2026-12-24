@@ -91,10 +91,6 @@ Use this layout in the `Prime Harmattan OS 1.0` folder:
 
 ```
 Prime Harmattan OS 1.0/
-├── APKs/
-│   ├── Eliminate_Slime_027fc868.apk
-│   ├── Minecraft - Pocket Edition 1.1.5.0 (872010500) aka_ 1.1.5 (x86-jb).apk
-│   └── ...
 ├── Ministral 3 3b instruct/
 │   └── Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
 ├── Phi-4-mini-instruct/
@@ -122,19 +118,18 @@ The build does these steps:
 | `Phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf` | `/sdcard/PrimeOS/models/phi-4-mini-instruct/` |
 | `Ministral 3 3b instruct/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf` | `/sdcard/PrimeOS/models/ministral-3-3b-instruct/` |
 | `system/share/prime/voices/en-male/` | `/usr/share/prime/voices/en-male/` |
-| Every `.apk` and `.xapk` file in `APKs/` | `/sdcard/PrimeOS/APKs/` |
 
 The script `scripts/build-android.sh` makes the ext4 rootfs larger when the models are present. The two models add about 4.6 GB to `prime-os-rootfs.img`. You need about 8 GB of free space on the phone for this image.
 
-The models and APKs go into `out/android/prime-os-rootfs.img` only. The build packs `initramfs.cpio.gz` and `boot-prime-os.img` without the `/sdcard/PrimeOS/models` and `/sdcard/PrimeOS/APKs` folders. This keeps the initramfs small. The log shows:
+The models go into `out/android/prime-os-rootfs.img` only. The build packs `initramfs.cpio.gz` and `boot-prime-os.img` without the `/sdcard/PrimeOS/models` folder. This keeps the initramfs small. The log shows:
 
 ```
-[prime-os] Packing initramfs without /sdcard/PrimeOS/models and /sdcard/PrimeOS/APKs...
+[prime-os] Packing initramfs without /sdcard/PrimeOS/models...
 ```
 
 Do not flash `boot-prime-os.img` to a phone. It holds the whole OS in the RAM disk and does not fit a phone boot partition. To use the models on a phone, copy `prime-os-rootfs.img` to `/sdcard/PrimeOS/prime-os-rootfs.img` and use the dual-boot image (see `docs/SETUP_AND_RUN_PRIME_HARMATTAN_OS.md`).
 
-The build runs `scripts/check-initramfs.sh` on `initramfs.cpio.gz`. The build stops if `/init` is missing or if a model or APK file is in the initramfs.
+The build runs `scripts/check-initramfs.sh` on `initramfs.cpio.gz`. The build stops if `/init` is missing or if a model file is in the initramfs.
 
 Look for these lines in the build log:
 
@@ -154,7 +149,6 @@ The ARM64 Buildroot output folder is `out/build-arm64-android/target/`. Run:
 ls -l "out/build-arm64-android/target/sdcard/PrimeOS/models/phi-4-mini-instruct/"
 ls -l "out/build-arm64-android/target/sdcard/PrimeOS/models/ministral-3-3b-instruct/"
 ls -l "out/build-arm64-android/target/usr/share/prime/voices/en-male/"
-ls -l "out/build-arm64-android/target/sdcard/PrimeOS/APKs/"
 ```
 
 After you boot the OS on the phone, the same files are at these paths:
@@ -162,19 +156,3 @@ After you boot the OS on the phone, the same files are at these paths:
 - `/sdcard/PrimeOS/models/phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf`
 - `/sdcard/PrimeOS/models/ministral-3-3b-instruct/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf`
 - `/usr/share/prime/voices/en-male/en_US-ryan-high.onnx`
-
-## 8. APKs that are also not in the repository
-
-GitHub also rejects these three APKs because each one is larger than 100 MB:
-
-| File | Size (bytes) | Note |
-| --- | ---: | --- |
-| `APKs/Subway_Surfers_City_2.8.1.xapk` | 251600336 | XAPK with the base APK and `config.arm64_v8a.apk`. |
-| `APKs/base.apk` | 141664385 | WhatsApp split base APK. It needs the matching `split_config.*.apk` files. |
-| `APKs/Rednote/base.apk` | 152281667 | RedNote split base APK. It needs the matching `split_config.*.apk` files. |
-
-The build works without these files. The APKs that are in `APKs/` (`Minecraft` and `Eliminate_Slime_027fc868.apk`) are copied into the image at `/sdcard/PrimeOS/APKs/`.
-
-To add one of the three large APKs, put it at the path shown in the table, then make the image again. The build copies every APK file it finds in `APKs/`. If a file is missing, the build prints a warning and continues.
-
-For the files above, use the exact version that goes with the OS. The WhatsApp and RedNote files are split APKs. Use `adb install-multiple` with their `split_config` files, or use a full (non-split) APK.

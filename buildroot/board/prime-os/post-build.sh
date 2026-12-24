@@ -38,7 +38,6 @@ cp -r "$REPO_ROOT/ui/qml/"* "$TARGET_DIR/usr/share/prime-shell/qml/"
 install -m 0755 "$REPO_ROOT/android-runtime/prime-android-setup.sh" "$TARGET_DIR/usr/bin/prime-android-setup"
 install -m 0755 "$REPO_ROOT/android-runtime/prime-apk-installer" "$TARGET_DIR/usr/bin/prime-pkg-installer"
 install -m 0755 "$REPO_ROOT/android-runtime/prime-android-ctl" "$TARGET_DIR/usr/bin/prime-android-ctl"
-install -m 0755 "$REPO_ROOT/android-runtime/prime-apk-convert" "$TARGET_DIR/usr/bin/prime-apk-convert"
 install -m 0755 "$REPO_ROOT/android-runtime/prime-device-detect.sh" "$TARGET_DIR/usr/bin/prime-device-detect"
 install -m 0755 "$REPO_ROOT/android-runtime/prime-runtime-setup.sh" "$TARGET_DIR/usr/bin/prime-runtime-setup"
 install -m 0755 "$REPO_ROOT/dualboot/prime-dualboot" "$TARGET_DIR/usr/bin/prime-dualboot"
@@ -81,25 +80,6 @@ for unit in prime-gesture.service primed.service prime-dnsguard.service prime-wa
 done
 install -d "$TARGET_DIR/etc/systemd/system/sysinit.target.wants"
 ln -sf /etc/systemd/system/prime-binderfs.service "$TARGET_DIR/etc/systemd/system/sysinit.target.wants/prime-binderfs.service"
-# Ship every APK from the repository where Prime OS looks for APKs.
-install -d "$TARGET_DIR/sdcard/PrimeOS/APKs"
-for apk in "$REPO_ROOT/APKs"/*.apk "$REPO_ROOT/APKs"/*.xapk "$REPO_ROOT/APKs/Rednote"/*.apk; do
-    [ -f "$apk" ] || continue
-    rel="${apk#"$REPO_ROOT/APKs/"}"
-    install -d "$TARGET_DIR/sdcard/PrimeOS/APKs/$(dirname "$rel")"
-    install -m 0644 "$apk" "$TARGET_DIR/sdcard/PrimeOS/APKs/$rel"
-    echo "[prime-os] Installed APK $rel"
-done
-
-# Large APKs are not in the repository (GitHub 100 MB limit). Warn when they are missing.
-for apk in \
-    "Subway_Surfers_City_2.8.1.xapk" \
-    "base.apk" \
-    "Rednote/base.apk"; do
-    if [ ! -f "$REPO_ROOT/APKs/$apk" ]; then
-        echo "[prime-os] warning: APK $apk is not in APKs/ (see docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md)"
-    fi
-done
 
 # Add the Phi-4-mini-instruct model to the Prime AOS model folder on the target.
 # The source file lives in the Prime Harmattan OS folder on the build laptop.
@@ -124,7 +104,7 @@ fi
 
 # Boot script for the RAM disk. This is the same script that Buildroot's cpio
 # helper installs. The ARM64 build packs its own initramfs without the model
-# and APK data (see post-image-android.sh).
+# data (see post-image-android.sh).
 if [ ! -e "$TARGET_DIR/init" ]; then
     cat > "$TARGET_DIR/init" <<'PRIME_INIT'
 #!/bin/sh

@@ -272,7 +272,7 @@
   .prime-kb {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 260;
     background: #181a1f; border-top: none; border-radius: 22px 22px 0 0;
-    padding: 10px 8px 12px; display: none; flex-direction: column; gap: 8px;
+    padding: 10px 8px 12px; display: none; flex-direction: column; gap: 8px; max-height: 78vh; overflow-y: auto;
     box-shadow: 0 -10px 34px rgba(0,0,0,0.55); touch-action: none;
   }
   .prime-kb.open { display: flex; }
@@ -293,7 +293,7 @@
   .kb-key.fn { background: #22252a; color: #c4c7c5; font-size: 15px; flex: 1.4; }
   .kb-key.fn.active { background: #8ab4f8; color: #0b1220; }
   .kb-key.fn.enter { background: #8ab4f8; color: #0b1220; font-weight: 700; }
-  body.kb-open .app-body { padding-bottom: 330px; }
+  body.kb-open .app-body { padding-bottom: calc(var(--kb-h, 330px) + 24px); }
   .voice-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; max-width: 640px; }
   .voice-note { font-size: 11px; color: var(--muted); margin-top: 4px; max-width: 640px; line-height: 1.4; }
 
@@ -394,7 +394,7 @@
   .kb-tools { display: flex; gap: 6px; padding: 0 6px 4px; color: #bdc1c6; font-size: 12px; align-items: center; }
   .kb-tools button { flex: 1; min-width: 0; min-height: 32px; height: 32px; border-radius: 10px; border: 1px solid #2a2d34; background: #22252a; color: #e8eaed; font-size: 12px; cursor: pointer; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kb-tools button.on, .kb-tools button:active { background: #8ab4f8; color: #0b1220; border-color: #8ab4f8; }
-  .kb-panel { display: none; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; background: #1f2228; border: 1px solid #2c3038; border-radius: 14px; padding: 8px; }
+  .kb-panel { display: none; flex-direction: column; gap: 6px; max-height: min(240px, 32vh); overflow-y: auto; background: #1f2228; border: 1px solid #2c3038; border-radius: 14px; padding: 8px; }
   .kb-panel.open { display: flex; }
   .kb-panel-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .kb-panel-head input { flex: 1; min-width: 110px; height: 32px; border-radius: 999px; border: 1px solid #343840; background: #15171b; color: #e8eaed; padding: 0 12px; font-size: 12px; }
@@ -588,7 +588,7 @@
   .lock-cred .cred-msg { min-height: 14px; font-size: 11px; color: #ff8a8a; }
   .lock-cred .cred-msg.ok { color: var(--cyan); }
   /* Keep the unlock panel above the Prime Keyboard so the Unlock button and the message stay visible. */
-  body.kb-open .lock-cred { bottom: 332px; padding: 10px 12px; gap: 6px; }
+  body.kb-open .lock-cred { bottom: calc(var(--kb-h, 322px) + 12px); padding: 10px 12px; gap: 6px; }
   body.kb-open .lock-cred h3, body.kb-open .lock-cred p { display: none !important; }
   body.kb-open .lock-cred input { padding: 8px 10px; font-size: 14px; }
   .lock-clock { font-size: 76px; font-weight: 200; line-height: 1; letter-spacing: 2px; text-shadow: 0 2px 20px rgba(0,0,0,0.6); }
@@ -662,7 +662,7 @@
   /* Prime Assistant: Gemini-style sheet. Opens only on a long-touch of the notch. */
   .assistant-pop { position: fixed; inset: 0; z-index: 200; display: none; align-items: flex-end; justify-content: center; padding: 16px; background: rgba(2, 6, 12, 0.72); backdrop-filter: blur(10px); }
   .assistant-pop.open { display: flex; }
-  body.kb-open .assistant-pop { padding-bottom: 318px; align-items: flex-end; }
+  body.kb-open .assistant-pop { padding-bottom: calc(var(--kb-h, 318px) + 10px); align-items: flex-end; }
   .assistant-card { width: min(620px, 100%); max-height: 82vh; display: flex; flex-direction: column; padding: 18px 18px 16px; border-radius: 30px; background: linear-gradient(180deg, #101c2e 0%, #07111d 100%); border: 1px solid #2a4460; box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 30px rgba(0,255,102,0.12); animation: assistantIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
   @keyframes assistantIn { from { opacity: 0; transform: translateY(42px) scale(0.97); } to { opacity: 1; transform: none; } }
   .assistant-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -951,6 +951,14 @@
   .os-frame { transform-origin: center center; }
 
   /* Toast message */
+  .tutorial-overlay { position: fixed; inset: 0; z-index: 270; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(2, 6, 12, 0.82); }
+  .tutorial-overlay.open { display: flex; }
+  .tutorial-card { width: min(100%, 440px); background: #0e1c2a; border: 1px solid #2a4a66; border-radius: 22px; padding: 22px; box-shadow: 0 18px 50px rgba(0,0,0,0.55); }
+  .tutorial-card h3 { margin: 6px 0 8px; color: var(--text); font-size: 19px; }
+  .tutorial-card p { margin: 0 0 16px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+  .tutorial-step { color: var(--cyan); font-size: 11px; font-weight: 700; letter-spacing: 1px; }
+  .tutorial-actions { display: flex; gap: 8px; align-items: center; }
+  .tutorial-actions .spacer { flex: 1; }
   .toast { position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 16px); z-index: 320; background: #0f1a26; border: 1px solid #2a4158; color: #eaf4ff; padding: 9px 14px; border-radius: 999px; font-size: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.55); opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-width: 86vw; text-align: center; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -1477,6 +1485,8 @@
   <div class="shutdown-hint" id="shutdownHint">Tap to power on</div>
 </div>
 
+<div class="tutorial-overlay" id="tutorialOverlay"></div>
+
 <div class="toast" id="toast"></div>
 
 <div class="prime-kb" id="primeKb" onpointerdown="event.preventDefault()">
@@ -1544,6 +1554,7 @@ const iconSvgs = {
   vault:      { bg: "linear-gradient(160deg,#059669,#063b2d)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="11" y="21" width="26" height="19" rx="4"/><path d="M17 21v-6a7 7 0 0 1 14 0v6"/><circle cx="24" cy="30" r="2.5" fill="#fff"/></svg>` }
 };
 
+const KIDS_APPS = ["phone","messages","contacts","camera","gallery","music","clock","notes","calculator","keyboard","weather","maps","recorder","scanner"];
 const appsCatalog = [
   { id: "search",     name: "Search",         sub: "Apps, files & programs" },
   { id: "aos",        name: "Prime AOS",      sub: "12 agents • Prime AI" },
@@ -1561,7 +1572,7 @@ const appsCatalog = [
   { id: "notes",      name: "Notes",          sub: "Offline Notes" },
   { id: "calculator", name: "Calculator",     sub: "Scientific + History" },
   { id: "keyboard",   name: "Prime Keyboard", sub: "English • Asante Twi" },
-  { id: "files",      name: "Files",          sub: "Storage & APKs" },
+  { id: "files",      name: "Files",          sub: "Storage & files" },
   { id: "playstore",  name: "Play Store",     sub: "Android 7-17 Apps" },
   { id: "installer",  name: "Pkg Installer",  sub: "Install .apk / .pkg" },
   { id: "sysmon",     name: "Sys Monitor",    sub: "CPU • RAM • Services" },
@@ -1575,12 +1586,9 @@ const appsCatalog = [
   { id: "mail",       name: "Mail",           sub: "Inbox • 3 unread" },
   { id: "maps",       name: "Maps",           sub: "Offline navigation" },
   { id: "tasks",      name: "Tasks",          sub: "Daily checklist" },
+  { id: "nfc",        name: "NFC",            sub: "Tags & tap to pay" },
+  { id: "backup",     name: "Backup",         sub: "Local backup & restore" },
   { id: "gservices",  name: "Google Services", sub: "Play Services sandbox" },
-  { id: "android_subwaysurferscity", name: "Subway Surfers City", sub: "Runner game" },
-  { id: "android_minecraft", name: "Minecraft", sub: "Pocket Edition" },
-  { id: "android_eliminateslime", name: "Eliminate Slime", sub: "Puzzle game" },
-  { id: "android_whatsapp", name: "WhatsApp", sub: "Messaging" },
-  { id: "android_rednote", name: "RedNote", sub: "Social" },
   { id: "chess", name: "Chess", sub: "Native chess game" },
   { id: "drivers", name: "Drivers", sub: "Prime OS hardware drivers", system: true },
   { id: "android_sandbox", name: "Sandbox", sub: "Sandboxed external apps", system: true }
@@ -1618,6 +1626,13 @@ const state = {
   // Lock screen, always-on display and Open Applications zoom / long-press
   locked: true, aod: false, aodEnabled: false, zoom: "in", closeBadge: null, closeMode: false, cardPressing: null, cardLongPressed: false, cardPressTimer: null, shutdownTimer: null,
   lockWallpaper: "Aurora Night",  // Separate lock screen wallpaper
+  // NFC placeholder, screen casting, Kids Mode and first-boot tutorial
+  nfc: false, nfcLockPayment: true, nfcBeam: false,
+  nfcTags: [{ id: "tag001", type: "URL", content: "https://prime-os.local" }, { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }],
+  screenMirroringOn: false, castDevice: "", kidsModeEnabled: false,
+  tutorialDone: false,
+  backups: [{ name: "PrimeOS-backup-2026-12-24.tar", when: "Today, 09:00", size: "1.8 GB", kind: "Local • encrypted" }],
+  backupEncrypt: true, backupSchedule: "Off", backupStatus: "Ready to back up local files to /sdcard/PrimeOS/backups/." ,
   // Web: Chrome-style tabs, navigation and bookmarks
   browser: {
     tabs: [{ id: 1, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "", reader: false, zoom: 100, frameKey: 0 }],
@@ -1719,11 +1734,7 @@ const state = {
   // Play Store & Installer
   playQuery: "",
   playCatalog: [
-    { id: "com.sybogames.subway.surfers.game", name: "Subway Surfers City", cat: "Games", api: "Android 10–16 (API 29–36)", size: "252 MB", installed: true },
-    { id: "com.mojang.minecraftpe", name: "Minecraft Pocket Edition", cat: "Games", api: "Android 7–17 (API 24–37)", size: "59 MB", installed: true },
-    { id: "com.eliminateslime.youfa.aha", name: "Eliminate Slime", cat: "Games", api: "Android 7–17 (API 24–37)", size: "32 MB", installed: true },
-    { id: "com.xingin.xhs", name: "RedNote", cat: "Social", api: "Android 7–17 (API 24–37)", size: "152 MB", installed: true },
-    { id: "com.whatsapp", name: "WhatsApp", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "142 MB", installed: true },
+    { id: "app_signal", name: "Signal Messenger", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "48 MB", installed: false },
     { id: "app_signal", name: "Signal Messenger", cat: "Communication", api: "Android 7–17 (API 24–37)", size: "48 MB", installed: false },
     { id: "app_vlc", name: "VLC Media Player", cat: "Media", api: "Android 7–17 (API 24–37)", size: "36 MB", installed: false },
     { id: "app_firefox", name: "Firefox Focus", cat: "Browser", api: "Android 8–17 (API 26–37)", size: "62 MB", installed: false },
@@ -3852,7 +3863,7 @@ function renderAll() {
     </div>
   `).join("");
 
-  document.getElementById("launcherGrid").innerHTML = appsCatalog.filter(a => !a.system).map(a => `
+  document.getElementById("launcherGrid").innerHTML = appsCatalog.filter(a => !a.system && (!state.kidsModeEnabled || KIDS_APPS.includes(a.id))).map(a => `
     <div class="app-tile" onclick="openApp('${a.id}')">
       ${iconHtml(a.id, 66)}
       <div class="app-label">${a.name}</div>
@@ -3891,7 +3902,7 @@ function applyLockWallpaper() {
   
   const lockScreen = document.querySelector(".lock-screen");
   if (lockScreen) { 
-    lockScreen.style.background = bg; 
+    lockScreen.style.background = state.aod ? "#000" : bg; 
     lockScreen.style.backgroundSize = "cover"; 
   }
 }
@@ -3934,7 +3945,9 @@ function savePersonalization() {
     lockClockStyle: state.lockClockStyle, notifPrivacy: state.notifPrivacy, screenTimeAlerts: state.screenTimeAlerts, haptics: state.haptics,
     ringtone: state.ringtone, mediaVol: state.mediaVol, ringVol: state.ringVol, notifVol: state.notifVol, alarmVol: state.alarmVol, assistantVol: state.assistantVol,
     nightLight: state.nightLight, highContrast: state.highContrast, reduceMotion: state.reduceMotion, captions: state.captions, aodEnabled: state.aodEnabled,
-    accentColor: state.accentColor, wallpaper: state.wallpaper, lockWallpaper: state.lockWallpaper, bottomBarEnabled: state.bottomBarEnabled, security: state.security, appPermissions: state.appPermissions
+    accentColor: state.accentColor, wallpaper: state.wallpaper, lockWallpaper: state.lockWallpaper, bottomBarEnabled: state.bottomBarEnabled, security: state.security, appPermissions: state.appPermissions,
+    nfc: state.nfc, nfcLockPayment: state.nfcLockPayment, nfcBeam: state.nfcBeam, nfcTags: state.nfcTags,
+    screenMirroringOn: state.screenMirroringOn, castDevice: state.castDevice, kidsModeEnabled: state.kidsModeEnabled
   });
 }
 function fmtClock(d) {
@@ -4195,6 +4208,10 @@ function renderSearchResults() {
 
 function openApp(id) {
   const cat = appsCatalog.find(a => a.id === id);
+  if (state.kidsModeEnabled && !KIDS_APPS.includes(id) && id !== "search") {
+    toast("Kids Mode blocks this app. Turn off Kids Mode in Settings with the parent PIN.");
+    return;
+  }
   // Sandboxing is on by default. The OS only lets the Play Store run when it is on.
   if (id === "playstore" && !state.playSandboxEnabled) {
     state.events.unshift({ app: "playstore", title: "Play Store stopped by the OS", body: "Sandboxing is off. Turn on sandboxing in Settings to run the Play Store.", time: "Now" });
@@ -4714,6 +4731,95 @@ function notesEdit(idx, field, value) {
 }
 function notesDelete(idx) { PrimeAPI.notes.remove(idx); state.activeNoteIdx = 0; renderApp(); }
 
+function toggleNFC() {
+  state.nfc = !state.nfc;
+  applyPersonalization();
+  toast(state.nfc ? "NFC enabled. Tap to pay is ready." : "NFC disabled.");
+  state.events.unshift({ app: "settings", title: "NFC " + (state.nfc ? "on" : "off"), body: state.nfc ? "Contactless payments enabled" : "NFC radio turned off", time: "Now" });
+  renderAll();
+}
+function nfcScanTag() {
+  if (!state.nfc) { toast("Turn on NFC first."); return; }
+  if (!state.nfcTags) state.nfcTags = [];
+  state.nfcTags.unshift({ id: "tag" + (state.nfcTags.length + 1), type: "URL", content: "Tag read near Prime Operator" });
+  applyPersonalization();
+  toast("NFC tag read.");
+}
+function renderNfcApp() {
+  const tags = state.nfcTags || [];
+  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#2b8fd6,#124a73);">N</div><div><div class="ha-title">NFC</div><div class="ha-sub">${state.nfc ? "On • tap to pay and tags" : "Off • contactless is disabled"}</div></div></div>
+    <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:var(--muted);">Turn on NFC to read tags and prepare tap to pay.</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">Lock screen payment: ${state.nfcLockPayment?'ON':'OFF'}</button><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">Beam: ${state.nfcBeam?'ON':'OFF'}</button><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
+    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px;">RECENT TAGS</div>${tags.map(t => `<div class="list-item" style="display:flex;gap:10px;"><span style="color:var(--cyan);font-size:11px;font-weight:700;min-width:64px;">${esc(t.type)}</span><div style="min-width:0;"><div style="font-size:13px;">${esc(t.content)}</div><div style="font-size:10px;color:var(--muted);">${esc(t.id)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No tags yet.</div>'}
+    <div class="list-item" style="font-size:11px;color:var(--muted);">NFC is a placeholder in this build. Real contactless payment needs the libnfc hardware driver.</div></div>`;
+}
+function renderBackupApp() {
+  const list = state.backups || [];
+  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#14a394,#07524b);">B</div><div><div class="ha-title">Backup</div><div class="ha-sub">Local backup, encryption, schedule and restore</div></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.backupEncrypt?'active':''}" onclick="state.backupEncrypt=!state.backupEncrypt;applyPersonalization();renderApp()">Encrypted backup: ${state.backupEncrypt?'ON':'OFF'}</button><button class="btn ${state.backupSchedule!=='Off'?'active':''}" onclick="cycleBackupSchedule()">Schedule: ${state.backupSchedule}</button><button class="btn active" onclick="backupNow()">Back up now</button></div>
+    <div class="list-item" style="font-size:12px;color:var(--cyan);">${esc(state.backupStatus || "Ready to back up local files to /sdcard/PrimeOS/backups/.")}</div>
+    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin:8px 0 6px;">BACKUPS ON THIS DEVICE</div>${list.map((b,i) => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;"><strong style="font-size:13px;">${esc(b.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(b.when)} • ${esc(b.size)} • ${esc(b.kind)}</div></div><button class="btn" onclick="restoreBackup(${i})">Restore</button></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No backups yet.</div>'}</div>`;
+}
+function cycleBackupSchedule() {
+  const list = ["Off", "Daily", "Weekly", "Monthly"];
+  state.backupSchedule = list[(list.indexOf(state.backupSchedule) + 1) % list.length];
+  applyPersonalization();
+  renderApp();
+}
+function backupNow() {
+  const d = new Date();
+  const stamp = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  state.backups.unshift({ name: "PrimeOS-backup-" + stamp + ".tar", when: "Now", size: "1.8 GB", kind: state.backupEncrypt ? "Local • encrypted" : "Local • not encrypted" });
+  if (state.backups.length > 6) state.backups.pop();
+  state.backupStatus = "Backup complete" + (state.backupEncrypt ? " with AES-256 encryption." : ".");
+  applyPersonalization();
+  renderApp();
+}
+function restoreBackup(i) {
+  const b = state.backups[i]; if (!b) return;
+  state.backupStatus = "Restored " + b.name + ". The device keeps the current settings.";
+  renderApp();
+}
+function toggleCast() {
+  state.screenMirroringOn = !state.screenMirroringOn;
+  if (state.screenMirroringOn && !state.castDevice) state.castDevice = "Living Room TV";
+  applyPersonalization();
+  renderApp();
+}
+function toggleKidsMode() {
+  if (!state.kidsModeEnabled && !(state.security.pin || state.security.password)) {
+    toast("Set a PIN or password first. Kids Mode uses it for parent controls.");
+    return;
+  }
+  state.kidsModeEnabled = !state.kidsModeEnabled;
+  applyPersonalization();
+  if (state.kidsModeEnabled) { toast("Kids Mode is on. Only child-safe apps are shown."); if (!KIDS_APPS.includes(state.activeApp)) minimizeApp(); renderAll(); }
+  else { toast("Kids Mode is off."); renderApp(); }
+}
+function tutorialShow() {
+  const el = document.getElementById("tutorialOverlay");
+  if (!el) return;
+  const steps = [
+    { title: "Welcome to Prime Harmattan OS", body: "Swipe left and right on the home screen to move between Events, Applications and Open Applications." },
+    { title: "Bottom switch bar", body: "Swipe left or right on the bottom bar to switch open apps. Swipe up inside an app to go back to Open Applications." },
+    { title: "Prime Assistant notch", body: "Touch and hold the green neon notch at the bottom to open Prime Assistant and speak aloud." },
+    { title: "Lock screen", body: "Swipe up, left or right to unlock. Swipe a notification left to right to clear it. Emergency Call always works without unlocking." }
+  ];
+  let step = 0;
+  function render() {
+    el.innerHTML = '<div class="tutorial-card"><div class="tutorial-step">STEP ' + (step+1) + ' OF ' + steps.length + '</div><h3>' + steps[step].title + '</h3><p>' + steps[step].body + '</p><div class="tutorial-actions"><button class="btn" onclick="tutorialSkip()">Skip</button><span class="spacer"></span>' + (step > 0 ? '<button class="btn" id="tutBack">Back</button>' : '') + '<button class="btn active" id="tutNext">' + (step < steps.length-1 ? 'Next' : 'Done') + '</button></div></div>';
+    const back = document.getElementById("tutBack"); if (back) back.onclick = () => { step--; render(); };
+    document.getElementById("tutNext").onclick = () => { if (step < steps.length-1) { step++; render(); } else tutorialSkip(); };
+  }
+  el.classList.add("open");
+  render();
+}
+function tutorialSkip() {
+  const el = document.getElementById("tutorialOverlay");
+  if (el) el.classList.remove("open");
+  state.tutorialDone = true;
+  try { localStorage.setItem("primeos.tutorialDone", "1"); } catch (_) {}
+}
 function renderApp() {
   const body = document.getElementById("appBody");
   const id = state.activeApp;
@@ -4727,6 +4833,8 @@ function renderApp() {
     }
     return;
   }
+  if (id === "nfc") { body.innerHTML = renderNfcApp(); return; }
+  if (id === "backup") { body.innerHTML = renderBackupApp(); return; }
 
   if (id === "phone") {
     if (state.inCall) {
@@ -5062,7 +5170,7 @@ function renderApp() {
         ${o.chev ? '<span class="set-chev">›</span>' : ''}
       </button>`;
     const setGroup = (title, rows) => `<div class="set-group"><div class="set-group-title">${title}</div>${rows.join("")}</div>`;
-    const setTitles = { appearance: "Appearance & Theme", lockscreen: "Lock Screen Personalization", gestures: "Gestures & System", network: "Network & Internet", vpn: "Prime VPN (Built-in)", security: "Security & Lock Screen", sound: "Sound & Vibration", accessibility: "Display & Text", keyboard: "Prime Keyboard", android: "Android & Google", about_phone: "About Phone", about_os: "About OS & Updates" };
+    const setTitles = { appearance: "Appearance & Theme", lockscreen: "Lock Screen Personalization", gestures: "Gestures & System", network: "Network & Internet", vpn: "Prime VPN (Built-in)", security: "Security & Lock Screen", sound: "Sound & Vibration", accessibility: "Display & Text", keyboard: "Prime Keyboard", android: "Android & Google", nfc: "NFC", about_phone: "About Phone", about_os: "About OS & Updates" };
     const enc = state.encryption;
 
     if (state.settingsTab === "home") {
@@ -5088,6 +5196,7 @@ function renderApp() {
             setRow({ icon: "Wi", label: "Wi-Fi networks & details", sub: "Scan, connect, metered, MAC, IP and DNS", chev: true, onclick: "state.settingsTab='network';renderApp()" }),
             setRow({ icon: "BT", label: "Bluetooth", sub: state.bluetooth ? "On • " + state.btCodec : "Off • pair devices, visibility, codec", on: state.bluetooth, onclick: "btSetOn(!state.bluetooth)" }),
             setRow({ icon: "4G", label: "Cellular network", sub: state.cellularMode + " • " + state.cellularCarrier, on: state.mobileData, onclick: "cellSetData(!state.mobileData)" }),
+            setRow({ icon: "N", label: "NFC", sub: state.nfc ? "On • tap to pay and tags" : "Off • contactless is disabled", on: state.nfc, onclick: "toggleNFC();renderApp()" }),
             setRow({ icon: "VPN", label: "Prime VPN (built-in)", sub: state.vpn.name + " • " + (state.vpn.enabled ? "connected" : "off"), value: state.vpn.enabled ? "ON" : "OFF", chev: true, onclick: "state.settingsTab='vpn';renderApp()" }),
             setRow({ icon: "✈", label: "Airplane mode", on: state.airplane, onclick: "setAirplane(!state.airplane)" }),
             setRow({ icon: "DNS", label: "Private DNS", sub: "127.0.0.1 Unbound", value: "Locked", chev: true, onclick: "openApp('firewall')" })
@@ -5159,7 +5268,15 @@ function renderApp() {
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Clock format</span><button class="btn ${state.clock24h!==false?'active':''}" onclick="state.clock24h=state.clock24h===false;applyPersonalization();setClockFormat();renderApp()">${state.clock24h!==false?'24-hour':'12-hour'}</button></div>
 <div class="list-item" style="display:block;"><strong>System Language</strong><div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">English is the default. Changes the boot greeting and the Prime Assistant voice (Asante Twi uses the female voice + cyberface).</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${PRIME_LANGS.map(function(l){var c=l[0],n=l[1];return '<button class="btn '+(((state.language||"en")===c)?'active':'')+'" onclick="state.language=\''+c+'\';try{localStorage.setItem(\'prime_lang\',\''+c+'\')}catch(e){};applyLanguage();toast(\'Language: '+n+'\');renderApp()">'+n+'</button>';}).join('')}</div></div>
             <div class="list-item" style="font-size:12px;line-height:1.6;"><strong>Gesture Guide</strong><br>• Swipe left/right inside any app → <strong>Open Applications</strong><br>• Swipe left/right on the <strong>bottom bar</strong> → <strong>Switch open apps</strong><br>• Swipe down from top edge → Harmattan Status Menu<br>• Swipe down to close Harmattan Status Menu when it is open<br>• Touch &amp; hold the <strong>green neon notch</strong> → <strong>Prime Assistant (speaks aloud)</strong></div>
+            <div class="list-item"><button class="btn" onclick="tutorialShow()">Show first-boot tutorial again</button></div>
             <div class="list-item"><button class="btn danger" onclick="localStorage.clear();toast('Saved preferences cleared. Reload to reset.');">Reset Personalizations</button></div>
+          ` : state.settingsTab === "nfc" ? `
+            <div class="list-item"><div style="font-size:11px;color:var(--cyan);">NFC (PLACEHOLDER)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Turn on NFC to read tags and prepare tap to pay. Real contactless payment needs the libnfc hardware driver.</div></div>
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:${state.nfc ? 'var(--green)' : 'var(--muted)'};">${state.nfc ? "On • tap to pay ready" : "Off • contactless payments disabled"}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Lock screen payment</span><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">${state.nfcLockPayment?'ON':'OFF'}</button></div>
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>NFC Beam</span><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">${state.nfcBeam?'ON':'OFF'}</button></div>
+            <div class="list-item"><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
+            <div class="list-item"><strong>Recent tags</strong>${(state.nfcTags||[]).map(t => `<div style="display:flex;gap:8px;margin-top:8px;font-size:12px;"><span style="color:var(--cyan);min-width:64px;">${esc(t.type)}</span><span style="color:var(--muted);">${esc(t.content)}</span></div>`).join("") || '<div style="font-size:12px;color:var(--muted);margin-top:6px;">No tags yet.</div>'}</div>
           ` : state.settingsTab === "network" ? `
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>Wi-Fi</strong><div style="font-size:12px;color:var(--muted);">${state.wifi ? esc(state.wifiSsid) + " • " + (state.wifiMetered ? "metered" : "unmetered") : "Off"}</div></div><button class="btn ${state.wifi?'active':''}" onclick="toggleWifi();renderApp()">${state.wifi?'ON':'OFF'}</button></div>
             ${state.wifi ? `<div class="list-item" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span style="font-size:12px;color:var(--muted);">IP 192.168.1.42 • Gateway 192.168.1.1 • DNS 127.0.0.1 (Prime Unbound, DNSSEC) • MAC randomized (${state.wifiMacRandom ? "ON" : "OFF"})</span><span><button class="btn ${state.wifiMetered?'active':''}" onclick="state.wifiMetered=!state.wifiMetered;renderApp()">Metered</button> <button class="btn ${state.wifiMacRandom?'active':''}" onclick="state.wifiMacRandom=!state.wifiMacRandom;renderApp()">Random MAC</button> <button class="btn ${state.wifiAutoConnect?'active':''}" onclick="state.wifiAutoConnect=!state.wifiAutoConnect;renderApp()">Auto-connect ${state.wifiAutoConnect?'ON':'OFF'}</button></span></div>
@@ -5274,6 +5391,7 @@ function renderApp() {
               </div>
               <div style="font-size:11px;color:var(--muted);margin-top:6px;">Auth: ${esc(state.apnAuth || "PAP / CHAP")} • Protocol: ${esc(state.apnProtocol || "IPv4/IPv6")} • APN: ${esc(state.apn)} • Usage: ${esc(state.dataUsage || "")}</div>
             </div>
+            <div class="list-item"><strong>SIM Toolkit (STK)</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${[["Carrier menu","Carrier menu opened for "+state.cellularCarrier+"."],["Check balance","Balance request sent to "+state.cellularCarrier+". The reply arrives as an SMS."],["Buy data bundle","Data bundle menu opened. Pick a bundle to send the request by USSD."],["Airtime top-up","Airtime menu opened for "+state.cellularCarrier+"."],["Services","Value-added services list opened from the SIM card."]].map(([l,m]) => `<button class="btn" onclick="toast('${m}')">${l}</button>`).join("")}</div></div>
             <div class="list-item"><strong>Private DNS:</strong> 127.0.0.1 Unbound Root Recursion • <a href="#" style="color:var(--cyan);" onclick="openApp('firewall');return false;">Open Prime Firewall</a></div>
 ` : state.settingsTab === "vpn" ? `
             <div class="list-item"><div style="font-size:11px;color:var(--cyan);">BUILT-IN PRIME VPN • ${esc(state.vpn.protocol)}</div><div style="font-size:13px;margin-top:4px;">Prime VPN is built into Prime Harmattan OS. All traffic goes through an encrypted tunnel. DNS goes through the tunnel to the local Unbound resolver. No third-party VPN app is needed.</div></div>
@@ -5290,6 +5408,7 @@ function renderApp() {
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>Fingerprint unlock</strong><div style="font-size:12px;color:var(--muted);">${deviceFingerprintSupported() ? (state.security.fingerprint ? "On • platform biometric is available" : "Off • this device supports platform biometric") : "Not supported on this device"}</div></div><button class="btn ${state.security.fingerprint?'active':''}" ${deviceFingerprintSupported() ? '' : 'disabled'} onclick="toggleSecurityFingerprint()">${state.security.fingerprint ? 'ON' : 'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Ask for PIN, password, face or fingerprint after each boot-up</span><button class="btn ${state.security.lockOnBoot?'active':''}" onclick="state.security.lockOnBoot=!state.security.lockOnBoot;applyPersonalization();renderApp()">${state.security.lockOnBoot?'ON':'OFF'}</button></div>
             <div class="list-item"><button class="btn" onclick="lockNow()">Lock now</button> <span style="font-size:12px;color:var(--muted);margin-left:8px;">The lock screen asks for what you set above.</span></div>
+            <div class="list-item"><strong>Kids Mode</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Kids Mode limits the home screen to child-safe apps and blocks Settings. A PIN or password is needed to leave Kids Mode.</div><button class="btn ${state.kidsModeEnabled?'active':''}" style="margin-top:8px;" onclick="toggleKidsMode()">${state.kidsModeEnabled?'Kids Mode: ON':'Kids Mode: OFF'}</button></div>
             <div class="list-item"><strong>Storage encryption:</strong> ${enc.enabled ? esc(enc.type + ' • ' + enc.cipher + ' • ' + enc.kdf + ' • ' + enc.dns) : 'Off'}</div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Storage encryption (LUKS2)</span><button class="btn ${enc.enabled?'active':''}" onclick="toggleEncryption();renderApp()">${enc.enabled?'ON':'OFF'}</button></div>
           ` : state.settingsTab === "sound" ? `
@@ -5303,6 +5422,7 @@ function renderApp() {
           ` : state.settingsTab === "accessibility" ? `
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Always-on display (AOD)</span><button class="btn ${state.aodEnabled?'active':''}" onclick="toggleAOD();renderApp()">${state.aodEnabled?'ON':'OFF'}</button></div>
             <div class="list-item" style="font-size:12px;color:var(--muted);">AOD is a setting now. The lock screen no longer shows the button. When AOD is on, the dim clock and date show on black while locked.</div>
+            <div class="list-item"><strong>Cast screen (Miracast)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">${state.screenMirroringOn ? "Casting to " + esc(state.castDevice) + " with Miracast." : "Find nearby TVs and monitors and cast this screen."}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="btn ${state.screenMirroringOn?'active':''}" onclick="toggleCast()">Cast screen: ${state.screenMirroringOn?'ON':'OFF'}</button>${state.screenMirroringOn ? ["Living Room TV","Office Monitor"].map(d => `<button class="btn ${state.castDevice===d?'active':''}" onclick="state.castDevice='${d}';applyPersonalization();renderApp()">${state.castDevice===d?'● ':''}${d}</button>`).join("") : ""}</div></div>
             <div class="list-item"><div>Display Font Size (${state.fontScale}%)</div><input type="range" min="85" max="130" value="${state.fontScale}" oninput="state.fontScale=Number(this.value);renderAll()" /></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Fit to screen (auto)</span><button class="btn ${state.autoFit?'active':''}" onclick="state.autoFit=!state.autoFit;renderApp()">${state.autoFit?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Display scale</span><span><strong>${state.fontScale}%</strong> <button class="btn" onclick="aosFitScreen()">Fit now</button></span></div>
@@ -5324,7 +5444,6 @@ function renderApp() {
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn" onclick="androidRefresh()">Refresh runtime</button>
                 <button class="btn active" onclick="androidStart()">Start Android runtime</button>
-                <button class="btn" onclick="androidInstallSubway()">Install Subway Surfers City</button>
               </div>
               <div id="androidRuntimeMsg" style="font-size:12px;color:var(--muted);margin-top:8px;"></div>
             </div>
@@ -7308,6 +7427,8 @@ function setupMapInteraction() {
   if (!el || el.dataset.mapReady) return;
   el.dataset.mapReady = "1";
   let drag = null, raf = 0, pressTimer = 0, startX = 0, startY = 0, wheelTimer = 0, lastTap = 0, lastX = 0, lastY = 0;
+  let vx = 0, vy = 0, lastMoveX = 0, lastMoveY = 0, lastMove = 0, inertiaRaf = 0;
+  const stopInertia = () => { if (inertiaRaf) { cancelAnimationFrame(inertiaRaf); inertiaRaf = 0; } };
   const layer = state.mapLayer || "map";
   const layerReady = layer === "map" ? state.mapTilesOk : layer === "satellite" ? state.mapSatOk : state.mapTerrainOk;
   const geoFromClient = (clientX, clientY) => {
@@ -7323,8 +7444,10 @@ function setupMapInteraction() {
     e.stopPropagation();
     if (e.button !== undefined && e.button !== 0) return;
     if (!layerReady) return;
+    stopInertia();
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lat: state.mapCenter.lat, lon: state.mapCenter.lon, moved: false, layer: document.getElementById("mapLayer") };
     startX = e.clientX; startY = e.clientY;
+    vx = 0; vy = 0; lastMoveX = e.clientX; lastMoveY = e.clientY; lastMove = performance.now();
     try { el.setPointerCapture(e.pointerId); } catch (_) {}
     el.classList.add("dragging");
     if (drag.layer) drag.layer.classList.add("dragging");
@@ -7342,6 +7465,11 @@ function setupMapInteraction() {
     e.stopPropagation();
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+    const now = performance.now();
+    const dt = Math.max(8, now - lastMove);
+    vx = (e.clientX - lastMoveX) / dt;
+    vy = (e.clientY - lastMoveY) / dt;
+    lastMoveX = e.clientX; lastMoveY = e.clientY; lastMove = now;
     if (!drag.moved) return;
     if (drag.layer) drag.layer.style.transform = "translate3d(" + dx + "px," + dy + "px,0)";
   });
@@ -7355,14 +7483,32 @@ function setupMapInteraction() {
     if (d.layer) { d.layer.classList.remove("dragging"); d.layer.style.transform = ""; }
     if (d.moved) {
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      const world = 256 * Math.pow(2, state.mapCenter.zoom);
-      const lonPerPx = 360 / world;
-      state.mapCenter.lon = ((d.lon - dx * lonPerPx + 540) % 360) - 180;
-      state.mapCenter.lat = Math.max(-85, Math.min(85, d.lat + dy * lonPerPx * Math.cos(d.lat * Math.PI / 180)));
-      state.mapCenter.label = "Map center";
-      state.mapSelected = null;
-      primeSave("mapCenter", state.mapCenter);
-      if (state.activeApp === "maps") renderApp();
+      const applyPan = (fx, fy) => {
+        const world = 256 * Math.pow(2, state.mapCenter.zoom);
+        const lonPerPx = 360 / world;
+        state.mapCenter.lon = ((d.lon - fx * lonPerPx + 540) % 360) - 180;
+        state.mapCenter.lat = Math.max(-85, Math.min(85, d.lat + fy * lonPerPx * Math.cos(d.lat * Math.PI / 180)));
+        state.mapCenter.label = "Map center";
+        state.mapSelected = null;
+        primeSave("mapCenter", state.mapCenter);
+        if (state.activeApp === "maps") renderApp();
+      };
+      const fresh = performance.now() - lastMove < 90;
+      const speed = Math.sqrt(vx * vx + vy * vy);
+      if (fresh && speed > 0.12) {
+        let ex = 0, ey = 0, ivx = vx, ivy = vy, lastT = performance.now();
+        const tick = now => {
+          const dt = Math.min(32, now - lastT); lastT = now;
+          ex += ivx * dt; ey += ivy * dt;
+          ivx *= 0.94; ivy *= 0.94;
+          if (d.layer) d.layer.style.transform = "translate3d(" + (dx + ex) + "px," + (dy + ey) + "px,0)";
+          if (Math.abs(ivx) + Math.abs(ivy) > 0.05) inertiaRaf = requestAnimationFrame(tick);
+          else { inertiaRaf = 0; applyPan(dx + ex, dy + ey); }
+        };
+        inertiaRaf = requestAnimationFrame(tick);
+      } else {
+        applyPan(dx, dy);
+      }
     } else {
       const now = Date.now();
       if (now - lastTap < 300 && Math.abs(e.clientX - lastX) < 24 && Math.abs(e.clientY - lastY) < 24) { mapZoom(1); lastTap = 0; }
@@ -7370,7 +7516,7 @@ function setupMapInteraction() {
     }
   };
   el.addEventListener("pointerup", end);
-  el.addEventListener("pointercancel", () => { clearTimeout(pressTimer); if (drag && drag.layer) drag.layer.style.transform = ""; drag = null; raf = 0; el.classList.remove("dragging"); });
+  el.addEventListener("pointercancel", () => { clearTimeout(pressTimer); stopInertia(); if (drag && drag.layer) drag.layer.style.transform = ""; drag = null; raf = 0; el.classList.remove("dragging"); });
   el.addEventListener("wheel", e => {
     e.stopPropagation();
     if (!layerReady) return;
@@ -7727,22 +7873,6 @@ async function androidStart() {
   const d = await PrimeAPI.android.start();
   if (d && d.ok) { toast("Android runtime started."); androidRefresh(); }
   else if (msg) { msg.style.color = "var(--amber)"; msg.textContent = (d && d.error) ? d.error : "Start needs primed (IPC bridge offline)."; }
-}
-async function androidInstallSubway() {
-  const msg = document.getElementById("androidRuntimeMsg");
-  if (!state.playSandboxEnabled) { toast("Sandboxing is off. Turn on Sandboxing before installing APKs."); return; }
-  if (msg) { msg.style.color = "var(--muted)"; msg.textContent = "Installing Subway Surfers City XAPK through Waydroid/ART..."; }
-  const r = await PrimeAPI.android.install("APKs/Subway_Surfers_City_2.8.1.xapk");
-  if (r && r.ok) {
-    const a = state.playCatalog.find(x => x.id === "com.sybogames.subway.surfers.game"); if (a) a.installed = true;
-    if (msg) { msg.style.color = "var(--green)"; msg.textContent = "Subway Surfers City installed with prime-pkg-installer."; }
-    toast("Installed Subway Surfers City.");
-  } else if (msg) {
-    msg.style.color = "var(--amber)";
-    msg.textContent = (r && r.error) ? r.error : "Install needs primed (IPC bridge offline).";
-  }
-  renderAll();
-  if (state.activeApp === "settings") renderApp();
 }
 async function playInstall(id) {
   if (!state.playSandboxEnabled) { toast("Sandboxing is off. The OS blocks the Play Store."); return; }
@@ -9533,6 +9663,7 @@ function kbOpenPanel(which) {
   k.panel = k.panel === which ? "" : which;
   if (which === "voice" && k.panel === "voice") { kbVoiceStart(); return; }
   kbRender();
+  setTimeout(kbSyncLayout, 20);
 }
 
 function kbAct(act) {
@@ -9854,6 +9985,16 @@ function kbSetT9(on) {
   if (state.activeApp === "keyboard" || state.activeApp === "settings") renderApp();
 }
 
+function kbSyncLayout() {
+  const el = document.getElementById("primeKb");
+  const open = !!(el && el.classList.contains("open"));
+  const h = open ? el.offsetHeight + 18 : 330;
+  document.documentElement.style.setProperty("--kb-h", Math.round(h) + "px");
+  if (open && state.kb.target && state.kb.target.scrollIntoView) {
+    try { state.kb.target.scrollIntoView({ block: "nearest" }); } catch (_) {}
+  }
+}
+window.addEventListener("resize", kbSyncLayout);
 function kbShow(target) {
   const el = document.getElementById("primeKb");
   if (!el) return;
@@ -9870,6 +10011,7 @@ function kbShow(target) {
   const ph = String((t && t.placeholder) || "").toLowerCase();
   state.kb.enterLabel = (id === "msgIn" || ph.indexOf("message") >= 0) ? "Send" : (ph.indexOf("search") >= 0 || id.toLowerCase().indexOf("search") >= 0) ? "Search" : (ph.indexOf("url") >= 0 || id === "wUrl") ? "Go" : "Enter";
   kbRender();
+  setTimeout(kbSyncLayout, 20);
   try { t.focus({ preventScroll: true }); } catch (_) { try { t.focus(); } catch (_) {} }
 }
 
@@ -9886,6 +10028,7 @@ function kbHide() {
   state.kb.panel = "";
   state.kb.t9Last = null;
   state.kb.t9Index = 0;
+  setTimeout(kbSyncLayout, 20);
 }
 
 function kbToggle() {
@@ -10254,7 +10397,12 @@ function endBootAnim() {
   state.aod = false;
   renderLock();
   updateNotchVisibility();
-  bootHideTimer = setTimeout(() => { el.classList.remove("open", "done"); bootHideTimer = null; }, 520);
+  bootHideTimer = setTimeout(() => {
+    el.classList.remove("open", "done"); bootHideTimer = null;
+    let done = false;
+    try { done = localStorage.getItem("primeos.tutorialDone") === "1"; } catch (_) {}
+    if (!done) setTimeout(tutorialShow, 80);
+  }, 520);
 }
 
 function bootSkip() { endBootAnim(); }
@@ -10375,6 +10523,7 @@ function startBiometricUnlock(kind) {
 function renderLock() {
   const el = document.getElementById("lockScreen");
   if (!el) return;
+  applyLockWallpaper();
   el.classList.toggle("open", !!state.locked);
   el.classList.toggle("aod", !!state.aod);
   el.classList.toggle("need-cred", credentialRequired());

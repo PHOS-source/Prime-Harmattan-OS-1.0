@@ -20,7 +20,7 @@ system built around four pillars:
 | **Privacy by default** | Local recursive DNS (Unbound), nftables egress blocking of trackers, LUKS2 disk encryption, sandboxed apps. |
 | **Offline AI** | On-device GGUF models (Prime-1, Phi-4-mini, Ministral-3-3B) + Prime-E audiovisual fusion (voice + vision), no cloud calls. |
 | **Harmattan UX** | Gesture-first Qt6/QML shell reproducing the MeeGo Harmattan 1.2 three-pane home, lock screen, and status drawer. |
-| **Android apps** | Waydroid-based compatibility layer to run real Android APKs alongside native apps. |
+| **Android apps** | Waydroid-based compatibility layer to run Android apps alongside native apps. |
 
 ---
 
@@ -66,14 +66,13 @@ system built around four pillars:
 | `ui/` | Qt6/QML Harmattan-style shell (`main.qml`, `components/`, `apps/`, `theme/`, `bin/prime-shell`). |
 | `firewall/` | Prime Firewall: nftables ruleset, Unbound config, block/allow lists, `prime-firewall` CLI. |
 | `buildroot/` | Buildroot external tree: defconfigs, board files, rootfs overlay, `prime-system` package. |
-| `android-runtime/` | Waydroid bootstrap, device profiles, APK conversion/installation helpers. |
+| `android-runtime/` | Waydroid bootstrap, device profiles, and Android runtime setup helpers. |
 | `config/` | OS identity config and per-architecture kernel config fragments. |
 | `dualboot/` | Dual-boot menu (C) + `prime-dualboot` installer/init for phones. |
 | `scripts/` | Build/flash/fetch/sign helpers (PowerShell + shell) and static error checks. |
 | `tests/` | Verification suites (`test-system.sh`, `test-firewall.sh`, `verify-prime-os.ps1`). |
 | `preview/` | Browser-based interactive mockup of the shell (`index.html` + `devserver.js`). |
 | `docs/` | Setup/Android guides and this wiki. |
-| `APKs/` | Bundled Android packages (Minecraft, Eliminate Slime, Rednote, WhatsApp/base). |
 | `Ministral 3 3b instruct/`, `Phi-4-mini-instruct/` | Bundled offline GGUF models. |
 
 ---
@@ -121,7 +120,7 @@ A Qt6/QML shell reproducing the MeeGo Harmattan N9 gesture model. Gestures are
   `VaultApp`, `ScannerApp`, `SystemMonitorApp`, `VoiceRecorderApp`,
   `DualBootApp`, `FreebuffApp`, `KeyboardApp`, `PrimeAOSApp`, `DailyApps` — which
   hosts Phone, Messaging, Mail, Calculator, Maps, Gallery, Camera, Music, Files)
-  and `apps/apk/` (Android app wrappers).
+  and `apps/` (native app modules, including `NfcApp` and `BackupApp`).
 - **`theme/HarmattanTheme.qml`** — colors, typography, and wallpaper palette.
 
 ### Wallpapers
@@ -164,12 +163,11 @@ Bootstraps the Android 7–17 compatibility layer via **Waydroid** + binderfs.
 - `prime-android-setup.sh`, `prime-runtime-setup.sh` — install/prepare the runtime.
 - `prime-device-detect.sh` + `device-profiles/` — per-device configs (generic
   arm64 GKI, Pixel, Motorola, Infinix Smart 20).
-- `prime-apk-convert`, `prime-apk-installer` — package/install APKs from `APKs/`.
+- `prime-pkg-installer` — install Android app packages on the device through the Android runtime.
 
-> **Note:** Running bundled APKs (Minecraft, Eliminate Slime, WhatsApp, Rednote)
-> requires a Linux target with the Waydroid runtime installed; it cannot run inside
-> a Windows development sandbox. The `ui/qml/apps/apk/` wrappers launch these
-> through the runtime on-device.
+> **Note:** Android apps need a Linux target with the Waydroid runtime installed.
+> They cannot run inside a Windows development sandbox. The Android runtime
+> launches them on-device.
 
 ---
 

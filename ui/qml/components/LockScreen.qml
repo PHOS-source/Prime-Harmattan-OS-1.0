@@ -14,6 +14,12 @@ Rectangle {
     property var notifications: []
     property string timeText: Qt.formatTime(new Date(), "hh:mm")
     property string dateText: Qt.formatDateTime(new Date(), "dddd, d MMMM")
+    property var now: new Date()
+    // Separate lock screen wallpaper and appearance set from Settings.
+    property string wallpaperSource: ""
+    property color wallpaperColor: "#0a0f2a"
+    property string ownerMessage: ""
+    property string clockStyle: "Minimal"
 
     // Security credentials from Settings. After each boot the OS asks for one
     // of them only when the Prime Operator set it up and the device supports it.
@@ -67,19 +73,39 @@ Rectangle {
         running: true
         repeat: true
         onTriggered: {
-            root.timeText = Qt.formatTime(new Date(), "hh:mm")
-            root.dateText = Qt.formatDateTime(new Date(), "dddd, d MMMM")
+            root.now = new Date()
+            root.timeText = Qt.formatTime(root.now, "hh:mm")
+            root.dateText = Qt.formatDateTime(root.now, "dddd, d MMMM")
         }
     }
 
-    // Lock screen background (night sky gradient)
+    // Lock screen background: selected wallpaper or the Harmattan night gradient.
     Rectangle {
         anchors.fill: parent
         visible: !root.aodOn
+        color: root.wallpaperColor
         gradient: Gradient {
             GradientStop { position: 0.0; color: "#0b2239" }
             GradientStop { position: 0.55; color: "#05101c" }
             GradientStop { position: 1.0; color: "#010306" }
+        }
+        Image {
+            anchors.fill: parent
+            source: root.wallpaperSource
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            mipmap: true
+            asynchronous: true
+            visible: status === Image.Ready
+        }
+        // Subtle Prime Harmattan brand glow over the wallpaper.
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#1f00ff66" }
+                GradientStop { position: 0.45; color: "#00000000" }
+                GradientStop { position: 1.0; color: "#1f00aaff" }
+            }
         }
     }
     Rectangle { anchors.fill: parent; color: "#000000"; visible: root.aodOn }
@@ -93,18 +119,47 @@ Rectangle {
 
         Item { Layout.fillHeight: true }
 
+        // Analog clock style.
+        Item {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.clockStyle === "Analog"
+            width: 150; height: 150
+            Rectangle { anchors.centerIn: parent; width: 142; height: 142; radius: 71; color: "#440a1622"; border.color: "#88b9c9dc"; border.width: 2 }
+            Rectangle {
+                width: 5; height: 40; radius: 3; color: HarmattanTheme.textPrimary
+                x: 72.5; y: 30
+                transformOrigin: Item.Bottom
+                rotation: (root.now.getHours() % 12) * 30 + root.now.getMinutes() * 0.5
+            }
+            Rectangle {
+                width: 3; height: 54; radius: 2; color: HarmattanTheme.accentCyan
+                x: 73.5; y: 16
+                transformOrigin: Item.Bottom
+                rotation: root.now.getMinutes() * 6
+            }
+            Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: "#ffffff" }
+        }
         Text {
             Layout.alignment: Qt.AlignHCenter
+            visible: root.clockStyle !== "Analog"
             text: root.timeText
             color: HarmattanTheme.textPrimary
-            font.pixelSize: 78
-            font.weight: Font.Light
+            font.pixelSize: root.clockStyle === "Compact" ? 48 : 78
+            font.weight: root.clockStyle === "Bold" ? Font.Bold : Font.Light
         }
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: root.dateText
             color: "#b9c9dc"
             font.pixelSize: 15
+        }
+        Text {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.ownerMessage.length > 0
+            text: root.ownerMessage
+            color: "#b9c9dc"
+            font.pixelSize: 12
+            font.letterSpacing: 0.4
         }
 
         // Notifications sit at the bottom. The top stays clear; only the bottom

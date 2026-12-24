@@ -1,8 +1,8 @@
 # Prime Harmattan OS 1.0 - Changelog & Bug Fixes
 
-**Date**: January 2025  
+**Date**: December 2026  
 **Version**: 1.0.1 (Bug Fix Release)  
-**Files Modified**: `preview/index.html`, `docs/*.md`  
+**Files Modified**: `ui/qml/*`, `preview/index.html`, `docs/*.md`  
 
 ---
 
@@ -72,16 +72,12 @@
 
 ### 3. Documentation Corrections (IMPLEMENTED)
 
-**Issue**: Documentation incorrectly referred to "Omarchy OS" as an alternate name.
+**Issue**: Documentation used an old alternate name for the OS.
 
 **Fix Applied**:
-- ✅ Updated `docs/OMARCHY_OS_ANALYSIS.md` - Removed "Omarchy OS" references
+- ✅ Updated `docs/Prime_Harmattan_OS_ANALYSIS.md` - Removed old name
 - ✅ Updated `docs/FINAL_REPORT.md` - Corrected OS name to "Prime Harmattan OS"
 - ✅ Clarified that "Prime Harmattan OS" is the official and only name
-
-**Changes**:
-- "Omarchy OS (branded as Prime Harmattan OS)" → "Prime Harmattan OS 1.0"
-- "also known as Omarchy OS" → (removed)
 
 ---
 
@@ -117,7 +113,7 @@ lockWallpaper: state.lockWallpaper,  // Added to savePersonalization()
 - [x] Emergency call bypasses lock security
 - [x] Lock wallpaper setting in Settings → Lock Screen Style
 - [x] Lock wallpaper saves to localStorage
-- [x] Documentation corrected (no "Omarchy OS" references)
+- [x] Documentation corrected (single OS name)
 - [x] Custom Prime Harmattan lock gradient applied
 
 ### User Flow Testing
@@ -181,9 +177,9 @@ lockWallpaper: state.lockWallpaper,  // Added to savePersonalization()
   - Emergency button HTML (line ~1416)
   - Settings UI lock wallpaper section (line ~5102)
 
-### Documentation
-- `docs/OMARCHY_OS_ANALYSIS.md` (1 change)
-  - Removed "Omarchy OS" references
+### OS files and documentation
+- `ui/qml/` - Mirror all fixes in the real QML OS: separate lock wallpaper, lock clock styles, owner message, emergency dialer, NFC page and app, Backup app, SIM Toolkit, Cast screen, Kids Mode, tutorial, notch visibility, keyboard layout and map inertia.
+- `docs/Prime_Harmattan_OS_ANALYSIS.md` - Updated analysis, old name removed
 - `docs/FINAL_REPORT.md` (1 change)
   - Corrected OS name throughout
 
@@ -204,12 +200,15 @@ lockWallpaper: state.lockWallpaper,  // Added to savePersonalization()
 2. ✅ Emergency calling accessible from lock screen (safety compliance)
 3. ✅ Custom Prime Harmattan branding on lock screen
 4. ✅ All changes persist across sessions
-5. ✅ Documentation accurate and consistent
+5. ✅ OS files and preview updated together
+6. ✅ NFC placeholder, tutorial, Backup app, SIM Toolkit, Cast screen and Kids Mode added
+7. ✅ Bundled app packages removed from the repository
+8. ✅ Documentation accurate and consistent
 
 **Recommendation**: ✅ **APPROVE FOR BETA RELEASE**
 
 ---
 
 **Changelog End**  
-**Next Version**: 1.0.2 (NFC + SIM Toolkit)  
+**Next Version**: 1.0.3 (hardware drivers and polish)  
 **Status**: ✅ Ready for user testing

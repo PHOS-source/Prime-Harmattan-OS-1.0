@@ -2268,6 +2268,70 @@ Rectangle {
             property var results: []
             property string status: ""
             property bool busy: false
+            property bool dragging: false
+            property real lastX: 0
+            property real lastY: 0
+            property real lastT: 0
+            property real velLat: 0
+            property real velLon: 0
+
+            Timer {
+                id: mapMomentum
+                interval: 16
+                repeat: true
+                running: false
+                onTriggered: {
+                    mapRoot.centerLat = Math.max(-85, Math.min(85, mapRoot.centerLat + mapRoot.velLat * 16))
+                    mapRoot.centerLon = ((mapRoot.centerLon + mapRoot.velLon * 16 + 540) % 360) - 180
+                    mapRoot.velLat *= 0.94
+                    mapRoot.velLon *= 0.94
+                    if (Math.abs(mapRoot.velLat) < 0.000002 && Math.abs(mapRoot.velLon) < 0.000002) {
+                        mapRoot.velLat = 0
+                        mapRoot.velLon = 0
+                        mapRoot.centerLabel = "Map center"
+                        mapMomentum.stop()
+                    }
+                }
+            }
+
+            function startDrag(x, y) {
+                mapMomentum.stop()
+                dragging = true
+                lastX = x
+                lastY = y
+                lastT = Date.now()
+                velLat = 0
+                velLon = 0
+            }
+            function dragMove(x, y) {
+                if (!dragging) return
+                var now = Date.now()
+                var dt = Math.max(8, now - lastT)
+                var dx = x - lastX
+                var dy = y - lastY
+                var world = 256 * Math.pow(2, zoom)
+                var lonPerPx = 360 / world
+                var dLon = -dx * lonPerPx
+                var dLat = dy * lonPerPx * Math.cos(centerLat * Math.PI / 180)
+                centerLon = ((centerLon + dLon + 540) % 360) - 180
+                centerLat = Math.max(-85, Math.min(85, centerLat + dLat))
+                centerLabel = "Map center"
+                velLon = dLon / dt
+                velLat = dLat / dt
+                lastX = x
+                lastY = y
+                lastT = now
+            }
+            function endDrag() {
+                if (!dragging) return
+                dragging = false
+                if (Date.now() - lastT < 80 && (Math.abs(velLon) > 0.000004 || Math.abs(velLat) > 0.000004)) {
+                    mapMomentum.restart()
+                } else {
+                    velLat = 0
+                    velLon = 0
+                }
+            }
 
             function loadSaved() {
                 ipc.call("maps places", function(data) {
@@ -2430,8 +2494,19 @@ Rectangle {
                     color: "#0b1620"
                     border.color: "#263a4f"
                     clip: true
+                    // Finger drag pans the map; inertia continues after release.
+                    MouseArea {
+                        anchors.fill: parent
+                        z: 0
+                        preventStealing: true
+                        onPressed: function(mouse) { mapRoot.startDrag(mouse.x, mouse.y) }
+                        onPositionChanged: function(mouse) { if (pressed) mapRoot.dragMove(mouse.x, mouse.y) }
+                        onReleased: mapRoot.endDrag()
+                        onCanceled: mapRoot.endDrag()
+                    }
                     // Real OpenStreetMap slippy tile center + offline grid fallback
                     Image {
+                        z: 1
                         anchors.fill: parent
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
@@ -2588,7 +2663,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                text: mapRoot.status !== "" ? mapRoot.status : "Pan with arrows • zoom with + and − • routes use straight line distance"
+                                        text: mapRoot.status !== "" ? mapRoot.status : "Drag the map with momentum • pan with arrows • zoom with + and − • routes use straight line distance"
                 color: mapRoot.status !== "" ? HarmattanTheme.accentCyan : HarmattanTheme.textMuted
                 font.pixelSize: 10
                 wrapMode: Text.WordWrap

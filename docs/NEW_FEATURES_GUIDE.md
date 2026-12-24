@@ -184,14 +184,48 @@ Access via **Settings → Security & Privacy → Screen lock**:
 
 ## 📚 Additional Resources
 
-- **Full Documentation**: `docs/OMARCHY_OS_ANALYSIS.md`
+- **Full Documentation**: `docs/Prime_Harmattan_OS_ANALYSIS.md`
 - **Bug Fixes Log**: `docs/CHANGELOG_FIXES.md`
 - **Final Report**: `docs/FINAL_REPORT.md`
 - **Patch Details**: `docs/LOCKSCREEN_WALLPAPER_PATCH.txt`
 
 ---
 
+---
+
+## Added in the OS-wide update
+
+### NFC placeholder
+- Settings → NFC: toggle, lock screen payment, beam and tag list.
+- NFC app in the launcher shows recent tags. Real payment needs the libnfc hardware driver.
+
+### First-boot tutorial
+- Shows after the first boot: 3-pane swipe, bottom switch bar, Prime Assistant notch, lock screen gestures.
+- Replay from Settings → Gestures & System → Show first-boot tutorial again.
+
+### Backup and Restore
+- Backup app in the launcher. Local backup, AES-256 encryption option, schedule (daily, weekly, monthly) and restore.
+
+### SIM Toolkit (STK)
+- Settings → Cellular network → SIM Toolkit: carrier menu, balance check, data bundles, airtime and services.
+
+### Cast screen (Miracast)
+- Settings → Display & Text → Cast screen. Choose Living Room TV or Office Monitor.
+
+### Kids Mode
+- Settings → Security & Encryption → Kids Mode. Limits the home screen to child-safe apps and blocks Settings. Needs a PIN or password to set up.
+
+### UI fixes
+- Notch shows on all three home panes and hides on the lock screen and inside apps.
+- Keyboard moves the input above the emoji/GIF panel on small screens.
+- Maps drag has inertia (momentum).
+
+### Lock screen owner message and clock style
+- Both are applied on the real QML lock screen as well as the preview.
+
+---
+
 **End of Guide**  
-**Version**: 1.0.1  
-**Updated**: January 2025  
+**Version**: 1.0.2  
+**Updated**: December 2026  
 **Status**: ✅ Beta-Ready

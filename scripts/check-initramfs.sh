@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Check the ARM64 initramfs: it must have /init and must not hold model or APK data.
+# Check the ARM64 initramfs: it must have /init and must not hold model data.
 # Usage: bash scripts/check-initramfs.sh [out/android/initramfs.cpio.gz]
 set -euo pipefail
 
@@ -21,9 +21,9 @@ if ! printf '%s\n' "$entries" | grep -Eq '^(\./)?init$'; then
     fail=1
 fi
 
-bad="$(printf '%s\n' "$entries" | grep -E '^(\./)?sdcard/PrimeOS/(models|APKs)/.+$|\.(gguf|apk|xapk|apks)$' || true)"
+bad="$(printf '%s\n' "$entries" | grep -E '^(\./)?sdcard/PrimeOS/models/.+$|\.gguf$' || true)"
 if [[ -n "$bad" ]]; then
-    echo "FAIL $IMG: model or APK files found in the initramfs:" >&2
+    echo "FAIL $IMG: model files found in the initramfs:" >&2
     printf '%s\n' "$bad" | head -n 20 >&2
     fail=1
 fi
@@ -31,4 +31,4 @@ fi
 if [[ "$fail" -ne 0 ]]; then
     exit 1
 fi
-echo "OK $IMG: /init present, no model or APK files ($(du -h "$IMG" | cut -f1))"
+echo "OK $IMG: /init present, no model files ($(du -h "$IMG" | cut -f1))"

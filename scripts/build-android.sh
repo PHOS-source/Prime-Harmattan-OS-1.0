@@ -27,22 +27,19 @@ make -C "$BR_DIR" \
     BR2_EXTERNAL="${ROOT_DIR}/buildroot" \
     prime_os_arm64_android_defconfig
 
-# Grow the ext4 rootfs when the local GGUF models and large APKs are present.
+# Grow the ext4 rootfs when the local GGUF models are present.
 # The two models add about 4.6 GB; the default 1536M rootfs cannot hold them.
 EXTRA_MB=0
 for f in \
     "${ROOT_DIR}/Phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf" \
-    "${ROOT_DIR}/Ministral 3 3b instruct/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf" \
-    "${ROOT_DIR}/APKs/base.apk" \
-    "${ROOT_DIR}/APKs/Rednote/base.apk" \
-    "${ROOT_DIR}/APKs/Subway_Surfers_City_2.8.1.xapk"; do
+    "${ROOT_DIR}/Ministral 3 3b instruct/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"; do
     if [[ -f "$f" ]]; then
         EXTRA_MB=$((EXTRA_MB + ($(stat -c %s "$f") + 1048575) / 1048576))
     fi
 done
 if [[ "$EXTRA_MB" -gt 0 ]]; then
     ROOTFS_MB=$((1536 + EXTRA_MB + 512))
-    echo "[prime-os] Models and APKs found: ARM64 rootfs grows to ${ROOTFS_MB}M"
+    echo "[prime-os] Models found: ARM64 rootfs grows to ${ROOTFS_MB}M"
     sed -i "s|^BR2_TARGET_ROOTFS_EXT2_SIZE=.*|BR2_TARGET_ROOTFS_EXT2_SIZE=\"${ROOTFS_MB}M\"|" "${BUILD_DIR}/.config"
 fi
 

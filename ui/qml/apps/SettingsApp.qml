@@ -104,17 +104,6 @@ Rectangle {
             }
         }, 60000)
     }
-    function installSubwayCity() {
-        androidBusy = true
-        androidMessage = "Installing Subway Surfers City XAPK through Waydroid/ART..."
-        ipc.call("android install APKs/Subway_Surfers_City_2.8.1.xapk", function(data) {
-            root.androidBusy = false
-            if (data && data.ok) root.androidMessage = "Subway Surfers City installed with prime-pkg-installer."
-            else if (data && data.error) root.androidMessage = data.error
-            else root.androidMessage = "Install needs primed (IPC bridge offline)."
-        }, 180000)
-    }
-
     function previewRingtone(name) {
         if (name === "Silent") {
             ringPreview.stop()
@@ -142,6 +131,14 @@ Rectangle {
     property string notifPrivacy: "Show all"
     property int autoLockSec: 120
     property string wallpaperId: "harmattan-bokeh"
+    property string lockWallpaperId: "aurora-night"
+    property bool nfcOn: false
+    property bool nfcLockPayment: true
+    property bool nfcBeam: false
+    property var nfcTags: []
+    property bool screenMirroringOn: false
+    property string castDevice: ""
+    property bool kidsModeEnabled: false
     property string systemLanguage: "en"   // English default; changeable in Gestures & System
     readonly property var languages: [
         { code: "en", name: "English" }, { code: "tw", name: "Asante Twi" },
@@ -173,6 +170,13 @@ Rectangle {
 
     signal encryptionRequested(bool on)
     signal personalizationChanged(string key, var val)
+    signal nfcChanged(bool on)
+    signal nfcLockPaymentChanged(bool on)
+    signal nfcBeamChanged(bool on)
+    signal nfcTagScanned()
+    signal screenMirroringChanged(bool on, string device)
+    signal kidsModeChanged(bool on)
+    signal tutorialRequested()
 
     // Lock screen security (set by the Prime Operator in Settings).
     property bool pinActive: false
@@ -251,7 +255,7 @@ Rectangle {
             title: "PERSONALIZATION",
             rows: [
                 { label: "Appearance & Theme", sub: "Wallpaper, accent colors, night light, clock style", value: "Open", page: "appearance" },
-                { label: "Lock Screen", sub: "Clock style, owner message, notification privacy, AOD", value: "Open", page: "lockscreen" },
+                { label: "Lock Screen", sub: "Wallpaper, clock style, owner message, notification privacy, AOD", value: "Open", page: "lockscreen" },
                 { label: "Gestures & System", sub: "Bottom switch bar, 24h clock, language, reset", value: "Open", page: "gestures" }
             ]
         },
@@ -261,6 +265,7 @@ Rectangle {
                 { label: "Wi-Fi", sub: "PrimeNet-5G • WPA3 • Private DNS", value: "Open", page: "network" },
                 { label: "Bluetooth", sub: "Pair devices, codec and visibility", value: "Open", page: "network" },
                 { label: "Cellular network", sub: "Mobile data, roaming, APN and 5G/4G mode", value: "Open", page: "network" },
+                { label: "NFC", sub: "Tags, tap to pay and beam", value: "Open", page: "nfc" },
                 { label: "Prime VPN (built-in)", sub: "WireGuard • kill switch • always-on", value: "Open", page: "vpn" },
                 { label: "Airplane mode", sub: "Off", value: "OFF", page: "network" },
                 { label: "Private DNS", sub: "127.0.0.1 Unbound", value: "Locked", page: "network" }
@@ -318,6 +323,7 @@ Rectangle {
         if (p === "lockscreen") return "Lock Screen Personalization"
         if (p === "gestures") return "Gestures, Region & System"
         if (p === "network") return "Network & Internet"
+        if (p === "nfc") return "NFC"
         if (p === "vpn") return "Prime VPN (Built-in)"
         if (p === "sound") return "Sound & Vibration"
         if (p === "accessibility") return "Display & Text"
@@ -745,6 +751,22 @@ Rectangle {
                         text: root.airplaneOn ? "Airplane mode: ON" : "Airplane mode: OFF"
                         onClicked: root.airplaneOn = !root.airplaneOn
                     }
+
+                    Text { Layout.topMargin: 6; text: "SIM TOOLKIT (STK)"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true; font.letterSpacing: 0.8 }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { label: "Carrier menu", msg: "Carrier menu opened for " + root.cellularCarrier + ". Choose an option from the SIM card." },
+                                { label: "Check balance", msg: "Balance request sent to " + root.cellularCarrier + ". The reply arrives as an SMS." },
+                                { label: "Buy data bundle", msg: "Data bundle menu opened. Pick a bundle to send the request by USSD." },
+                                { label: "Airtime top-up", msg: "Airtime menu opened for " + root.cellularCarrier + "." },
+                                { label: "Services", msg: "Value-added services list opened from the SIM card." }
+                            ]
+                            Button { text: modelData.label; onClicked: root.netMessage = modelData.msg }
+                        }
+                    }
                 }
 
                 ColumnLayout {
@@ -911,6 +933,29 @@ Rectangle {
                     visible: root.page === "lockscreen"
                     Layout.fillWidth: true
                     spacing: 10
+                    Text { text: "LOCK SCREEN WALLPAPER"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "Pick a separate wallpaper for the lock screen. Same as Home uses the home wallpaper."; color: HarmattanTheme.textMuted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        Repeater {
+                            model: [
+                                { id: "", name: "Same as Home" },
+                                { id: "harmattan-bokeh", name: "Harmattan Bokeh" },
+                                { id: "midnight-ocean", name: "Midnight Ocean" },
+                                { id: "forest-dusk", name: "Forest Dusk" },
+                                { id: "obsidian-grid", name: "Obsidian Grid" },
+                                { id: "prime-globe", name: "Prime Globe" },
+                                { id: "aurora-night", name: "Aurora Night" },
+                                { id: "solar-dawn", name: "Solar Dawn" }
+                            ]
+                            Button {
+                                text: modelData.name
+                                highlighted: root.lockWallpaperId === modelData.id
+                                onClicked: { root.lockWallpaperId = modelData.id; root.personalizationChanged("lockWallpaperId", modelData.id) }
+                            }
+                        }
+                    }
                     Text { text: "CLOCK STYLE"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
                     RowLayout {
                         spacing: 6
@@ -976,6 +1021,7 @@ Rectangle {
                         }
                     }
                     Text { text: "Gesture Guide:\n• Swipe left/right inside an app → Open Applications\n• Swipe left/right on bottom bar → Switch open apps\n• Touch & hold green neon notch → Prime Assistant (speaks aloud)\n• Swipe down from top edge → Harmattan Status Menu\n• Swipe down to close Harmattan Status Menu when it is open"; color: HarmattanTheme.textSecondary; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Button { text: "Show first-boot tutorial again"; onClicked: root.tutorialRequested() }
                 }
 
                 ColumnLayout {
@@ -1071,6 +1117,49 @@ Rectangle {
                     text: "The Always-on display button was removed from the lock screen. Change it here in Settings. When it is on, the dim clock and date show on black while the phone is locked."
                     color: HarmattanTheme.textMuted
                     font.pixelSize: 12
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    visible: root.page === "accessibility"
+                    Layout.topMargin: 8
+                    text: "CAST SCREEN (MIRACAST)"
+                    color: HarmattanTheme.accentCyan
+                    font.pixelSize: 11
+                    font.bold: true
+                    font.letterSpacing: 0.8
+                }
+                RowLayout {
+                    visible: root.page === "accessibility"
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Button {
+                        text: "Cast screen: " + (root.screenMirroringOn ? "ON" : "OFF")
+                        highlighted: root.screenMirroringOn
+                        onClicked: {
+                            var next = !root.screenMirroringOn
+                            var dev = next ? (root.castDevice !== "" ? root.castDevice : "Living Room TV") : ""
+                            root.castDevice = dev
+                            root.screenMirroringOn = next
+                            root.screenMirroringChanged(next, dev)
+                        }
+                    }
+                    Repeater {
+                        model: ["Living Room TV", "Office Monitor"]
+                        Button {
+                            visible: root.screenMirroringOn
+                            text: (root.castDevice === modelData ? "● " : "") + modelData
+                            highlighted: root.castDevice === modelData
+                            onClicked: { root.castDevice = modelData; root.screenMirroringChanged(true, modelData) }
+                        }
+                    }
+                }
+                Text {
+                    visible: root.page === "accessibility"
+                    text: root.screenMirroringOn ? ("Casting to " + root.castDevice + " with Miracast.") : "Miracast finds nearby TVs and monitors. Turn it on to cast the screen."
+                    color: HarmattanTheme.textMuted
+                    font.pixelSize: 11
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
                 }
@@ -1232,6 +1321,40 @@ Rectangle {
                         }
                     }
                     Text {
+                        text: "KIDS MODE"
+                        color: HarmattanTheme.accentCyan
+                        font.pixelSize: 11
+                        font.letterSpacing: 0.8
+                        Layout.topMargin: 6
+                    }
+                    Text {
+                        text: "Kids Mode limits the home screen to child-safe apps and blocks Settings. The parent PIN or password is needed to leave Kids Mode."
+                        color: HarmattanTheme.textSecondary
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                    Button {
+                        text: root.kidsModeEnabled ? "Kids Mode: ON" : "Kids Mode: OFF"
+                        highlighted: root.kidsModeEnabled
+                        enabled: root.kidsModeEnabled ? (root.pinActive || root.passwordActive) : true
+                        onClicked: {
+                            if (!root.kidsModeEnabled && !(root.pinActive || root.passwordActive)) {
+                                root.netMessage = "Set a PIN or password first. Kids Mode uses it to unlock the parent controls."
+                            } else {
+                                root.kidsModeEnabled = !root.kidsModeEnabled
+                                root.kidsModeChanged(root.kidsModeEnabled)
+                                root.netMessage = root.kidsModeEnabled ? "Kids Mode is on. Only child-safe apps are shown." : "Kids Mode is off."
+                            }
+                        }
+                    }
+                    Text {
+                        visible: root.page === "security" && root.kidsModeEnabled
+                        text: "Kids Mode active • Parent PIN/password required to turn it off."
+                        color: HarmattanTheme.accentShield
+                        font.pixelSize: 11
+                    }
+                    Text {
                         visible: root.netMessage.length > 0
                         text: root.netMessage
                         color: HarmattanTheme.accentShield
@@ -1287,7 +1410,6 @@ Rectangle {
                     spacing: 8
                     Button { text: "Refresh runtime"; enabled: !root.androidBusy; onClicked: root.refreshAndroid() }
                     Button { text: "Start Android runtime"; highlighted: true; enabled: !root.androidBusy; onClicked: root.startAndroid() }
-                    Button { text: "Install Subway Surfers City"; enabled: !root.androidBusy; onClicked: root.installSubway() }
                 }
 
                 Text {
@@ -1339,6 +1461,40 @@ Rectangle {
                     visible: root.page === "about_os"
                     text: "Power off"
                     onClicked: root.powerOffRequested()
+                }
+
+                // ---- NFC placeholder page ----
+                ColumnLayout {
+                    visible: root.page === "nfc"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "NFC"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "NFC is a placeholder in this build. Turn it on to read tags and prepare tap to pay. Real contactless payment needs the libnfc hardware driver."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Button { text: root.nfcOn ? "NFC: ON" : "NFC: OFF"; highlighted: root.nfcOn; onClicked: { root.nfcOn = !root.nfcOn; root.nfcChanged(root.nfcOn) } }
+                    RowLayout {
+                        spacing: 8
+                        Button { text: "Lock screen payment: " + (root.nfcLockPayment ? "ON" : "OFF"); highlighted: root.nfcLockPayment; enabled: root.nfcOn; onClicked: { root.nfcLockPayment = !root.nfcLockPayment; root.nfcLockPaymentChanged(root.nfcLockPayment) } }
+                        Button { text: "Beam: " + (root.nfcBeam ? "ON" : "OFF"); highlighted: root.nfcBeam; enabled: root.nfcOn; onClicked: { root.nfcBeam = !root.nfcBeam; root.nfcBeamChanged(root.nfcBeam) } }
+                        Button { text: "Scan tag"; highlighted: true; enabled: root.nfcOn; onClicked: root.nfcTagScanned() }
+                    }
+                    Text { text: "RECENT TAGS"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Repeater {
+                        model: root.nfcTags
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 46
+                            radius: 10
+                            color: HarmattanTheme.bgCard
+                            border.color: HarmattanTheme.borderSubtle
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: 10
+                                spacing: 10
+                                Text { text: modelData.type; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 64 }
+                                Text { Layout.fillWidth: true; text: modelData.content; color: HarmattanTheme.textPrimary; font.pixelSize: 12; elide: Text.ElideRight }
+                            }
+                        }
+                    }
                 }
             }
         }

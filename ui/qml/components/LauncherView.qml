@@ -4,6 +4,8 @@ import "../theme"
 
 Item {
     id: root
+    property bool kidsModeEnabled: false
+    readonly property var kidsApps: ["phone", "messages", "contacts", "camera", "gallery", "music", "calendar", "clock", "notes", "calculator", "keyboard", "weather", "maps", "recorder", "scanner"]
     signal openApp(string id, string name, string subtitle, string color)
 
     // Authentic Nokia N9 Harmattan 1.2 4-Column Daily Essential Apps + Prime Harmattan OS Apps
@@ -31,12 +33,7 @@ Item {
         { id: "terminal",   name: "Terminal",       sub: "Shell Console",       col: "#1c242e", glyph: ">_" },
         { id: "weather",    name: "Weather",        sub: "Local Forecast",      col: "#1a7f8c", glyph: "SUN" },
         { id: "playstore",  name: "Play Store",     sub: "Android 7-17 Apps",   col: "#188038", glyph: "PLY" },
-        { id: "android_com.sybogames.subway.surfers.game", name: "Subway Surfers City", sub: "Runner • Android", col: "#e8750a", glyph: "SUB" },
-        { id: "android_com.mojang.minecraftpe", name: "Minecraft", sub: "Pocket Edition", col: "#3d7a33", glyph: "MC" },
-        { id: "android_com.eliminateslime.youfa.aha", name: "Eliminate Slime", sub: "Puzzle game", col: "#2f9e44", glyph: "SLM" },
-        { id: "android_com.whatsapp", name: "WhatsApp", sub: "Messaging", col: "#25d366", glyph: "WA" },
-        { id: "android_com.xingin.xhs", name: "RedNote", sub: "Social", col: "#ff2442", glyph: "RN" },
-        { id: "installer",  name: "Pkg Installer",  sub: "Install .apk / .pkg", col: "#5e35b1", glyph: "APK" },
+        { id: "installer",  name: "Pkg Installer",  sub: "Install local packages", col: "#5e35b1", glyph: "PKG" },
         { id: "sysmon",     name: "Sys Monitor",    sub: "CPU • RAM • Services", col: "#0f766e", glyph: "MON" },
         { id: "recorder",   name: "Recorder",       sub: "Local Voice Notes",   col: "#b91c1c", glyph: "REC" },
         { id: "scanner",    name: "Scanner",        sub: "QR & Documents",      col: "#0369a1", glyph: "QR" },
@@ -45,6 +42,8 @@ Item {
         { id: "mail",       name: "Mail",           sub: "Inbox • 3 unread",    col: "#14539e", glyph: "ML" },
         { id: "maps",       name: "Maps",           sub: "Offline navigation",  col: "#0b6d63", glyph: "MAP" },
         { id: "tasks",      name: "Tasks",          sub: "Daily checklist",     col: "#4d2a99", glyph: "TSK" },
+        { id: "nfc",        name: "NFC",            sub: "Tags & tap to pay",   col: "#1b6fa8", glyph: "NFC" },
+        { id: "backup",     name: "Backup",         sub: "Local backup & restore", col: "#0f766e", glyph: "BAK" },
         { id: "gservices",  name: "Google Services", sub: "Play Services sandbox", col: "#dbe7f5", glyph: "GMS" }
     ]
 
@@ -57,7 +56,7 @@ Item {
         cellWidth: width / 4
         cellHeight: 118
         clip: true
-        model: root.appList
+        model: root.appList.filter(function(a) { return !root.kidsModeEnabled || root.kidsApps.indexOf(a.id) >= 0 })
 
         delegate: Item {
             width: GridView.view.cellWidth

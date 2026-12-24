@@ -65,6 +65,24 @@ ApplicationWindow {
     // Personalization settings (synced across Settings, Lock Screen, Apps, and Shell)
     property color accentColor: HarmattanTheme.accentCyan
     property string wallpaperId: "harmattan-bokeh"
+    // Separate lock screen wallpaper. Empty means "Same as Home".
+    property string lockWallpaperId: "aurora-night"
+    function effectiveLockWallpaper() {
+        return lockWallpaperId !== "" ? lockWallpaperId : wallpaperId
+    }
+    // NFC placeholder, screen casting, Kids Mode and first-boot tutorial.
+    property bool nfcOn: false
+    property bool nfcLockPayment: true
+    property bool nfcBeam: false
+    property var nfcTags: [
+        { id: "tag001", type: "URL", content: "https://prime-os.local" },
+        { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }
+    ]
+    property bool screenMirroringOn: false
+    property string castDevice: ""
+    property bool kidsModeEnabled: false
+    property bool tutorialOpen: false
+    property bool tutorialSeen: false
     // System language (changeable in Settings -> Gestures & System). English is default.
     property string systemLanguage: "en"
     readonly property var languages: [
@@ -155,6 +173,18 @@ ApplicationWindow {
         drawerOpen = false
     }
 
+    function addNfcTag() {
+        var copy = nfcTags.slice()
+        copy.unshift({ id: "tag" + (copy.length + 1), type: "URL", content: "Tag read near Prime Operator" })
+        if (copy.length > 12) copy.pop()
+        nfcTags = copy
+    }
+
+    function finishTutorial() {
+        tutorialOpen = false
+        tutorialSeen = true
+    }
+
     function lockNow() {
         activeAppId = ""
         drawerOpen = false
@@ -241,6 +271,16 @@ ApplicationWindow {
     ]
 
     function launchApp(appId, appName, subtitle, accentColor) {
+        // Kids Mode keeps only child-safe apps. Settings is blocked here too.
+        if (kidsModeEnabled) {
+            var kids = ["phone", "messages", "contacts", "camera", "gallery", "music", "calendar", "clock", "notes", "calculator", "keyboard", "weather", "maps", "recorder", "scanner", "search"]
+            if (kids.indexOf(appId) < 0) {
+                var kidBlocked = eventFeed.slice()
+                kidBlocked.unshift({ title: "Kids Mode blocked " + appName, body: "Turn off Kids Mode in Settings with the parent PIN.", tag: "KIDS", time: "Now" })
+                eventFeed = kidBlocked
+                return
+            }
+        }
         // Sandboxing is on by default. The OS only lets the Play Store run when it is on.
         if (appId === "playstore" && !playSandboxEnabled) {
             var blocked = eventFeed.slice()
@@ -378,6 +418,7 @@ ApplicationWindow {
                 }
 
                 LauncherView {
+                    kidsModeEnabled: root.kidsModeEnabled
                     onOpenApp: function(id, name, sub, col) {
                         root.launchApp(id, name, sub, col)
                     }
@@ -395,6 +436,7 @@ ApplicationWindow {
             // bottom of the three panes, with its former shape.
             Rectangle {
                 id: notch
+                radius: 18
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 12
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -402,8 +444,8 @@ ApplicationWindow {
                 height: 28
                 z: 12
                 color: "#000000"
-                visible: root.activeAppId === ""
-                radius: 18
+                // Show the notch on all three home panes, but not on the lock screen.
+                visible: root.activeAppId === "" && !root.locked
                 border.color: "#00ff66"
                 border.width: 1.5
                 Behavior on scale { NumberAnimation { duration: 90 } }
@@ -478,6 +520,8 @@ ApplicationWindow {
                         if (id === "dualboot") return dualbootComp
                         if (id === "freebuff") return freebuffComp
                         if (id === "keyboard") return keyboardComp
+                        if (id === "nfc") return nfcComp
+                        if (id === "backup") return backupComp
                         if (id === "settings") return settingsComp
                         if (id === "sysmon") return sysmonComp
                         if (id === "recorder") return recorderComp
@@ -967,6 +1011,61 @@ ApplicationWindow {
             emergencyOverlay.status = "Dial 112, 911, 999 or your local emergency number."
             root.emergencyCallOpen = true
         }
+        wallpaperSource: root.wallpaperSource(root.effectiveLockWallpaper())
+        wallpaperColor: root.wallpaperColor(root.effectiveLockWallpaper())
+        ownerMessage: root.ownerMessage
+        clockStyle: root.lockClockStyle
+    }
+
+    // First-boot tutorial: three-pane swipe, bottom bar, notch and lock gestures.
+    Rectangle {
+        id: tutorialOverlay
+        anchors.fill: parent
+        z: 145
+        visible: root.tutorialOpen
+        color: "#f2050910"
+        property int step: 0
+        readonly property var steps: [
+            { title: "Welcome to Prime Harmattan OS", body: "Swipe left and right on the home screen to move between Events, Applications and Open Applications." },
+            { title: "Bottom switch bar", body: "Swipe left or right on the bottom bar to switch open apps. Swipe up inside an app to go back to Open Applications." },
+            { title: "Prime Assistant notch", body: "Touch and hold the green neon notch at the bottom to open Prime Assistant and speak aloud." },
+            { title: "Lock screen", body: "Swipe up, left or right to unlock. Swipe a notification left to right to clear it. Emergency Call always works without unlocking." }
+        ]
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 40, 460)
+            height: tutCol.implicitHeight + 40
+            radius: 22
+            color: "#0e1c2a"
+            border.color: "#2a4a66"
+            border.width: 1
+            ColumnLayout {
+                id: tutCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 22
+                spacing: 12
+                Text { text: "STEP " + (tutorialOverlay.step + 1) + " OF " + tutorialOverlay.steps.length; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true; font.letterSpacing: 1 }
+                Text { text: tutorialOverlay.steps[tutorialOverlay.step].title; color: HarmattanTheme.textPrimary; font.pixelSize: 20; font.bold: true; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: tutorialOverlay.steps[tutorialOverlay.step].body; color: HarmattanTheme.textSecondary; font.pixelSize: 13; lineHeight: 1.45; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Button { text: "Skip"; onClicked: root.finishTutorial() }
+                    Item { Layout.fillWidth: true }
+                    Button { visible: tutorialOverlay.step > 0; text: "Back"; onClicked: tutorialOverlay.step -= 1 }
+                    Button {
+                        text: tutorialOverlay.step < tutorialOverlay.steps.length - 1 ? "Next" : "Done"
+                        highlighted: true
+                        onClicked: {
+                            if (tutorialOverlay.step < tutorialOverlay.steps.length - 1) tutorialOverlay.step += 1
+                            else root.finishTutorial()
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Emergency dialer: opens above the lock screen and never unlocks the device.
@@ -1073,6 +1172,10 @@ ApplicationWindow {
         onFinished: {
             root.locked = true
             root.aodActive = false
+            if (!root.tutorialSeen) {
+                tutorialOverlay.step = 0
+                root.tutorialOpen = true
+            }
         }
     }
 
@@ -1219,6 +1322,20 @@ ApplicationWindow {
     }
     Component { id: keyboardComp; KeyboardApp {} }
     Component {
+        id: nfcComp
+        NfcApp {
+            nfcOn: root.nfcOn
+            lockPayment: root.nfcLockPayment
+            beamOn: root.nfcBeam
+            tags: root.nfcTags
+            onNfcChanged: function(on) { root.nfcOn = on }
+            onLockPaymentChanged: function(on) { root.nfcLockPayment = on }
+            onBeamChanged: function(on) { root.nfcBeam = on }
+            onScanTagRequested: root.addNfcTag()
+        }
+    }
+    Component { id: backupComp; BackupApp {} }
+    Component {
         id: dualbootComp
         DualBootApp {
             onNextBootRequested: function(os) {
@@ -1276,6 +1393,14 @@ ApplicationWindow {
         id: settingsComp
         SettingsApp {
             systemLanguage: root.systemLanguage
+            lockWallpaperId: root.lockWallpaperId
+            nfcOn: root.nfcOn
+            nfcLockPayment: root.nfcLockPayment
+            nfcBeam: root.nfcBeam
+            nfcTags: root.nfcTags
+            screenMirroringOn: root.screenMirroringOn
+            castDevice: root.castDevice
+            kidsModeEnabled: root.kidsModeEnabled
             alwaysOnDisplay: root.alwaysOnDisplay
             encryptionOn: root.encryptionOn
             sandboxEnabled: root.playSandboxEnabled
@@ -1304,10 +1429,18 @@ ApplicationWindow {
             boldText: root.boldText
             colorBlindMode: root.colorBlindMode
             appPermissions: root.appPermissions
+            onNfcChanged: function(on) { root.nfcOn = on }
+            onNfcLockPaymentChanged: function(on) { root.nfcLockPayment = on }
+            onNfcBeamChanged: function(on) { root.nfcBeam = on }
+            onNfcTagScanned: root.addNfcTag()
+            onScreenMirroringChanged: function(on, device) { root.screenMirroringOn = on; root.castDevice = device }
+            onKidsModeChanged: function(on) { root.kidsModeEnabled = on }
+            onTutorialRequested: { tutorialOverlay.step = 0; root.tutorialOpen = true }
             onEncryptionRequested: function(on) { root.encryptionOn = on }
             onScreenTimeAlertRequested: function(on) { root.screenTimeAlerts = on }
             onPersonalizationChanged: function(key, val) {
-                if (key === "nightLight") root.nightLight = val
+                if (key === "lockWallpaperId") root.lockWallpaperId = val
+                else if (key === "nightLight") root.nightLight = val
                 else if (key === "fontScale") root.fontScale = val
                 else if (key === "highContrast") root.highContrast = val
                 else if (key === "reduceMotion") root.reduceMotion = val

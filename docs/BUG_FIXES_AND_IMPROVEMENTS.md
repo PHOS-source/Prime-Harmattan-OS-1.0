@@ -126,23 +126,23 @@ function openEmergencyDialer() {
 
 ### 3. Add Lock Screen Wallpaper Images
 
-**New Wallpaper**: Create "Omarchy OS" themed lock screen wallpaper
+**New Wallpaper**: Create a Prime Harmattan OS themed lock screen wallpaper
 
-**File Location**: `preview/assets/wallpapers/omarchy-lock.png`
+**File Location**: `preview/assets/wallpapers/lock-brand.png`
 
 **Design Specifications**:
-- **Theme**: Omarchy OS branding (neon green accents, dark background)
+- **Theme**: Prime Harmattan OS branding (neon green accents, dark background)
 - **Resolution**: 1080x2400 (standard mobile aspect ratio)
 - **Elements**:
   - Dark gradient background (#02050a to #071a2d)
   - Subtle neon green geometric patterns
-  - "Prime Harmattan OS" or "Omarchy OS" subtle watermark (bottom)
+  - "Prime Harmattan OS" subtle watermark (bottom)
   - Abstract tech-inspired shapes (reminiscent of MeeGo era)
 
 **CSS Addition**:
 ```css
 .lock-screen {
-  background: url(assets/wallpapers/omarchy-lock.png) center/cover no-repeat;
+  background: url(assets/wallpapers/lock-brand.png) center/cover no-repeat;
 }
 ```
 
@@ -381,7 +381,7 @@ Add parental controls:
    - Fix UI bugs
 
 2. `preview/assets/wallpapers/` (new files)
-   - `omarchy-lock.png` (lock screen wallpaper)
+   - `lock-brand.png` (lock screen wallpaper)
    - `aurora-night-lock.png` (alternative)
 
 3. `ui/qml/main.qml` (QML equivalent)
