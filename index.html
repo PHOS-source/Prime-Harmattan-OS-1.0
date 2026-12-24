@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prime Harmattan OS 1.0.2 - Privacy-first Linux mobile OS</title>
+<meta name="description" content="Prime Harmattan OS 1.0 is a privacy-first Linux mobile operating system for Google Pixel and Motorola Signature 27 phones. MeeGo Harmattan-inspired Qt6/QML shell, offline AI, Prime Firewall and Android app support.">
+<style>
+:root{
+  --bg:#05080f; --bg2:#0a101c; --panel:#0f1726; --panel2:#131e30;
+  --line:#1e2c42; --text:#e8f1ff; --muted:#94a7c2;
+  --cyan:#4dd8ff; --green:#7dff9b; --amber:#ffc857; --pink:#ff6b9d; --violet:#b18cff;
+  --radius:18px; --max:1180px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth; scroll-padding-top:84px}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.65; font-size:16px;
+  background-image:
+    radial-gradient(900px 480px at 85% -8%, rgba(77,216,255,.12), transparent 60%),
+    radial-gradient(760px 420px at -10% 12%, rgba(125,255,155,.08), transparent 60%);
+  background-attachment:fixed;
+}
+a{color:var(--cyan); text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:var(--max); margin:0 auto; padding:0 22px}
+header.top{
+  position:sticky; top:0; z-index:50;
+  background:rgba(5,8,15,.86); backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.top .wrap{display:flex; align-items:center; gap:18px; height:68px}
+.brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.4px; color:#fff; white-space:nowrap}
+.brand .dot{width:14px; height:14px; border-radius:50%; background:var(--cyan); box-shadow:0 0 18px var(--cyan)}
+.brand small{display:block; font-weight:500; font-size:11px; color:var(--muted); letter-spacing:.6px}
+nav.main{margin-left:auto; display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end}
+nav.main a{color:#c9d8ee; font-size:13.5px; padding:8px 10px; border-radius:9px}
+nav.main a:hover{background:var(--panel2); text-decoration:none; color:#fff}
+.top-cta{display:flex; gap:8px}
+.btn{display:inline-flex; align-items:center; gap:8px; padding:11px 18px; border-radius:12px; font-weight:700; font-size:14px; border:1px solid var(--line); background:var(--panel2); color:var(--text); transition:.15s}
+.btn:hover{text-decoration:none; transform:translateY(-1px); border-color:#35507a}
+.btn.primary{background:linear-gradient(135deg,#1d9ccf,#2fe08a); color:#04121a; border:0; box-shadow:0 8px 28px rgba(47,224,138,.22)}
+.btn.ghost{background:transparent}
+.btn.small{padding:8px 13px; font-size:13px}
+section{padding:72px 0; border-bottom:1px solid rgba(30,44,66,.65)}
+section:last-of-type{border-bottom:0}
+.eyebrow{display:inline-block; font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--cyan); font-weight:700; margin-bottom:12px}
+h1{font-size:clamp(34px,5vw,58px); line-height:1.08; margin:0 0 18px; letter-spacing:-1.2px}
+h2{font-size:clamp(26px,3.2vw,38px); line-height:1.18; margin:0 0 14px; letter-spacing:-.5px}
+h3{font-size:19px; margin:0 0 8px}
+p.lead{font-size:clamp(17px,2vw,20px); color:#c3d4ea; max-width:760px; margin:0 0 26px}
+.sub{color:var(--muted); max-width:820px; margin:0 0 30px}
+.hero{padding:86px 0 70px}
+.hero-grid{display:grid; grid-template-columns:1.15fr .85fr; gap:44px; align-items:center}
+.pill{display:inline-flex; align-items:center; gap:8px; padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:rgba(15,23,38,.8); font-size:12.5px; color:#c9d8ee; margin-bottom:20px}
+.pill b{color:var(--green)}
+.hero-actions{display:flex; gap:10px; flex-wrap:wrap; margin-bottom:26px}
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:10px}
+.stat{padding:14px; border:1px solid var(--line); border-radius:14px; background:rgba(15,23,38,.7)}
+.stat strong{display:block; font-size:21px; color:#fff}
+.stat span{font-size:12px; color:var(--muted)}
+.shot-card{border:1px solid var(--line); border-radius:22px; overflow:hidden; background:var(--panel); box-shadow:0 28px 70px rgba(0,0,0,.55)}
+.shot-card img{display:block; width:100%; height:auto}
+.shot-row{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px}
+.shot-row img{width:100%; border:1px solid var(--line); border-radius:14px; display:block}
+.shot-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:22px}
+.shot-grid figure{margin:0; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--panel)}
+.shot-grid img{display:block; width:100%; height:auto}
+.shot-grid figcaption{padding:10px 14px; font-size:12.5px; color:var(--muted); border-top:1px solid var(--line)}
+.caption{font-size:12px; color:var(--muted); padding:10px 14px; border-top:1px solid var(--line)}
+.grid{display:grid; gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{padding:22px; border:1px solid var(--line); border-radius:var(--radius); background:linear-gradient(180deg,rgba(19,30,48,.85),rgba(15,23,38,.85))}
+.card p{color:var(--muted); margin:0; font-size:14.5px}
+.card .ico{width:40px; height:40px; border-radius:12px; display:grid; place-items:center; font-size:19px; margin-bottom:14px; background:rgba(77,216,255,.12); border:1px solid rgba(77,216,255,.25)}
+.card.green .ico{background:rgba(125,255,155,.1); border-color:rgba(125,255,155,.25)}
+.card.amber .ico{background:rgba(255,200,87,.1); border-color:rgba(255,200,87,.25)}
+.card.pink .ico{background:rgba(255,107,157,.1); border-color:rgba(255,107,157,.25)}
+.card.violet .ico{background:rgba(177,140,255,.1); border-color:rgba(177,140,255,.25)}
+ul.clean{margin:14px 0 0; padding:0; list-style:none}
+ul.clean li{padding:7px 0 7px 22px; position:relative; color:#c3d4ea; font-size:14.5px; border-top:1px solid rgba(30,44,66,.55)}
+ul.clean li:first-child{border-top:0}
+ul.clean li:before{content:""; position:absolute; left:2px; top:15px; width:7px; height:7px; border-radius:50%; background:var(--green)}
+table{width:100%; border-collapse:collapse; font-size:14px; margin-top:8px}
+th,td{text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+th{color:#bcd0e8; font-size:12px; text-transform:uppercase; letter-spacing:.8px; background:rgba(19,30,48,.6)}
+td{color:#c9d8ee}
+td strong{color:#fff}
+.table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:var(--radius); background:rgba(10,16,28,.7)}
+.badge{display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid var(--line); color:var(--green); background:rgba(125,255,155,.08); white-space:nowrap}
+.badge.amber{color:var(--amber); background:rgba(255,200,87,.08)}
+.badge.cyan{color:var(--cyan); background:rgba(77,216,255,.08)}
+.app-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+.app{padding:14px; border:1px solid var(--line); border-radius:14px; background:rgba(15,23,38,.72)}
+.app strong{display:block; font-size:14px; color:#fff}
+.app span{font-size:12.5px; color:var(--muted)}
+.split{display:grid; grid-template-columns:.9fr 1.1fr; gap:34px; align-items:start}
+.note{border-left:3px solid var(--cyan); background:rgba(77,216,255,.06); padding:14px 16px; border-radius:0 12px 12px 0; color:#c3d4ea; font-size:14px; margin-top:18px}
+pre.code{margin:14px 0 0; padding:16px; border-radius:14px; border:1px solid var(--line); background:#070d17; overflow-x:auto; font-size:13px; color:#bfe9ff; line-height:1.55}
+code.inline{background:#0b1322; border:1px solid var(--line); padding:1px 6px; border-radius:6px; font-size:.9em; color:#bfe9ff}
+.steps{counter-reset:step; display:grid; gap:14px}
+.step{position:relative; padding:18px 18px 18px 62px; border:1px solid var(--line); border-radius:15px; background:rgba(15,23,38,.7)}
+.step:before{counter-increment:step; content:counter(step); position:absolute; left:18px; top:18px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; color:#04121a; background:linear-gradient(135deg,var(--cyan),var(--green))}
+.step p{margin:4px 0 0; color:var(--muted); font-size:14px}
+dl.docs{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin:0}
+dl.docs a{display:block; padding:13px 15px; border:1px solid var(--line); border-radius:12px; background:rgba(15,23,38,.7); color:#d8e6f8; font-size:14px}
+dl.docs a:hover{border-color:#35507a; text-decoration:none; background:var(--panel2)}
+dl.docs small{display:block; color:var(--muted); font-size:12px; margin-top:2px}
+footer{padding:42px 0 56px; color:var(--muted); font-size:13.5px}
+footer .wrap{display:flex; gap:20px; flex-wrap:wrap; justify-content:space-between; align-items:flex-start}
+footer a{color:#c9d8ee}
+@media(max-width:960px){
+  .hero-grid,.split{grid-template-columns:1fr}
+  .g4,.app-grid,.shot-grid{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(2,1fr)}
+  nav.main{display:none}
+}
+@media(max-width:620px){
+  .g2,.g3,.g4,.app-grid,dl.docs,.stats,.shot-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .shot-row{grid-template-columns:1fr}
+  section{padding:54px 0}
+  .hero{padding:56px 0 46px}
+  .top .wrap{height:60px}
+  .top-cta .btn:not(.primary){display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span><span>Prime Harmattan OS<small>VERSION 1.0.2 &middot; HARMATTAN 1.2</small></span></div>
+    <nav class="main">
+      <a href="#screenshots">Screenshots</a>
+      <a href="#overview">Overview</a>
+      <a href="#features">Features</a>
+      <a href="#apps">Apps</a>
+      <a href="#firewall">Firewall</a>
+      <a href="#ai">Prime AI</a>
+      <a href="#android">Android</a>
+      <a href="#hardware">Phones</a>
+      <a href="#install">Install</a>
+      <a href="#status">Status</a>
+      <a href="#docs">Docs</a>
+    </nav>
+    <div class="top-cta">
+      <a class="btn primary small" href="preview.html">Open UI preview</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill">Privacy-first Linux phone OS &middot; <b>Pixel &amp; Motorola Signature 27</b></span>
+      <h1>A private phone OS with the Harmattan touch.</h1>
+      <p class="lead">Prime Harmattan OS is a Linux mobile operating system for ARM64 phones. It is built on a MeeGo Harmattan 1.2-inspired Qt6/QML shell. It has a local recursive DNS firewall, offline AI with 12 agents, built-in dual-boot and Android app support through Waydroid.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#screenshots">See real screenshots</a>
+        <a class="btn" href="preview.html">Open the UI preview</a>
+        <a class="btn ghost" href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub repository</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong>Zero</strong><span>third-party DNS</span></div>
+        <div class="stat"><strong>12</strong><span>AI agents offline</span></div>
+        <div class="stat"><strong>3 panes</strong><span>Harmattan swipe UI</span></div>
+        <div class="stat"><strong>Android 7-17</strong><span>Waydroid support</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="shot-card">
+        <img src="media/os-home.jpg" alt="Prime Harmattan OS QML shell home screen">
+        <div class="caption">Prime Shell application grid. Real screenshot of the QML shell code, rendered with Qt 6.</div>
+      </div>
+      <div class="shot-row">
+        <img src="media/os-lock.jpg" alt="Prime Harmattan OS lock screen">
+        <img src="media/os-status.jpg" alt="Prime Harmattan OS status pull-down menu">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="wrap">
+    <span class="eyebrow">Screenshots</span>
+    <h2>Real screenshots of the QML shell</h2>
+    <p class="sub">These are real screenshots of the Prime Shell QML code (<code class="inline">ui/qml/main.qml</code> and <code class="inline">PrimeAvatar.qml</code>), rendered with Qt 6. They are not HTML mockups and not generated pictures. The browser preview at <code class="inline">preview.html</code> is a separate UI mockup for desktop browsers.</p>
+    <div class="shot-grid">
+      <figure><img src="media/os-home.jpg" alt="Applications launcher"><figcaption>Applications launcher with the neon notch and bottom switch bar.</figcaption></figure>
+      <figure><img src="media/os-lock.jpg" alt="Lock screen with Spectrum wallpaper"><figcaption>Lock screen: separate Spectrum wallpaper, clock, notifications and the Emergency Call button in the unlock panel.</figcaption></figure>
+      <figure><img src="media/os-spectrum.jpg" alt="Home screen with Spectrum wallpaper"><figcaption>Applications pane with the new Spectrum wallpaper.</figcaption></figure>
+      <figure><img src="media/os-status.jpg" alt="Harmattan status pull-down menu"><figcaption>Pull-down status menu with quick toggles, brightness, volume and Prime Firewall modes.</figcaption></figure>
+      <figure><img src="media/os-phone.jpg" alt="Phone dial pad app"><figcaption>Phone app: dial pad, recents and contacts.</figcaption></figure>
+      <figure><img src="media/os-backup.jpg" alt="Backup app"><figcaption>Backup app. On the phone it calls <code class="inline">/usr/bin/prime-backup</code> through primed; this render has no primed daemon, so the list is empty.</figcaption></figure>
+      <figure><img src="media/os-avatar.jpg" alt="Prime Assistant animated avatar"><figcaption>Prime Assistant popup with the clean animated male avatar for English. The female avatar shows for Asante Twi; both have mouth sync and facial expressions. No photo images.</figcaption></figure>
+    </div>
+    <div class="note">The OS image runs on supported ARM64 phones only. It does not run on Windows or on a PC desktop. Build it on a Linux host.</div>
+  </div>
+</section>
+
+<section id="overview">
+  <div class="wrap">
+    <span class="eyebrow">Overview</span>
+    <h2>Three pillars hold the OS together</h2>
+    <p class="sub">Prime Harmattan OS joins a small Linux core, a gesture-driven Harmattan shell and a strict firewall into one phone system. Target phones are Google Pixel (6-10) and Motorola Signature 27. Infinix Smart 20 and other ARM64 GKI phones can also run it with a device profile.</p>
+    <div class="grid g3">
+      <div class="card">
+        <div class="ico">&#9881;</div>
+        <h3>Linux kernel layer</h3>
+        <p>Latest mainline ARM64 Linux kernel for phones, with nftables, DRM/KMS, Wayland and a small, fast footprint. No Google services are needed for the OS to work.</p>
+      </div>
+      <div class="card green">
+        <div class="ico">&#9635;</div>
+        <h3>Harmattan UI shell</h3>
+        <p>Three-pane swipe between Events, Applications and Open Applications. Pull-down status menu, event feed, neon notch and a bottom switch bar.</p>
+      </div>
+      <div class="card amber">
+        <div class="ico">&#128737;</div>
+        <h3>Prime Firewall</h3>
+        <p>Kernel and DNS anti-tracking. All DNS stays on the device through Unbound, with per-company blocklists and per-app prompts to the Prime Operator.</p>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card violet">
+        <div class="ico">&#129302;</div>
+        <h3>Offline AI</h3>
+        <p>Prime-1, Phi-4-mini-instruct and Ministral-3-3B run locally through llama.cpp. The animated avatar and voices work with no network.</p>
+      </div>
+      <div class="card pink">
+        <div class="ico">&#128241;</div>
+        <h3>Android apps</h3>
+        <p>Waydroid runs Android 7 to 17 in a sandbox. The Play Store works only while sandboxing is on, and Google traffic passes through Prime Firewall.</p>
+      </div>
+      <div class="card">
+        <div class="ico">&#8646;</div>
+        <h3>Built-in dual-boot</h3>
+        <p>A dual-boot image and boot menu let the phone start either the installed Android system or Prime Harmattan OS. Pixel 7+ and Motorola Signature 27 use <code class="inline">init_boot.img</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <span class="eyebrow">Features</span>
+    <h2>What the OS can do</h2>
+    <p class="sub">This page separates features that run in the OS code from features that still need a phone hardware test.</p>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Harmattan shell and gestures</h3>
+        <ul class="clean">
+          <li>Three home panes: Events, Applications, Open Applications</li>
+          <li>Neon notch with pane dots and Prime Assistant hold</li>
+          <li>Bottom switch bar for quick app switching</li>
+          <li>Pull-down status menu with quick toggles</li>
+          <li>Notch shows on all home panes, hides on lock screen and in apps <span class="badge">Fixed</span></li>
+          <li>First-boot tutorial and replay from Settings <span class="badge">Fixed</span></li>
+          <li>Full-screen on phones (Pixel, Motorola Signature 27)</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h3>Lock screen and security</h3>
+        <ul class="clean">
+          <li>Separate lock wallpaper with 9 choices including Spectrum <span class="badge">Fixed</span></li>
+          <li>Emergency dialer opens above the lock screen without unlocking <span class="badge">Fixed</span></li>
+          <li>Clock styles: Minimal, Bold, Compact, Analog</li>
+          <li>Owner message and notification privacy</li>
+          <li>PIN and password lock; face unlock and fingerprint need device drivers</li>
+          <li>Always-on display with dim clock and notification dots</li>
+        </ul>
+      </div>
+      <div class="card amber">
+        <h3>Privacy and firewall</h3>
+        <ul class="clean">
+          <li>Local recursive DNS on 127.0.0.1 with DNSSEC</li>
+          <li>Blocks outbound DNS over TLS and known DoH resolvers</li>
+          <li>Blocklists: Google, Meta, Microsoft, Amazon, Apple, ByteDance</li>
+          <li>Modes: strict, balanced, audit, panic</li>
+          <li>Per-app allow or block prompts for the Prime Operator</li>
+          <li>LUKS2 storage encryption: AES-256-XTS and Argon2id</li>
+        </ul>
+      </div>
+      <div class="card violet">
+        <h3>Connectivity and input</h3>
+        <ul class="clean">
+          <li>Wi-Fi with WPA3 and Private DNS 127.0.0.1</li>
+          <li>Bluetooth with aptX Adaptive; 5G, 4G and 3G cellular</li>
+          <li>Hotspot, airplane mode and Prime VPN (WireGuard)</li>
+          <li>SIM services (USSD) sent through ModemManager (mmcli) <span class="badge">New</span></li>
+          <li>NFC: real tag reads with libnfc (nfc-list) and neard power/beam through prime-nfc <span class="badge">Added</span></li>
+          <li>Cast screen (Miracast): Wi-Fi P2P display scan and connect through prime-cast (wpa_supplicant) <span class="badge">Added</span></li>
+        </ul>
+      </div>
+      <div class="card pink">
+        <h3>Prime Keyboard and languages</h3>
+        <ul class="clean">
+          <li>English and Asante Twi with T9 predictive text</li>
+          <li>Emoji, GIF and clipboard panel; voice typing</li>
+          <li>Input moves above the keyboard and emoji panel <span class="badge">Fixed</span></li>
+          <li>One-hand mode and key haptics</li>
+          <li>12 system languages, English default</li>
+          <li>Offline voices: English (Male, Piper) and Asante Twi (female)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Family, backup and everyday tools</h3>
+        <ul class="clean">
+          <li>Kids Mode limits apps and needs the parent PIN or password to leave <span class="badge">Fixed</span></li>
+          <li>Backup uses <code class="inline">/usr/bin/prime-backup</code>, AES-256 via openssl and a systemd timer <span class="badge">New</span></li>
+          <li>Maps drag with inertia and momentum <span class="badge">Fixed</span></li>
+          <li>Satellite SOS in Maps</li>
+          <li>Screen time warnings at 3, 5, 7 and 10 hours</li>
+          <li>12 offline AI agents with animated avatar and voice</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="apps">
+  <div class="wrap">
+    <span class="eyebrow">App ecosystem</span>
+    <h2>Apps built for the phone</h2>
+    <p class="sub">Native Qt6/QML apps cover communication, work, media, security and AI. No Android packages are bundled in the repository or the website; Android apps are installed on the phone from the Play Store or local files.</p>
+    <h3 style="margin-top:26px; color:var(--cyan)">Communication</h3>
+    <div class="app-grid" style="margin-top:10px">
+      <div class="app"><strong>Phone</strong><span>Dial pad, recents, call screen</span></div>
+      <div class="app"><strong>Contacts</strong><span>Add, edit, delete, search, avatars</span></div>
+      <div class="app"><strong>Messaging</strong><span>SMS and RCS threads, typing state</span></div>
+      <div class="app"><strong>Mail</strong><span>Inbox, compose, read state</span></div>
+    </div>
+    <h3 style="margin-top:26px; color:var(--cyan)">Productivity and system</h3>
+    <div class="app-grid" style="margin-top:10px">
+      <div class="app"><strong>Terminal</strong><span>Shell, prime-ctl, firewall commands</span></div>
+      <div class="app"><strong>Files</strong><span>Local storage browser and stats</span></div>
+      <div class="app"><strong>Calculator</strong><span>Standard and scientific</span></div>
+      <div class="app"><strong>Clock</strong><span>Alarms, stopwatch, timer, world clock</span></div>
+      <div class="app"><strong>Calendar</strong><span>Month view and events</span></div>
+      <div class="app"><strong>Notes</strong><span>Local notes with timestamps</span></div>
+      <div class="app"><strong>Settings</strong><span>System configuration</span></div>
+      <div class="app"><strong>Backup</strong><span>Real tar.gz + AES-256 backup, restore, timer</span></div>
+    </div>
+    <h3 style="margin-top:26px; color:var(--cyan)">Media and location</h3>
+    <div class="app-grid" style="margin-top:10px">
+      <div class="app"><strong>Camera</strong><span>Photo and video, flash, filters</span></div>
+      <div class="app"><strong>Gallery</strong><span>Viewer, albums, edit tools</span></div>
+      <div class="app"><strong>Music</strong><span>Offline player, playlists, equalizer</span></div>
+      <div class="app"><strong>Weather</strong><span>Current conditions and forecast</span></div>
+      <div class="app"><strong>Maps</strong><span>Offline places, drag inertia, routes, SOS</span></div>
+    </div>
+    <h3 style="margin-top:26px; color:var(--cyan)">Web and AI</h3>
+    <div class="app-grid" style="margin-top:10px">
+      <div class="app"><strong>Web</strong><span>Tabs, bookmarks, history, reader mode</span></div>
+      <div class="app"><strong>Prime AOS</strong><span>12 agents, offline models, animated avatar</span></div>
+      <div class="app"><strong>Scanner</strong><span>QR and barcode scanning</span></div>
+      <div class="app"><strong>NFC</strong><span>Real tag reads, beam and lock payment</span></div>
+      <div class="app"><strong>Chess</strong><span>Prime Operator (White) vs black engine</span></div>
+    </div>
+    <h3 style="margin-top:26px; color:var(--cyan)">Security and privacy</h3>
+    <div class="app-grid" style="margin-top:10px">
+      <div class="app"><strong>Prime Firewall</strong><span>Packet and DNS control, logs</span></div>
+      <div class="app"><strong>Vault</strong><span>Encrypted notes and secrets</span></div>
+      <div class="app"><strong>System Monitor</strong><span>CPU, RAM, zRAM, storage, services</span></div>
+      <div class="app"><strong>Kids Mode</strong><span>Child-safe launcher with parent PIN/password gate</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="firewall">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Prime Firewall</span>
+      <h2>Privacy that starts at the kernel</h2>
+      <p class="sub">Most systems send DNS requests to a company resolver. Prime Harmattan OS keeps every lookup on the phone and blocks other programs from reaching outside DNS services.</p>
+      <div class="note">Turning the Play Store sandbox off stops the Play Store at once. Android traffic still passes through Prime Firewall and local Unbound DNS.</div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>Local DNS</h3><p>Unbound on 127.0.0.1 with DNSSEC. No third-party resolver is used.</p></div>
+      <div class="card"><h3>DNS lock</h3><p>nftables drops outbound port 53 and 853 from programs other than Unbound, and blocks known DoH resolvers.</p></div>
+      <div class="card"><h3>Company lists</h3><p>Google/Alphabet, Meta, Microsoft, Amazon, Apple and ByteDance, plus security threats and custom allow lists.</p></div>
+      <div class="card"><h3>Four modes</h3><p>Strict blocks tracker companies. Balanced allows core services. Audit logs only. Panic blocks all company traffic.</p></div>
+      <div class="card"><h3>Operator prompts</h3><p>Each app request can ask the Prime Operator to allow or block the connection.</p></div>
+      <div class="card"><h3>Encryption</h3><p>LUKS2 full-disk encryption with AES-256-XTS and Argon2id key derivation.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="ai">
+  <div class="wrap">
+    <span class="eyebrow">Prime AI system</span>
+    <h2>An assistant that runs on the phone</h2>
+    <p class="sub">Prime-1, Phi-4-mini-instruct and Ministral-3-3B-Instruct run offline through llama.cpp. The clean animated avatar shows mouth sync, blinking, gaze and facial expressions: male for English, female for Asante Twi. No photo images are used. The voices speak English and Asante Twi without a network.</p>
+    <div class="grid g3">
+      <div class="card">
+        <div class="ico">&#129302;</div>
+        <h3>Models</h3>
+        <ul class="clean">
+          <li>Prime-1 (built in)</li>
+          <li>Phi-4-mini-instruct, Q4_K_M</li>
+          <li>Ministral-3-3B-Instruct, Q4_K_M</li>
+          <li>GGUF files through llama.cpp</li>
+          <li>No network needed</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <div class="ico">&#128172;</div>
+        <h3>Voices</h3>
+        <ul class="clean">
+          <li>English (Male) with Piper, en_US-ryan-high</li>
+          <li>Asante Twi (female) with sherpa-onnx</li>
+          <li>Voice chat and offline speech input</li>
+          <li>Prime Keyboard voice typing</li>
+        </ul>
+      </div>
+      <div class="card violet">
+        <div class="ico">&#128065;</div>
+        <h3>Animated avatar and vision</h3>
+        <ul class="clean">
+          <li>Prime-E animated avatar with mouth sync (male English, female Asante Twi)</li>
+          <li>Drawn on a Canvas: no photo or video images</li>
+          <li>Facial expressions, blinking and gaze</li>
+          <li>Vision mode with the camera</li>
+          <li>System control with operator approval</li>
+          <li>Screen time monitor with brain-health warnings</li>
+        </ul>
+      </div>
+    </div>
+    <h3 style="margin-top:30px">The 12 agents</h3>
+    <div class="table-wrap" style="margin-top:10px">
+      <table>
+        <thead><tr><th>Agent</th><th>Role</th><th>Agent</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Prime-1 Generator</strong></td><td>Text, images and audio</td><td><strong>Prime-E</strong></td><td>Assistant with animated avatar</td></tr>
+          <tr><td><strong>Developer</strong></td><td>Code writing and debugging</td><td><strong>Security</strong></td><td>Ethical security testing</td></tr>
+          <tr><td><strong>Researcher</strong></td><td>Local web research</td><td><strong>Planner</strong></td><td>Tasks and reminders</td></tr>
+          <tr><td><strong>Writer</strong></td><td>Content creation</td><td><strong>Analyst</strong></td><td>Local data reading</td></tr>
+          <tr><td><strong>Tuner</strong></td><td>OS tuning and cache cleaning</td><td><strong>Mentor</strong></td><td>Learning help</td></tr>
+          <tr><td><strong>Health</strong></td><td>Wellness tracking</td><td><strong>Finance</strong></td><td>Budget tracking</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="android">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Android runtime</span>
+      <h2>Android apps in a sandbox</h2>
+      <p class="sub">Waydroid gives Prime Harmattan OS a sandboxed Android container with versions from Android 7 (API 24) to Android 17 (API 37).</p>
+      <ul class="clean">
+        <li>Play Store runs only when the sandbox is ON</li>
+        <li>Turning the sandbox off stops the Play Store at once</li>
+        <li>Google traffic goes through Prime Firewall and local Unbound DNS</li>
+        <li>Scoped app permissions: storage, camera, microphone, location</li>
+        <li>Apps install on the phone from the Play Store or local files</li>
+        <li>No Android app packages are shipped in the repository or the website</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Device profiles and control</h3>
+      <p>The runtime detects the phone and loads a profile for Google Pixel, Motorola Signature 27, Infinix Smart 20 or a generic ARM64 GKI phone.</p>
+      <pre class="code">prime-android-setup setup
+prime-android-setup start
+prime-android-ctl status
+prime-pkg-installer install /path/to/app.pkg
+prime-android-ctl launch com.example.app</pre>
+      <div class="note">Waydroid needs Linux <code class="inline">binderfs</code> and Wayland on the phone. The browser preview does not run Android apps.</div>
+    </div>
+  </div>
+</section>
+
+<section id="hardware">
+  <div class="wrap">
+    <span class="eyebrow">Phones</span>
+    <h2>Phones that run Prime Harmattan OS</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr></thead>
+        <tbody>
+          <tr><td><strong>CPU</strong></td><td>64-bit ARM64, 2 cores</td><td>4 or more cores</td></tr>
+          <tr><td><strong>RAM</strong></td><td>2 GB</td><td>4 GB or more</td></tr>
+          <tr><td><strong>Storage</strong></td><td>8 GB free</td><td>16 GB or more free</td></tr>
+          <tr><td><strong>Display</strong></td><td>1280 x 720</td><td>1920 x 1080 or more</td></tr>
+          <tr><td><strong>Input</strong></td><td>Touch screen</td><td>10-point touch</td></tr>
+          <tr><td><strong>GPU</strong></td><td>DRM/KMS compatible</td><td>DRM/KMS with hardware compositing</td></tr>
+          <tr><td><strong>Phone</strong></td><td>ARM64 Android phone with unlocked bootloader, or root (Magisk/KernelSU) for dual-boot</td><td>Google Pixel (6-10) or Motorola Signature 27</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid g3" style="margin-top:16px">
+      <div class="card"><h3>Google Pixel</h3><p>Pixel 6 uses boot.img. Pixel 7, 8, 9 and 10 use init_boot.img (header v4). Clean official bootloader unlock flow.</p></div>
+      <div class="card"><h3>Motorola Signature 27</h3><p>Profile: <code class="inline">motorola-signature-27.conf</code>. Uses init_boot.img (header v4). Unlock key from Motorola's official portal.</p></div>
+      <div class="card"><h3>Other ARM64 phones</h3><p>Infinix Smart 20 (Helio G81) and other generic ARM64 GKI phones through device profiles.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap split">
+    <div>
+      <span class="eyebrow">Install and build</span>
+      <h2>From Linux host to phone</h2>
+      <p class="sub">Build the OS on a Linux host with the Android build tools. The project uses a Buildroot external tree. Build the ARM64 phone image, copy the root filesystem to the phone and flash the dual-boot image with <code class="inline">fastboot</code>.</p>
+      <div class="note">The OS does not run on Windows or on a PC desktop. Large files over 100 MB are not on GitHub: two AI models and the English (Male) voice. The build uses them if they are in the project folder; the OS still boots without them.</div>
+    </div>
+    <div class="steps">
+      <div class="step"><h3>Get the repository on Linux</h3><p>Clone <code class="inline">PHOS-source/Prime-Harmattan-OS-1.0</code> on a Linux host with <code class="inline">adb</code>, <code class="inline">fastboot</code>, <code class="inline">mkbootimg</code> and Buildroot dependencies.</p></div>
+      <div class="step"><h3>Add the optional models and voice</h3><p>Put Phi-4-mini-instruct, Ministral-3-3B-Instruct and <code class="inline">en_US-ryan-high.onnx</code> in the folders listed in the download guide.</p></div>
+      <div class="step"><h3>Build the phone OS</h3><p>Run <code class="inline">make build</code> (same as <code class="inline">make build-android</code>) for Pixel or Motorola Signature 27 output.</p></div>
+      <div class="step"><h3>Flash or dual-boot</h3><p>Copy <code class="inline">prime-os-rootfs.img</code> to <code class="inline">/sdcard/PrimeOS/</code>, then flash <code class="inline">boot-dualboot-prime-os.img</code> or <code class="inline">init_boot-dualboot-prime-os.img</code> built from your stock image.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <span class="eyebrow">Comparison</span>
+    <h2>How it compares</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Feature</th><th>Prime Harmattan OS</th><th>Android 14</th><th>iOS 18</th><th>Ubuntu Touch</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Privacy DNS</strong></td><td>Local recursive</td><td>Optional</td><td>Optional</td><td>Standard</td></tr>
+          <tr><td><strong>Zero telemetry</strong></td><td><span class="badge">Yes</span></td><td>No</td><td>No</td><td>Yes</td></tr>
+          <tr><td><strong>Android apps</strong></td><td>Waydroid</td><td>Native</td><td>No</td><td>Outdated</td></tr>
+          <tr><td><strong>Offline AI</strong></td><td>Local models</td><td>Cloud</td><td>Cloud</td><td>No</td></tr>
+          <tr><td><strong>Company blocklists</strong></td><td>Built in</td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><td><strong>Dual-boot</strong></td><td>Built in</td><td>Third-party</td><td>No</td><td>No</td></tr>
+          <tr><td><strong>Swipe navigation</strong></td><td>3 panes</td><td>2 panes</td><td>1 pane</td><td>Edge</td></tr>
+          <tr><td><strong>Emergency dialer</strong></td><td><span class="badge">Yes</span></td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="status">
+  <div class="wrap">
+    <span class="eyebrow">Status</span>
+    <h2>What is fixed and what is added</h2>
+    <p class="sub">Version 1.0.2. Fixed items were changed in the QML OS files first, then in the HTML preview. UI items are real QML behaviour. Features that need phone hardware are added in code and still need a test on the phone.</p>
+    <div class="grid g3">
+      <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 9 choices including Spectrum, saved in personalization.</p></div>
+      <div class="card"><h3>Animated avatars <span class="badge">New</span></h3><p>Clean Canvas avatar with mouth sync and facial expressions. Male avatar for English, female avatar for Asante Twi. No photo images.</p></div>
+      <div class="card"><h3>Spectrum wallpaper <span class="badge">New</span></h3><p>Clean blue glass sphere wallpaper with the RedNote tag and ID removed. Added to Settings and lock wallpaper choices.</p></div>
+      <div class="card"><h3>Emergency Call <span class="badge">Fixed</span></h3><p>Emergency Call stays in the unlock panel. The QML panel height now includes its padding, and the preview always shows the button in lock mode.</p></div>
+      <div class="card"><h3>Emergency dialer <span class="badge">Fixed</span></h3><p>Dial pad opens above the lock screen and does not unlock the phone.</p></div>
+      <div class="card"><h3>Notch <span class="badge">Fixed</span></h3><p>Visible on all three home panes; hidden on the lock screen and inside apps.</p></div>
+      <div class="card"><h3>Keyboard overlap <span class="badge">Fixed</span></h3><p>Input moves above the keyboard and emoji/GIF panel on small screens.</p></div>
+      <div class="card"><h3>Map inertia <span class="badge">Fixed</span></h3><p>Maps drag with momentum, plus arrow panning and zoom.</p></div>
+      <div class="card"><h3>First-boot tutorial <span class="badge">Fixed</span></h3><p>Four-step tour of the panes, switch bar, notch and lock screen.</p></div>
+      <div class="card"><h3>Kids Mode <span class="badge">Fixed</span></h3><p>Child-safe launcher and switcher; turning it off needs the parent PIN or password.</p></div>
+      <div class="card"><h3>Backup app <span class="badge">Added</span></h3><p>QML app calls real <code class="inline">/usr/bin/prime-backup</code>: tar.gz, AES-256 with openssl, restore and systemd timer. Needs a phone test.</p></div>
+      <div class="card"><h3>SIM services (USSD) <span class="badge">Added</span></h3><p>Settings sends a USSD code through ModemManager (mmcli) and shows the real reply. Needs a phone test and ModemManager installed.</p></div>
+      <div class="card"><h3>Bundled packages <span class="badge">Fixed</span></h3><p>Android app packages and APK wrapper screens removed from the OS, scripts, preview and docs.</p></div>
+      <div class="card"><h3>Windows / PC target <span class="badge">Fixed</span></h3><p>Removed. The OS targets Pixel and Motorola Signature 27 (ARM64 phones) only.</p></div>
+      <div class="card"><h3>Chess engine <span class="badge">Added</span></h3><p>New Chess app with legal moves, castling, en passant, promotion, check/checkmate and a 2-ply engine. White is the Prime Operator (human); Black plays on its own.</p></div>
+    </div>
+    <h3 style="margin-top:34px">Still open</h3>
+    <p class="sub">This was the earlier open list. <strong>All added to the OS.</strong> Every item below now has real helper code, QML screens through <code class="inline">primed</code>, and a preview mirror where the browser allows it.</p>
+    <div class="grid g3" style="margin-top:12px">
+      <div class="card"><h3>NFC <span class="badge">Added</span></h3><p><code class="inline">prime-nfc</code>: real tag reads with libnfc (nfc-list), neard power/beam, real tag list.</p></div>
+      <div class="card"><h3>Cast screen <span class="badge">Added</span></h3><p><code class="inline">prime-cast</code>: Miracast display scan and connect over wpa_supplicant Wi-Fi P2P.</p></div>
+      <div class="card"><h3>Biometrics <span class="badge">Added</span></h3><p><code class="inline">prime-biometric</code>: fingerprint with fprintd and face unlock with howdy.</p></div>
+      <div class="card"><h3>Call recording <span class="badge">Added</span></h3><p><code class="inline">prime-callrec</code> records call audio (parecord / pw-record / arecord) with a Record call button in Phone.</p></div>
+      <div class="card"><h3>USB OTG and F-Droid <span class="badge">Added</span></h3><p><code class="inline">prime-otg</code> lists and mounts USB storage. <code class="inline">prime-stores</code> downloads F-Droid and Aurora Store and installs them with Waydroid.</p></div>
+      <div class="card"><h3>Maps voice guidance <span class="badge">Added</span></h3><p><code class="inline">prime-navvoice</code> speaks route instructions with the offline Piper voice through PipeWire, PulseAudio or ALSA.</p></div>
+      <div class="card"><h3>Camera modes <span class="badge">Added</span></h3><p>Portrait, HDR (-1/0/+1 EV bracket), Night (+2 EV), Video and Slow motion (120 fps) in the QML Camera.</p></div>
+      <div class="card"><h3>Gallery extras <span class="badge">Added</span></h3><p><code class="inline">prime-gallery</code>: auto-tagging from EXIF metadata and pixel colour, plus cloud sync with rclone.</p></div>
+      <div class="card"><h3>Hardware tests <span class="badge amber">Phone test</span></h3><p>NFC, Miracast with a TV, fprintd/howdy, audio recording, USB drive, Waydroid store install, offline voice, camera modes and rclone sync need a test on a real Pixel or Motorola Signature 27.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="docs">
+  <div class="wrap">
+    <span class="eyebrow">Documentation</span>
+    <h2>Read the full guides</h2>
+    <p class="sub">All documentation lives in the <code class="inline">docs/</code> folder of the repository.</p>
+    <dl class="docs">
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/Prime_Harmattan_OS_ANALYSIS.md" target="_blank" rel="noopener">Comprehensive OS analysis<small>Design, apps, settings, AI, hardware, comparison</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/FINAL_REPORT.md" target="_blank" rel="noopener">Final analysis report<small>App audit, fixes, readiness, docs index</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/BUG_FIXES_AND_IMPROVEMENTS.md" target="_blank" rel="noopener">Bug fixes and improvements<small>Issues and requirements from the audit</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/NEW_FEATURES_GUIDE.md" target="_blank" rel="noopener">New features guide<small>How to use added features</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/SETUP_AND_RUN_PRIME_HARMATTAN_OS.md" target="_blank" rel="noopener">Setup and run guide<small>Build, run, dual-boot and media copy</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/ANDROID_AND_INFINIX_SMART_20.md" target="_blank" rel="noopener">Android phone install guide<small>Phone install and dual-boot steps</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/DOWNLOAD_MODELS_AND_MALE_VOICE.md" target="_blank" rel="noopener">Download models and male voice<small>Files, hashes, folders and build checks</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/CODE_SIGNING_AND_UPDATE_SERVER.md" target="_blank" rel="noopener">Code signing and update server<small>Signing keys and update flow</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/GESTURES_AND_INPUT.md" target="_blank" rel="noopener">Gestures and input<small>Touch, gestures and tuning</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/REPO_WIKI.md" target="_blank" rel="noopener">Repository wiki<small>Folder map and project structure</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/WEBSITE_AND_PREVIEW.md" target="_blank" rel="noopener">Website and preview notes<small>Website, screenshots and mirror rules</small></a>
+      <a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0/blob/main/docs/CHANGELOG_FIXES.md" target="_blank" rel="noopener">Change log<small>List of fixes and document changes</small></a>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <div class="brand" style="margin-bottom:10px"><span class="dot"></span><span>Prime Harmattan OS 1.0</span></div>
+      <div>Privacy-first Linux phone OS for Pixel and Motorola Signature 27. Harmattan 1.2 UI. Version 1.0.2, December 2026.</div>
+    </div>
+    <div>
+      <div><a href="preview.html">UI preview (mockup)</a></div>
+      <div><a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub: PHOS-source/Prime-Harmattan-OS-1.0</a></div>
+      <div><a href="#overview">Back to top</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
