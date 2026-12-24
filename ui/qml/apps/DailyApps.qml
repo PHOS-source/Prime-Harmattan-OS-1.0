@@ -3324,8 +3324,8 @@ Rectangle {
             property string query: ""
             property var items: [
                 { name: "prime-os-rootfs.img", path: "/sdcard/PrimeOS/prime-os-rootfs.img", kind: "IMG" },
-                { name: "cyberface-female.jpg", path: "ui/qml/assets/cyberface-female.jpg", kind: "IMG" },
-                { name: "cyberface-male.jpg", path: "ui/qml/assets/cyberface-male.jpg", kind: "IMG" },
+                { name: "spectrum.png", path: "ui/qml/assets/wallpapers/spectrum.png", kind: "IMG" },
+                { name: "aurora-night.png", path: "ui/qml/assets/wallpapers/aurora-night.png", kind: "IMG" },
                 { name: "prime-firewall.conf", path: "/etc/prime-firewall/prime-firewall.conf", kind: "CFG" },
                 { name: "unbound.conf", path: "/etc/unbound/unbound.conf", kind: "CFG" },
                 { name: "sandbox.conf", path: "/etc/prime/sandbox.conf", kind: "CFG" },

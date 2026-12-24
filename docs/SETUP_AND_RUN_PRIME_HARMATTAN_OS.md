@@ -11,8 +11,9 @@ The OS runs only on ARM64 phones. It does not run on Windows or on a PC desktop.
 | Path | Purpose |
 |---|---|
 | `ui/qml/` | Primary Qt 6 / QML shell (edit here first, then mirror to `preview/index.html`) |
-| `ui/qml/assets/` | Prime-E cyberface portraits and wallpapers |
-| `ui/qml/components/PrimeAssistantPopup.qml` | Interactive Prime-1 + Prime-E audiovisual cyberface popup |
+| `ui/qml/assets/` | Wallpapers including Spectrum |
+| `ui/qml/components/PrimeAssistantPopup.qml` | Interactive Prime-1 + Prime-E popup with the animated avatar |
+| `ui/qml/components/PrimeAvatar.qml` | Canvas animated avatar: mouth sync, expressions, male and female variants |
 | `preview/index.html` | Browser UI mockup (not the OS) |
 | `android-runtime/` | Waydroid setup, `prime-device-detect.sh`, `prime-runtime-setup.sh`, `device-profiles/` |
 | `dualboot/` | `prime-dualboot` hook manager, `init` initramfs switcher, `prime-bootmenu.c` chooser |
@@ -206,16 +207,16 @@ The script uses the Qt `offscreen` platform.
 
 ---
 
-## 8. Prime-E Cyberface Assistant, Gestures & Security
+## 8. Prime-E Animated Avatar Assistant, Gestures & Security
 
 - **Gestures:**
   - **Swipe left or right inside any app** → moves to **Open Applications**.
   - **Swipe left or right on the bottom gesture bar** → switches between open apps.
   - **Swipe down from the top of an app** → quits the app.
   - **Touch and hold the green neon notch** → opens **Prime Assistant** (`Prime-1 + Prime-E`) and speaks aloud.
-- **Prime-E Audiovisual Cyberface:**
-  - English (Male) voice displays the male cyberface; Asante Twi displays the female cyberface.
-  - Animated cyberface files `cyberface-male.mp4` / `cyberface-female.mp4` play when present; otherwise a procedural animation drives the still.
+- **Prime-E Animated Avatar:**
+  - English (Male) voice displays the male animated avatar; Asante Twi displays the female animated avatar.
+  - The avatar is drawn live on a Canvas by `PrimeAvatar.qml`. It has no photo or video files. The mouth moves in sync with speech, and the face shows expressions for idle, listening, thinking, seeing and speaking, plus blinking and gaze.
   - Inline keyboard: the keyboard button in the assistant opens the Gboard-style Prime Keyboard inline.
 - **Security, Firewall & Encryption:**
   - `prime-firewall`, `prime-sandbox`, `prime-encrypt`, `99-prime-hardening.conf` as described in the analysis doc.
@@ -228,7 +229,7 @@ The script uses the Qt `offscreen` platform.
 
 - **Procedural boot animation:** `ui/qml/components/BootAnimation.qml` renders a starfield, glowing globe and Harmattan horizon glow with the progress bar, boot log and Tap to skip.
 - **Languages:** English (default), Asante Twi, Hausa, Yoruba, Swahili, French, Spanish, Portuguese, German, Arabic, Chinese, Hindi.
-- **Wallpapers:** Settings → Appearance & Theme → Wallpaper shows generated thumbnails (`harmattan-bokeh`, `midnight-ocean`, `aurora-night`, `solar-dawn`).
+- **Wallpapers:** Settings → Appearance & Theme → Wallpaper shows generated thumbnails (`harmattan-bokeh`, `midnight-ocean`, `aurora-night`, `solar-dawn`, `spectrum`). Spectrum is the clean blue glass sphere image.
 
 ---
 

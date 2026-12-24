@@ -112,6 +112,12 @@ $RequiredFiles = @(
     "buildroot\package\prime-system\prime-system.mk",
     "tests\test-system.sh",
     "ui\qml\apps\ChessApp.qml",
+    "ui\qml\components\PrimeAvatar.qml",
+    "ui\qml\assets\wallpapers\spectrum.png",
+    "preview\assets\wallpapers\spectrum.png",
+    "site\public\assets\wallpapers\spectrum.png",
+    "site\public\media\os-avatar.jpg",
+    "site\public\media\os-spectrum.jpg",
     "system\usr\bin\prime-nfc",
     "system\usr\bin\prime-cast",
     "system\usr\bin\prime-biometric",
@@ -834,6 +840,49 @@ Assert-Check "Docs list all former open features under Still open as added to th
         if (-not ($t -match 'All added to the OS')) { $ok = $false }
     }
     $ok
+}
+
+Assert-Check "Animated avatars, Spectrum wallpaper and Emergency Call are complete; old cyberface files are gone" {
+    $avatar = Get-Content (Join-Path $Root "ui\\qml\\components\\PrimeAvatar.qml") -Raw -Encoding UTF8
+    $popup = Get-Content (Join-Path $Root "ui\\qml\\components\\PrimeAssistantPopup.qml") -Raw -Encoding UTF8
+    $aos = Get-Content (Join-Path $Root "ui\\qml\\apps\\PrimeAOSApp.qml") -Raw -Encoding UTF8
+    $lock = Get-Content (Join-Path $Root "ui\\qml\\components\\LockScreen.qml") -Raw -Encoding UTF8
+    $main = Get-Content (Join-Path $Root "ui\\qml\\main.qml") -Raw -Encoding UTF8
+    $settings = Get-Content (Join-Path $Root "ui\\qml\\apps\\SettingsApp.qml") -Raw -Encoding UTF8
+    $html = Get-Content (Join-Path $Root "preview\\index.html") -Raw -Encoding UTF8
+    $site = Get-Content (Join-Path $Root "site\\public\\index.html") -Raw -Encoding UTF8
+    $preview = Get-Content (Join-Path $Root "site\\public\\preview.html") -Raw -Encoding UTF8
+    $conf = Get-Content (Join-Path $Root "system\\etc\\prime\\prime.conf") -Raw -Encoding UTF8
+    $models = Get-Content (Join-Path $Root "system\\share\\prime\\models\\models.json") -Raw -Encoding UTF8
+    $removed = @(
+        "ui\\qml\\assets\\cyberface-male.jpg",
+        "ui\\qml\\assets\\cyberface-female.jpg",
+        "preview\\assets\\cyberface-male.jpg",
+        "preview\\assets\\cyberface-female.jpg",
+        "site\\public\\assets\\cyberface-male.jpg",
+        "site\\public\\assets\\cyberface-female.jpg",
+        "ui\\qml\\components\\CyberfaceVideo.qml",
+        "scripts\\make-cyberface-animation.py"
+    )
+    $noOld = $true
+    foreach ($rel in $removed) { if (Test-Path (Join-Path $Root $rel)) { $noOld = $false } }
+    $docs = @("README.md","docs\\FINAL_REPORT.md","docs\\CHANGELOG_FIXES.md","docs\\NEW_FEATURES_GUIDE.md","docs\\Prime_Harmattan_OS_ANALYSIS.md","docs\\SETUP_AND_RUN_PRIME_HARMATTAN_OS.md","docs\\WEBSITE_AND_PREVIEW.md","docs\\REPO_WIKI.md")
+    $docsClean = $true
+    foreach ($rel in $docs) {
+        $t = Get-Content (Join-Path $Root $rel) -Raw -Encoding UTF8
+        if ($t -match '(?i)cyberface') { $docsClean = $false }
+    }
+    ($avatar -match 'Canvas') -and ($avatar -match 'function paintAvatar') -and ($avatar -match 'lipLevel') -and ($avatar -match 'expression') -and ($avatar -match 'female') -and
+    ($popup -match 'PrimeAvatar') -and ($popup -match 'avatarVariant') -and (-not ($popup -match '(?i)cyberface')) -and
+    ($aos -match 'PrimeAvatar') -and ($aos -match 'variant: root.voiceLang === "tw" \? "female" : "male"') -and
+    ($lock.Contains('height: credCol.implicitHeight + 32')) -and ($lock.Contains('Emergency Call')) -and ($lock.Contains('bottomMargin: root.credentialRequired ? 78 : 18')) -and
+    ($main.Contains('if (id === "spectrum") return "#0a2f78"')) -and ($settings -match 'name: "Spectrum"') -and
+    ($conf -match 'PRIME_E_AVATAR_RENDERER') -and ($models -match '"avatar": "male"') -and ($models -match '"avatar": "female"') -and (-not ($models -match '(?i)cyberface')) -and
+    ($html.Contains('id="primeAvatarCanvas"')) -and ($html -match 'function drawPrimeAvatar') -and ($html -match 'const female =') -and (-not ($html -match '(?i)cyberface')) -and
+    ($html.Contains('.lock-cred .emergency-call-btn { display: block !important')) -and ($html.Contains('.lock-screen.open:not(.aod) .lock-cred { display: flex; }')) -and
+    ($site -match 'os-avatar\.jpg') -and ($site -match 'os-spectrum\.jpg') -and ($site -match 'Spectrum') -and (-not ($site -match '(?i)cyberface')) -and
+    ($preview -match 'function drawPrimeAvatar') -and ($preview -match 'primeAvatarCanvas') -and
+    $noOld -and $docsClean
 }
 
 Write-Host "`n=== Results: $Passed passed, $Failed failed ===" -ForegroundColor Cyan

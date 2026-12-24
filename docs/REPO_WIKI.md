@@ -26,7 +26,7 @@ It does not run on Windows or on a PC desktop.
 ## Prime Shell (QML)
 - `main.qml` wires the shell state, lock screen, tutorial, emergency dialer,
   Kids Mode gate, real NFC app, Chess app with engine, Backup app, Settings app and daily apps.
-- `components/`: `LauncherView`, `EventsView`, `SwitcherView`, `LockScreen`,
+- `components/`: `LauncherView`, `EventsView`, `SwitcherView`, `LockScreen`, `PrimeAvatar`,
   `StatusBar`, `PrimeKeyboard`, `PrimeAssistantPopup`, `HaHead`, `HarmattanIcon`.
 - `apps/`: `DailyApps`, `BrowserApp`, `PrimeAOSApp`, `SettingsApp`,
   `BackupApp`, `NfcApp`, `ChessApp`, `KeyboardApp`, `TerminalApp`, `DualBootApp`,

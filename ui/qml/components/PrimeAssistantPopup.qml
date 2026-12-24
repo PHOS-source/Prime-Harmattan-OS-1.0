@@ -4,15 +4,14 @@ import QtQuick.Layouts
 import QtMultimedia
 import "../theme"
 
-// Prime Assistant Pop-Up (Prime-1 + Prime-E Audiovisual Cyberface)
-// Layout: "Prime Assistant" title at top -> interactive cyberface below -> model/chat/vision/input UI.
-// - English (Male) voice shows the male cyberface (cyberface-male.jpg).
-// - Asante Twi voice shows the female cyberface (cyberface-female.jpg, from folax_ai_draw_762956247-1849229236.png).
-// - The cyberface is animated: it plays a video (cyberface-*.mp4/webm) or animated
-//   image (cyberface-*.webp/gif) when such an asset is present, otherwise the still
-//   portrait is brought to life procedurally with breathing, blinking, gaze and a
-//   layered, lip-synced human mouth that opens and articulates while speaking.
-// - The ambient glow/emblem animation behind the portrait has been removed.
+// Prime Assistant Pop-Up (Prime-1 + Prime-E Audiovisual Avatar)
+// Layout: "Prime Assistant" title at top -> animated avatar below -> model/chat/vision/input UI.
+// - English (Male) voice shows the male animated avatar.
+// - Asante Twi voice shows the female animated avatar.
+// - The avatar is drawn live on a Canvas (PrimeAvatar.qml). It has no image files:
+//   it draws breathing, blinking, gaze, facial expressions and a mouth that opens
+//   and closes in sync with the speech level.
+// - Only the avatar is shown in the stage, with no image or poster before it.
 // - Launched by touching and holding the green neon notch; speaks immediately on launch.
 Item {
     id: popup
@@ -22,7 +21,7 @@ Item {
 
     property bool active: false
     property bool kbOpen: false   // inline Prime Keyboard visibility for the popup input
-    property string voiceLang: "en" // "en" (male voice + male cyberface) | "tw" (Asante Twi + female cyberface)
+    property string voiceLang: "en" // "en" (male voice + male avatar) | "tw" (Asante Twi + female avatar)
     property string modelId: "prime1"
     property string firewallMode: "strict"
     property bool wifiOn: true
@@ -52,18 +51,7 @@ Item {
 
     readonly property string activeModelName: modelId === "phi4" ? "Phi-4-mini-instruct + Prime-E"
         : (modelId === "ministral" ? "Ministral-3-3B + Prime-E" : "Prime-1 + Prime-E")
-    readonly property string cyberfaceSource: voiceLang === "tw"
-        ? Qt.resolvedUrl("../assets/cyberface-female.jpg")
-        : Qt.resolvedUrl("../assets/cyberface-male.jpg")
-    // Optional animated / video cyberface assets. When a matching file exists next
-    // to the still portrait it is used automatically, turning the cyberface into a
-    // real animation or talking video; otherwise the still image remains the base.
-    readonly property string cyberfaceAnimSource: voiceLang === "tw"
-        ? Qt.resolvedUrl("../assets/cyberface-female.webp")
-        : Qt.resolvedUrl("../assets/cyberface-male.webp")
-    readonly property string cyberfaceVideoSource: voiceLang === "tw"
-        ? Qt.resolvedUrl("../assets/cyberface-female.mp4")
-        : Qt.resolvedUrl("../assets/cyberface-male.mp4")
+    readonly property string avatarVariant: voiceLang === "tw" ? "female" : "male"
     readonly property color haloColor: primeEState === "listening" ? "#00ff66"
         : (primeEState === "speaking" ? "#29e3ff"
         : (primeEState === "thinking" ? "#ffd23f"
@@ -251,7 +239,7 @@ Item {
         }
         if (q.indexOf("english") >= 0) {
             voiceLang = "en"
-            return "Switched to the English male voice and cyberface."
+            return "Switched to the English male voice and avatar."
         }
         if (q.indexOf("open ") === 0) {
             var target = q.substring(5).trim()
@@ -346,7 +334,7 @@ Item {
         }
     }
 
-    // Living cyberface animation driver (breathing, lip-sync cadence, blinking)
+    // Living avatar animation driver (breathing, lip-sync cadence, blinking)
     Timer {
         interval: 16
         repeat: true
@@ -467,7 +455,7 @@ Item {
                     }
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: popup.activeModelName + " • " + (popup.voiceLang === "tw" ? "Asante Twi (Female)" : "English (Male)") + " • " + popup.primeEState.toUpperCase()
+                        text: popup.activeModelName + " • " + (popup.voiceLang === "tw" ? "Asante Twi (Female Avatar)" : "English (Male Avatar)") + " • " + popup.primeEState.toUpperCase()
                         color: popup.haloColor
                         font.pixelSize: 10
                         font.bold: true
@@ -480,290 +468,47 @@ Item {
                 }
             }
 
-            // 2. CYBERFACE immediately below "Prime Assistant"
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: "Prime Assistant Cyberface"
-                color: "#cfe8ff"
-                font.pixelSize: 13
-                font.weight: Font.DemiBold
-            }
+            // 2. Animated avatar directly below "Prime Assistant". Canvas only: no images.
             Item {
-                id: cyberStage
+                id: avatarStage
                 Layout.fillWidth: true
                 Layout.preferredHeight: 230
 
-                // Track pointer gaze over the cyberface
+                // Track pointer gaze over the avatar.
                 HoverHandler {
                     onPointChanged: {
-                        var nx = (point.position.x / Math.max(1, cyberStage.width)) - 0.5
-                        var ny = (point.position.y / Math.max(1, cyberStage.height)) - 0.5
+                        var nx = (point.position.x / Math.max(1, avatarStage.width)) - 0.5
+                        var ny = (point.position.y / Math.max(1, avatarStage.height)) - 0.5
                         popup.gazeX = Math.max(-1, Math.min(1, nx * 2))
                         popup.gazeY = Math.max(-1, Math.min(1, ny * 2))
                     }
                 }
 
-                // (Ambient glow / emblem animation behind the portrait removed by design.)
-
-                // Portrait frame
                 Rectangle {
-                    id: faceFrame
+                    id: avatarFrame
                     anchors.centerIn: parent
-                    width: Math.min(cyberStage.width - 16, 360)
+                    width: Math.min(avatarStage.width - 16, 360)
                     height: 214
                     radius: 22
-                    color: "#051016"
-                    border.width: 0
+                    color: "#07131f"
+                    border.color: popup.haloColor
+                    border.width: 1
                     clip: true
-                    transform: [
-                        Scale {
-                            origin.x: faceFrame.width / 2
-                            origin.y: faceFrame.height / 2
-                            xScale: 1.0 + Math.sin(popup.breathPhase) * 0.012 + popup.lipLevel * 0.018
-                            yScale: 1.0 + Math.sin(popup.breathPhase) * 0.012 + popup.lipLevel * 0.018
-                        },
-                        Translate {
-                            x: popup.gazeX * 4
-                            y: popup.gazeY * 3
-                        },
-                        Rotation {
-                            origin.x: faceFrame.width / 2
-                            origin.y: faceFrame.height * 0.8
-                            angle: popup.headTilt
-                        }
-                    ]
+                    Behavior on border.color { ColorAnimation { duration: 200 } }
 
-                    // Base portrait (still image) — always-present fallback layer.
-                    Image {
-                        id: faceImage
+                    PrimeAvatar {
                         anchors.fill: parent
-                        source: popup.cyberfaceSource
-                        fillMode: Image.PreserveAspectCrop
-                        smooth: true
-                        mipmap: true
-                        asynchronous: false
+                        variant: popup.avatarVariant
+                        expression: popup.primeEState
+                        lipLevel: popup.lipLevel
+                        breathPhase: popup.breathPhase
+                        blink: popup.blinking
+                        gazeX: popup.gazeX
+                        gazeY: popup.gazeY
+                        accent: popup.haloColor
                     }
 
-                    // Animated portrait (WebP/GIF/APNG): plays automatically when an
-                    // animated asset exists, otherwise stays hidden so the still shows.
-                    AnimatedImage {
-                        id: faceAnim
-                        anchors.fill: parent
-                        source: popup.cyberfaceAnimSource
-                        fillMode: Image.PreserveAspectCrop
-                        smooth: true
-                        playing: popup.visible && status === AnimatedImage.Ready
-                        visible: status === AnimatedImage.Ready && frameCount > 1
-                    }
-
-                    // Video portrait (MP4/WebM): turns the cyberface into a real
-                    // talking video when an asset is present; falls back otherwise.
-                    // Loaded only when needed, so the shell still runs without QtMultimedia.
-                    Loader {
-                        id: faceVideoLoader
-                        anchors.fill: parent
-                        active: popup.visible && popup.cyberfaceVideoSource !== ""
-                        source: active ? "CyberfaceVideo.qml" : ""
-                        onLoaded: {
-                            item.source = popup.cyberfaceVideoSource
-                            item.play()
-                        }
-                    }
-
-                    // Subtle cyber scanline & bottom vignette
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 62
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "transparent" }
-                            GradientStop { position: 1.0; color: "#c8040b10" }
-                        }
-                    }
-
-                    // Subtle blink veil (eyes band)
-                    Rectangle {
-                        visible: popup.blinking
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -18
-                        width: 120
-                        height: 18
-                        radius: 9
-                        color: "#55061318"
-                    }
-
-                    // Expression: eyes squint when Prime-E is focusing (seeing / thinking)
-                    Rectangle {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: -18
-                        width: 124
-                        height: 5 + popup.squint * 9
-                        radius: 6
-                        color: "#4a061318"
-                        opacity: popup.squint
-                        Behavior on height { NumberAnimation { duration: 160 } }
-                        Behavior on opacity { NumberAnimation { duration: 160 } }
-                    }
-
-                    // Real-face expression overlays: brows that move with mood
-                    Rectangle {
-                        id: browLeft
-                        anchors.left: parent.left
-                        anchors.leftMargin: parent.width * 0.22
-                        anchors.top: parent.top
-                        anchors.topMargin: parent.height * 0.27
-                        width: 44
-                        height: 6
-                        radius: 3
-                        color: "#1a1008"
-                        opacity: 0.72
-                        rotation: popup.primeEState === "listening" ? -14
-                            : (popup.primeEState === "thinking" ? 6
-                            : (popup.primeEState === "speaking" ? -6 : -8))
-                        y: popup.primeEState === "listening" ? parent.height * 0.24
-                            : (popup.primeEState === "thinking" ? parent.height * 0.30 : parent.height * 0.27)
-                        transform: Translate { y: -popup.browLift * 4 }
-                    }
-                    Rectangle {
-                        id: browRight
-                        anchors.right: parent.right
-                        anchors.rightMargin: parent.width * 0.22
-                        anchors.top: parent.top
-                        anchors.topMargin: parent.height * 0.27
-                        width: 44
-                        height: 6
-                        radius: 3
-                        color: "#1a1008"
-                        opacity: 0.72
-                        rotation: popup.primeEState === "listening" ? 14
-                            : (popup.primeEState === "thinking" ? -6
-                            : (popup.primeEState === "speaking" ? 6 : 8))
-                        y: popup.primeEState === "listening" ? parent.height * 0.24
-                            : (popup.primeEState === "thinking" ? parent.height * 0.30 : parent.height * 0.27)
-                        transform: Translate { y: -popup.browLift * 4 }
-                    }
-
-                    // ---- Realistic lip-synced talking mouth ----
-                    // A layered, human-like mouth: dark cavity, teeth, tongue and
-                    // upper/lower lips that open, drop the jaw and articulate with
-                    // syllable cadence in sync with speech (driven by popup.lipLevel).
-                    Item {
-                        id: cyberMouth
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        // jaw drops the whole mouth slightly lower as it opens
-                        anchors.bottomMargin: parent.height * (popup.voiceLang === "tw" ? 0.205 : 0.175)
-                            - mouthOpen * parent.height * 0.02
-                        // blend into the portrait's natural mouth when at rest, and
-                        // take over fully while speaking so the motion reads as real
-                        opacity: popup.speaking ? 1.0 : (popup.listening ? 0.9 : 0.45)
-                        Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                        readonly property real mouthOpen: Math.max(0, Math.min(1, popup.lipLevel))
-                        readonly property real baseW: popup.voiceLang === "tw" ? 66 : 60
-                        // viseme cadence: two detuned sines narrow/widen like real speech
-                        readonly property real cadence: popup.speaking
-                            ? Math.sin(popup.breathPhase * 7.3) * 0.5 + Math.sin(popup.breathPhase * 11.1) * 0.5
-                            : 0
-                        readonly property color lipTone: popup.voiceLang === "tw" ? "#9c4d54" : "#874850"
-
-                        width: baseW
-                        height: 10 + mouthOpen * 34
-
-                        // mouth cavity (dark interior) clipped to a rounded opening
-                        Rectangle {
-                            id: mouthCavity
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: cyberMouth.baseW * (1.0 - cyberMouth.mouthOpen * 0.05) + cyberMouth.cadence * 2.5
-                            height: Math.max(2, cyberMouth.mouthOpen * 32)
-                            radius: height / 2
-                            color: "#2b0c11"
-                            clip: true
-                            Behavior on height { NumberAnimation { duration: 55 } }
-                            Behavior on width { NumberAnimation { duration: 80 } }
-
-                            // tongue resting at the bottom of the cavity
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: -2
-                                width: parent.width * 0.62
-                                height: parent.height * 0.6
-                                radius: height / 2
-                                color: "#b4535c"
-                                opacity: 0.9
-                            }
-                            // upper teeth revealed as the jaw opens
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.top: parent.top
-                                width: parent.width * 0.86
-                                height: Math.min(7, parent.height * 0.42)
-                                radius: 2
-                                color: "#f6f2e6"
-                                opacity: parent.height > 6 ? 0.95 : 0.0
-                            }
-                            // lower teeth hint on wide openings
-                            Rectangle {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                width: parent.width * 0.7
-                                height: Math.min(4, parent.height * 0.22)
-                                radius: 2
-                                color: "#e9e4d6"
-                                opacity: parent.height > 14 ? 0.7 : 0.0
-                            }
-                        }
-
-                        // upper lip
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: mouthCavity.top
-                            anchors.bottomMargin: -1
-                            width: mouthCavity.width * 1.12
-                            height: 5 + cyberMouth.mouthOpen * 1.5
-                            radius: height / 2
-                            color: cyberMouth.lipTone
-                            opacity: 0.92
-                        }
-                        // lower lip travels down with the jaw
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: mouthCavity.bottom
-                            anchors.topMargin: -1
-                            width: mouthCavity.width * 1.08
-                            height: 6 + cyberMouth.mouthOpen * 3
-                            radius: height / 2
-                            color: cyberMouth.lipTone
-                            opacity: 0.92
-                        }
-                    }
-
-                    // Lip-sync / vocal energy waveform overlay centered beneath lips
-                    Row {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 12
-                        spacing: 4
-                        Repeater {
-                            model: 11
-                            Rectangle {
-                                width: 4
-                                radius: 2
-                                height: 4 + (popup.speaking || popup.listening
-                                    ? Math.max(2, (popup.lipLevel * 28) * (1.0 - Math.abs(index - 5) / 6.0) * (0.65 + 0.35 * Math.abs(Math.sin(popup.breathPhase * 3 + index))))
-                                    : 2)
-                                color: popup.haloColor
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-                    }
-
-                    // Integrated Prime-E Vision PiP overlay (when camera is active)
+                    // Prime-E Vision camera preview, only while vision is on.
                     Rectangle {
                         visible: popup.visionOn
                         anchors.right: parent.right
@@ -792,31 +537,10 @@ Item {
                             font.bold: true
                         }
                     }
-
-                    // Mood & Prime-E Fusion Pill
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.margins: 10
-                        radius: 10
-                        color: "#b806121a"
-                        border.color: popup.haloColor
-                        border.width: 1
-                        implicitWidth: stateLbl.implicitWidth + 14
-                        implicitHeight: 20
-                        Text {
-                            id: stateLbl
-                            anchors.centerIn: parent
-                            text: "PRIME-E • " + popup.primeEMood.toUpperCase()
-                            color: "#e8f6ff"
-                            font.pixelSize: 9
-                            font.bold: true
-                        }
-                    }
                 }
             }
 
-            // 3. OTHER UI continued below cyberface
+            // 3. Other UI below the avatar
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 6
@@ -839,8 +563,8 @@ Item {
                     onClicked: {
                         popup.voiceLang = popup.voiceLang === "en" ? "tw" : "en"
                         var switchMsg = popup.voiceLang === "tw"
-                            ? "Akwaaba! Asante Twi ne obaa cyberface no abue."
-                            : "Switched to English male voice and male cyberface."
+                            ? "Akwaaba! Asante Twi ne obaa avatar no abue."
+                            : "Switched to English male voice and male avatar."
                         popChat.append({ me: false, body: switchMsg })
                         if (popup.speakEnabled) popup.startSpeaking(switchMsg)
                     }

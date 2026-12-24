@@ -15,6 +15,9 @@
 The OS does **not** run on Windows or on a PC desktop. Build it on a Linux host and install it on a supported phone.
 
 ## New in v1.0.2
+- **Animated avatars:** clean Canvas avatar with mouth sync and facial expressions. Male for English, female for Asante Twi. No photo images.
+- **Spectrum wallpaper:** clean blue glass sphere wallpaper (`spectrum.png`), with the RedNote tag and ID removed.
+- **Emergency Call:** fixed in the lock screen unlock panel on the OS and preview.
 - **Chess:** new Chess app with a real engine. White is the Prime Operator (human); Black plays on its own (2-ply alpha-beta search).
 - **NFC:** real tag reading with libnfc (`nfc-list`) and neard control through `prime-nfc`.
 - **Cast screen (Miracast):** real Wi-Fi P2P discovery and connection through `prime-cast` (wpa_supplicant).

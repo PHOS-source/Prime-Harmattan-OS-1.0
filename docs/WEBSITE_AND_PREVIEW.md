@@ -10,7 +10,9 @@
 ## Real screenshots
 The website shows real screenshots of the Prime Shell QML code in `site/public/media/`:
 - `os-home.jpg` - launcher grid with the neon notch.
-- `os-lock.jpg` - lock screen with the separate Aurora Night wallpaper and Emergency Call button.
+- `os-lock.jpg` - lock screen with the separate Spectrum wallpaper and the Emergency Call button in the unlock panel.
+- `os-spectrum.jpg` - home screen with the Spectrum wallpaper.
+- `os-avatar.jpg` - Prime Assistant popup with the animated male avatar for English.
 - `os-status.jpg` - pull-down Harmattan status menu.
 - `os-phone.jpg` - Phone app dial pad.
 - `os-backup.jpg` - Backup app screen.
@@ -21,7 +23,7 @@ They were rendered from `ui/qml/main.qml` with Qt 6 (`PySide6`) using `scripts/g
 The QML OS (`ui/qml/`) is the source. Save changes in the QML OS first, then copy them to `preview/index.html`:
 - Shared Harmattan look: `ui/qml/components/HaHead.qml` and the preview `.ha-head`, `.ha-avatar`, `.ha-tab`, `.ha-row`, `.dial-pad`, `.dial-key`, `.mail-row` styles.
 - Daily apps: Phone, Contacts, Mail, Gallery and Maps use the same headers, pill tabs, round dial keys and rounded cards in QML and the preview.
-- Prime Assistant: both have the cyberface, inline Prime Keyboard (keyboard button) and microphone Listen button.
+- Prime Assistant: both have the clean Canvas animated avatar (male for English, female for Asante Twi) with mouth sync and expressions, inline Prime Keyboard (keyboard button) and microphone Listen button. No photo images are used.
 - Android runtime: Settings shows the Waydroid/ART state, Start Android runtime and app installation in both.
 - Lock screen: separate lock wallpaper, emergency dialer that does not unlock the phone, and owner message are in both.
 - Real in the QML OS and called through `primed`: Backup (`prime-backup`), USSD (`prime-modem`), NFC (`prime-nfc`), Cast/Miracast (`prime-cast`), biometrics (`prime-biometric`), call recording (`prime-callrec`), USB OTG (`prime-otg`), F-Droid/Aurora (`prime-stores`), navigation voice (`prime-navvoice`) and gallery auto-tag/sync (`prime-gallery`).

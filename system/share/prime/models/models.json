@@ -9,22 +9,23 @@
     "parent_model": "prime1",
     "combined_label": "Prime-1 + Prime-E",
     "role": "Audiovisual interaction, facial expression, gaze, lip-sync, camera vision, and real-time voice pipeline",
-    "modalities": ["audio-in", "audio-out", "vision-camera", "cyberface-expression", "lip-sync"],
+    "modalities": ["audio-in", "audio-out", "vision-camera", "avatar-expression", "lip-sync"],
     "avatars": {
       "en": {
         "gender": "male",
         "voice_id": "en-male",
         "engine": "piper",
-        "asset": "ui/qml/assets/cyberface-male.jpg",
-        "preview_asset": "preview/assets/cyberface-male.jpg"
+        "avatar": "male",
+        "asset": "ui/qml/components/PrimeAvatar.qml",
+        "preview_asset": "preview/index.html#drawPrimeAvatar"
       },
       "tw": {
         "gender": "female",
         "voice_id": "tw-asante",
         "engine": "sherpa-onnx",
-        "source_asset": "folax_ai_draw_762956247-1849229236.png",
-        "asset": "ui/qml/assets/cyberface-female.jpg",
-        "preview_asset": "preview/assets/cyberface-female.jpg"
+        "avatar": "female",
+        "asset": "ui/qml/components/PrimeAvatar.qml",
+        "preview_asset": "preview/index.html#drawPrimeAvatar"
       }
     },
     "states": ["idle", "listening", "thinking", "seeing", "speaking"],
@@ -47,7 +48,7 @@
       "file": "/sdcard/PrimeOS/models/prime-1/prime-1-3.2b-q4_0.gguf",
       "audiovisual_module": "prime-e",
       "access": "full",
-      "access_note": "Full OS access, camera & mic for Prime-E audiovisual cyberface interaction",
+      "access_note": "Full OS access, camera & mic for Prime-E audiovisual animated avatar interaction",
       "voice_runtime": "piper+sherpa-onnx",
       "generators": ["image", "audio", "video"]
     },

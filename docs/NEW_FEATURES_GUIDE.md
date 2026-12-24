@@ -17,6 +17,7 @@
    - **Prime Globe** (space-themed)
    - **Aurora Night** (neon aurora, default for lock screen)
    - **Solar Dawn** (warm sunrise)
+   - **Spectrum** (blue glass sphere with lightning, clean wallpaper)
 6. Your selection saves automatically
 
 ### Default Lock Screen
@@ -89,7 +90,7 @@ The lock screen now features Prime Harmattan OS branding:
 2. ✅ **Date** (e.g., "Monday, 14 December")
 3. ✅ **Owner Message** (customizable)
 4. ✅ **Notifications** (swipe left to right to clear)
-5. ✅ **Wallpaper** (8 options, separate from home)
+5. ✅ **Wallpaper** (9 options including Spectrum, separate from home)
 6. ✅ **Emergency Call** (always accessible)
 7. ✅ **Security** (PIN, password, face, fingerprint)
 8. ✅ **Always-on Display (AOD)** (optional, dimmed clock)
@@ -154,7 +155,7 @@ Access via **Settings → Security & Privacy → Screen lock**:
 
 | Feature | Before | After (v1.0.2) |
 |---------|--------|----------------|
-| **Lock Screen Wallpaper** | ❌ Same as home | ✅ 8 separate options |
+| **Lock Screen Wallpaper** | ❌ Same as home | ✅ 9 separate options |
 | **Emergency Call** | ❌ Not accessible | ✅ Always visible button |
 | **Lock Screen Design** | Generic blue | ✅ Prime Harmattan branded |
 | **Wallpaper Persistence** | ❌ Not saved | ✅ Saves to storage |
@@ -234,6 +235,20 @@ Access via **Settings → Security & Privacy → Screen lock**:
 ### Gallery auto-tagging and cloud sync
 - Gallery → **Auto-tag photos** runs `/usr/bin/prime-gallery scan`: tags come from real EXIF metadata (date, model, GPS) and pixel colour read with ImageMagick.
 - **Cloud sync** runs `rclone sync` with the remote in `/etc/prime/gallery-sync.conf` (`REMOTE=rclone:remote/path`).
+
+### Animated avatar (male and female)
+- Prime Assistant shows one clean animated avatar drawn on a Canvas. There are no photo images and no video files.
+- **English** voice shows the **male** avatar. **Asante Twi** voice shows the **female** avatar. Tap the EN ♂ / TWI ♀ button to switch.
+- The mouth opens and closes in sync with speech. The face changes with the state: idle, listening, thinking, seeing and speaking. It also blinks, breathes and follows your pointer with its eyes.
+- The avatar is the only item in the stage. The old caption text, photo, mouth overlay and waveform were removed.
+
+### Spectrum wallpaper
+- Settings → Appearance & Theme → Wallpaper → **Spectrum**, or Lock Screen Style → Lock Screen Wallpaper → **Spectrum**.
+- The wallpaper is `ui/qml/assets/wallpapers/spectrum.png`. The RedNote tag, ID text and numbers were removed from the image.
+
+### Emergency Call in the unlock panel
+- The Emergency Call button is always in the lock screen unlock panel. The QML panel height now includes its padding, so the button is not cut off when no PIN, password or biometric is set.
+- In the preview, the unlock panel stays visible in lock mode and the Emergency Call button is always shown. Tapping it opens the emergency dialer without unlocking the phone.
 
 ### First-boot tutorial and UI fixes
 - First-boot tutorial, keyboard layout, map inertia and lock screen owner message/clock style remain as before.

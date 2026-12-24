@@ -20,8 +20,8 @@ touch input and a fast UI pipeline.
 ## Boot speed and smoothness
 - `prime-ui.service` now runs with `Nice=-5`, `OOMScoreAdjust=-500` and `QSG_RENDER_LOOP=threaded`, so the Qt Quick render thread is not starved by background work.
 - `prime-shell` exports `QSG_RENDER_LOOP`, `QT_QUICK_CONTROLS_STYLE=Basic` and the gesture settings before starting `qml6`.
-- QML swipe drag no longer runs a 190 ms animation while the finger moves; the animation runs only on release. The Prime-E cyberface loop updates every 16 ms (60 FPS).
-- Preview: main swipe handlers already use `requestAnimationFrame`. The cyberface loop runs at ~60 FPS and the drag layers use GPU transforms (`will-change`, `translate3d`, `backface-visibility: hidden`, `overscroll-behavior: none`).
+- QML swipe drag no longer runs a 190 ms animation while the finger moves; the animation runs only on release. The Prime-E animated avatar loop updates every 16 ms (60 FPS).
+- Preview: main swipe handlers already use `requestAnimationFrame`. The animated avatar loop runs at ~60 FPS and the drag layers use GPU transforms (`will-change`, `translate3d`, `backface-visibility: hidden`, `overscroll-behavior: none`).
 
 ## Check on a phone
 ```sh

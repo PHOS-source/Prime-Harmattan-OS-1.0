@@ -114,7 +114,11 @@ Rectangle {
     ColumnLayout {
         visible: !root.aodOn
         anchors.fill: parent
-        anchors.margins: 28
+        anchors.leftMargin: 28
+        anchors.rightMargin: 28
+        anchors.topMargin: 28
+        // Reserve room for the Emergency Call button when no unlock panel is shown.
+        anchors.bottomMargin: root.credentialRequired ? 28 : 84
         spacing: 6
 
         Item { Layout.fillHeight: true }
@@ -314,14 +318,17 @@ Rectangle {
         visible: !root.aodOn
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 78
+        anchors.bottomMargin: root.credentialRequired ? 78 : 18
         width: root.credentialRequired ? Math.min(parent.width - 40, 380) : Math.min(parent.width - 40, 280)
-        height: credCol.implicitHeight + (root.credentialRequired ? 32 : 0)
+        // Always include the top and bottom 16 px margins so the Emergency Call
+        // button is never cut off when no PIN, password or biometric is set.
+        height: credCol.implicitHeight + 32
         radius: 20
         color: root.credentialRequired ? "#e60a1622" : "transparent"
         border.color: root.credentialRequired ? "#234158" : "transparent"
         border.width: root.credentialRequired ? 1 : 0
-        z: 5
+        z: 10
+        clip: false
 
         ColumnLayout {
             id: credCol

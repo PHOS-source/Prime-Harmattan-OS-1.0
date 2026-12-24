@@ -37,11 +37,12 @@ ApplicationWindow {
         if (id === "prime-globe") return "#041018"
         if (id === "aurora-night") return "#0a0f2a"
         if (id === "solar-dawn") return "#2a1a0a"
+        if (id === "spectrum") return "#0a2f78"
         return "#051426"
     }
-    // Real wallpaper images (Nano-Banana generated) layered over the color fallback.
+    // Real wallpaper images (including Spectrum) layered over the color fallback.
     function wallpaperSource(id) {
-        if (id === "harmattan-bokeh" || id === "midnight-ocean" || id === "aurora-night" || id === "solar-dawn")
+        if (id === "harmattan-bokeh" || id === "midnight-ocean" || id === "aurora-night" || id === "solar-dawn" || id === "spectrum")
             return Qt.resolvedUrl("assets/wallpapers/" + id + ".png")
         return ""
     }
@@ -1240,7 +1241,7 @@ ApplicationWindow {
             : (root.colorBlindMode === "Tritanopia" ? "#0000ff" : "transparent"))
     }
 
-    // Prime Assistant interactive cyberface popup (summoned by touching & holding green neon notch)
+    // Prime Assistant interactive animated avatar popup (summoned by touching & holding green neon notch)
     PrimeAssistantPopup {
         id: primeAssistantPopup
         voiceLang: root.systemLanguage === "tw" ? "tw" : "en"

@@ -6,7 +6,17 @@
 
 ---
 
-## Version 1.0.2: former open features and chess engine
+## Version 1.0.2: former open features, chess engine, animated avatars and Spectrum
+
+### Animated avatars and Spectrum wallpaper
+- Removed the old photo portrait images, the video loader component and the photo animation script from the OS, preview and website.
+- New `ui/qml/components/PrimeAvatar.qml`: clean Canvas-drawn animated avatar. It has mouth sync with speech, blinking, gaze, breathing and facial expressions (idle, listening, thinking, seeing, speaking).
+- Male avatar for English. Female avatar for Asante Twi. Only the animated avatar is shown in the stage; there is no image or caption before it.
+- The browser preview has the same Canvas avatar with the same male/female variants, mouth sync and expressions.
+- Added **Spectrum** wallpaper (`spectrum.png`) from the attached blue glass sphere image. The RedNote tag, ID text and numbers were removed from the bottom-right corner before saving. It is in Settings → Wallpaper and Lock Screen Wallpaper, the OS wallpaper folder, preview and website.
+- Fixed the unlock panel Emergency Call button: the QML lock credential panel height now includes its 16 px top and bottom margins, so the button is not clipped. The QML lock layout reserves bottom room so the button does not overlap notifications. The preview always displays the unlock panel with Emergency Call in lock mode.
+- Updated the lock wallpaper count to 9 choices (8 wallpapers plus Same as Home).
+
 
 ### Chess app
 - New `ui/qml/apps/ChessApp.qml`, added to the launcher and the app loader.
@@ -62,7 +72,7 @@ Phone hardware tests are still needed for NFC, Miracast with a TV, fprintd/howdy
 ---
 
 ## Earlier fixes kept in 1.0.2
-- Separate lock screen wallpaper with 8 choices.
+- Separate lock screen wallpaper with 9 choices including Spectrum.
 - Emergency dialer above the lock screen without unlocking.
 - Lock clock styles including Analog; owner message.
 - Notch visible on all home panes, hidden on the lock screen and in apps.

@@ -4,8 +4,9 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QtMultimedia
 import "../theme"
+import "../components"
 
-// Prime AOS: Prime-1 + Prime-E audiovisual fusion, Prime Assistant cyberface, and 12 agents.
+// Prime AOS: Prime-1 + Prime-E audiovisual fusion, Prime Assistant animated avatar, and 12 agents.
 // Agent runs change real shell state: firewall mode, Wi-Fi and the event feed.
 Rectangle {
     id: root
@@ -34,9 +35,6 @@ Rectangle {
     property real breathPhase: 0.0
     property real lipLevel: 0.0
     property bool blinking: false
-    readonly property string cyberfaceSource: root.voiceLang === "tw"
-        ? Qt.resolvedUrl("../assets/cyberface-female.jpg")
-        : Qt.resolvedUrl("../assets/cyberface-male.jpg")
     readonly property color cyberHalo: root.primeEState === "listening" ? "#00ff66"
         : (root.primeEState === "speaking" ? "#29e3ff"
         : (root.primeEState === "thinking" ? "#ffd23f"
@@ -103,7 +101,7 @@ Rectangle {
     readonly property string activeModelName: root.modelId === "phi4" ? "Phi-4-mini-instruct" : (root.modelId === "ministral" ? "Ministral-3-3B-Instruct" : "Prime-1 + Prime-E")
     function modelShortName(id) { return id === "phi4" ? "Phi-4-mini" : (id === "ministral" ? "Ministral 3B" : "Prime-1+E") }
     readonly property var modelCards: [
-        { id: "prime1", name: "Prime-1 + Prime-E", maker: "Prime Harmattan OS", params: "3.2B + Prime-E", quant: "Q4_0", ctx: "8192 tokens", ram: "2.1 GB", speed: "24 tok/s", size: "1.9 GB", file: "/sdcard/PrimeOS/models/prime-1/prime-1-3.2b-q4_0.gguf", access: "Full OS access + Camera & Mic (Prime-E audiovisual)", note: "Built-in offline assistant model combined with Prime-E audiovisual engine for real-time cyberface interaction." },
+        { id: "prime1", name: "Prime-1 + Prime-E", maker: "Prime Harmattan OS", params: "3.2B + Prime-E", quant: "Q4_0", ctx: "8192 tokens", ram: "2.1 GB", speed: "24 tok/s", size: "1.9 GB", file: "/sdcard/PrimeOS/models/prime-1/prime-1-3.2b-q4_0.gguf", access: "Full OS access + Camera & Mic (Prime-E audiovisual)", note: "Built-in offline assistant model combined with Prime-E audiovisual engine for real-time avatar interaction." },
         { id: "phi4", name: "Phi-4-mini-instruct", maker: "Microsoft", params: "3.8B", quant: "Q4_K_M", ctx: "131072 tokens", ram: "2.6 GB", speed: "14 tok/s", size: "2.4 GB", file: "Phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf", access: "Full OS access (same as Prime-1)", note: "Microsoft Phi-4-mini-instruct. Q4_K_M GGUF file is in the Phi-4-mini-instruct folder. 128K context." },
         { id: "ministral", name: "Ministral-3-3B-Instruct", maker: "Mistral AI", params: "3B", quant: "Q4_K_M", ctx: "262144 tokens", ram: "2.1 GB", speed: "16 tok/s", size: "2.0 GB", file: "Ministral 3 3b instruct/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf", access: "Full OS access (same as Prime-1)", note: "Mistral AI Ministral-3-3B-Instruct-2512. Q4_K_M GGUF file is in the Ministral 3 3b instruct folder. Runs with the .gguf ai model runner. 256K context." }
     ]
@@ -633,7 +631,7 @@ Rectangle {
                 anchors.margins: 14
                 spacing: 8
 
-                // 1. Prime Assistant title at the TOP, interactive cyberface BELOW
+                // 1. Prime Assistant title at the TOP, animated avatar BELOW
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 6
@@ -647,67 +645,34 @@ Rectangle {
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter
-                        text: root.activeModelName + " • " + (root.voiceLang === "tw" ? "Asante Twi (Female Cyberface)" : "English (Male Cyberface)") + " • " + root.primeEState.toUpperCase()
+                        text: root.activeModelName + " • " + (root.voiceLang === "tw" ? "Asante Twi (Female Avatar)" : "English (Male Avatar)") + " • " + root.primeEState.toUpperCase()
                         color: root.cyberHalo
                         font.pixelSize: 10
                         font.bold: true
                     }
 
-                    // Interactive Cyberface stage (replaces former rotating color circle)
+                    // Animated avatar stage: Canvas only. English = male, Asante Twi = female.
                     Item {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 170
+                        Layout.preferredHeight: 184
                         Rectangle {
-                            id: aosCyberFrame
+                            id: aosAvatarFrame
                             anchors.centerIn: parent
-                            width: Math.min(parent.width - 16, 300)
-                            height: 162
-                            radius: 18
-                            color: "#051016"
+                            width: Math.min(parent.width - 16, 320)
+                            height: 176
+                            radius: 20
+                            color: "#07131f"
                             border.color: root.cyberHalo
                             border.width: 2
                             clip: true
-                            scale: 1.0 + Math.sin(root.breathPhase) * 0.012 + root.lipLevel * 0.016
-                            Image {
+                            PrimeAvatar {
                                 anchors.fill: parent
-                                source: root.cyberfaceSource
-                                fillMode: Image.PreserveAspectCrop
-                                smooth: true
-                            }
-                            Rectangle {
-                                visible: root.blinking
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.verticalCenterOffset: -14
-                                width: 96; height: 14; radius: 7
-                                color: "#55061318"
-                            }
-                            Row {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 8
-                                spacing: 4
-                                Repeater {
-                                    model: 9
-                                    Rectangle {
-                                        width: 4; radius: 2
-                                        height: 3 + ((root.speaking || root.listening) ? Math.max(2, root.lipLevel * 22 * (1 - Math.abs(index - 4) / 5)) : 2)
-                                        color: root.cyberHalo
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-                            }
-                            Rectangle {
-                                anchors.left: parent.left
-                                anchors.top: parent.top
-                                anchors.margins: 8
-                                radius: 8
-                                color: "#b806121a"
-                                border.color: root.cyberHalo
-                                border.width: 1
-                                implicitWidth: peLbl.implicitWidth + 12
-                                implicitHeight: 18
-                                Text { id: peLbl; anchors.centerIn: parent; text: "PRIME-E • " + root.primeEState.toUpperCase(); color: "#e8f6ff"; font.pixelSize: 9; font.bold: true }
+                                variant: root.voiceLang === "tw" ? "female" : "male"
+                                expression: root.primeEState
+                                lipLevel: root.lipLevel
+                                breathPhase: root.breathPhase
+                                blink: root.blinking
+                                accent: root.cyberHalo
                             }
                         }
                     }

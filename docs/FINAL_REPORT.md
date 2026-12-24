@@ -26,6 +26,9 @@ Added and verified in the QML OS and the HTML preview:
 - **Turn-by-turn navigation voice:** `/usr/bin/prime-navvoice` speaks route instructions with the offline Piper voice and `pw-play`, `paplay` or `aplay`. Maps has a Voice guidance button.
 - **Camera advanced modes:** Portrait, HDR, Night, Video and Slow motion are in the QML Camera. HDR captures a real -1 / 0 / +1 EV bracket, Night uses +2 EV, Slow motion sets the recorder to 120 fps.
 - **Gallery auto-tagging and cloud sync:** `/usr/bin/prime-gallery` tags photos from real EXIF metadata and pixel colour and syncs with `rclone`. Gallery has Auto-tag photos and Cloud sync buttons.
+- **Animated avatars:** clean Canvas avatar in `ui/qml/components/PrimeAvatar.qml` with mouth sync and facial expressions (idle, listening, thinking, seeing, speaking). Male avatar for English, female avatar for Asante Twi. The old photo avatar images and video script were removed. Only the animated avatar shows in the stage, with no image before it.
+- **Spectrum wallpaper:** the attached blue glass sphere image with the RedNote tag and ID text removed. Saved as `spectrum.png` in the OS, preview and site wallpaper folders. It is in Settings → Wallpaper and Lock Screen Wallpaper.
+- **Unlock panel fix:** the QML unlock panel height now always includes its padding, so the Emergency Call button is not cut off. The preview always shows the unlock panel with Emergency Call in lock mode.
 
 ## Still open list from the earlier audit
 
@@ -76,7 +79,7 @@ The list above is kept for history. Each feature now has real code in the OS, QM
 | Weather | UI | Current conditions and forecast |
 | Maps | UI + real helper | Map, routes and turn-by-turn voice (`prime-navvoice`) |
 | Web | UI | Tabs, bookmarks, history, reader mode |
-| Prime AOS | UI + local models | 12 agents, offline model runner, cyberface |
+| Prime AOS | UI + local models | 12 agents, offline model runner, animated avatar (male English, female Asante Twi) |
 | Scanner | UI | QR and barcode scanning |
 | NFC | Real helper | Tag scan (libnfc), power, lock payment, beam (neard) |
 | Cast screen | Real helper | Miracast display scan/connect/stop via wpa_supplicant P2P |
@@ -97,7 +100,7 @@ The list above is kept for history. Each feature now has real code in the OS, QM
 | Feature | Before | Now |
 |---|---|---|
 | Version | 1.0 | 1.0.2 |
-| Lock screen wallpaper | Same as home | 8 choices, saved in personalization |
+| Lock screen wallpaper | Same as home | 9 choices including Spectrum, saved in personalization |
 | Emergency dialer | Missing | Dialer over the lock screen, no unlock |
 | Kids Mode | Toggle without a gate | Parent PIN/password required to turn it off |
 | Backup/Restore | Fake list | `prime-backup`: tar.gz, AES-256, restore, systemd timer |
@@ -127,7 +130,7 @@ The list above is kept for history. Each feature now has real code in the OS, QM
 ## 5. Prime AI System
 - Offline models: Prime-1, Phi-4-mini-instruct, Ministral-3-3B-Instruct (GGUF through llama.cpp).
 - 12 agents: Prime-1 Generator, Prime-E, Developer, Security, Researcher, Planner, Writer, Analyst, Tuner, Mentor, Health, Finance.
-- Cyberface with lip-sync, blinking and mood states.
+- Animated avatar (male for English, female for Asante Twi) with lip-sync, blinking, gaze and facial expressions. Drawn on a Canvas; no photo images.
 - Voices: English (Male, Piper) and Asante Twi (female, sherpa-onnx), both offline.
 - System control: agents can change settings, open apps and read local OS data.
 

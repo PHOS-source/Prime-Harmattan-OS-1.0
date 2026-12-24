@@ -990,6 +990,7 @@ Rectangle {
                                 { id: "midnight-ocean", name: "Midnight Ocean", img: "midnight-ocean" },
                                 { id: "aurora-night", name: "Aurora Night", img: "aurora-night" },
                                 { id: "solar-dawn", name: "Solar Dawn", img: "solar-dawn" },
+                                { id: "spectrum", name: "Spectrum", img: "spectrum" },
                                 { id: "forest-dusk", name: "Forest Dusk", img: "" },
                                 { id: "obsidian-grid", name: "Obsidian Grid", img: "" },
                                 { id: "prime-globe", name: "Prime Globe", img: "" }
@@ -1101,7 +1102,8 @@ Rectangle {
                                 { id: "obsidian-grid", name: "Obsidian Grid" },
                                 { id: "prime-globe", name: "Prime Globe" },
                                 { id: "aurora-night", name: "Aurora Night" },
-                                { id: "solar-dawn", name: "Solar Dawn" }
+                                { id: "solar-dawn", name: "Solar Dawn" },
+                                { id: "spectrum", name: "Spectrum" }
                             ]
                             Button {
                                 text: modelData.name
@@ -1161,7 +1163,7 @@ Rectangle {
                     Button { text: root.bottomBarEnabled ? "Bottom App-Switch Bar: ON" : "Bottom App-Switch Bar: OFF"; highlighted: root.bottomBarEnabled; onClicked: { root.bottomBarEnabled = !root.bottomBarEnabled; root.personalizationChanged("bottomBarEnabled", root.bottomBarEnabled) } }
                     Button { text: root.clock24h ? "Clock Format: 24-hour" : "Clock Format: 12-hour"; highlighted: root.clock24h; onClicked: { root.clock24h = !root.clock24h; root.personalizationChanged("clock24h", root.clock24h) } }
                     Text { text: "SYSTEM LANGUAGE"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
-                    Text { text: "English is the default. The OS language changes the boot greeting and the Prime Assistant voice (Asante Twi uses the female voice + cyberface)."; color: HarmattanTheme.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { text: "English is the default. The OS language changes the boot greeting and the Prime Assistant voice (Asante Twi uses the female voice + female animated avatar)."; color: HarmattanTheme.textSecondary; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Flow {
                         Layout.fillWidth: true
                         spacing: 6

@@ -379,7 +379,7 @@
   .drawer-notes { padding: 8px 10px; border-radius: 14px; background: #0c141d; border: 1px solid #1c2836; }
   .drawer-note { padding: 8px 10px; border-radius: 10px; }
   .drawer-foot { padding-top: 4px; }
-  /* Cyberface replaces assistant orb in Prime Assistant popup */
+  /* Animated avatar replaces the assistant orb in the Prime Assistant popup */
   @keyframes orbSpin { to { transform: rotate(360deg); } }
   .assistant-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .assistant-tools .btn { border-radius: 999px; }
@@ -569,11 +569,12 @@
   }
   /* The unlock panel appears only when the Operator set a PIN or password (or biometric).
      With nothing set, only the Emergency Call button shows on the lock screen. */
-  .lock-screen.need-cred:not(.aod) .lock-cred { display: flex; }
+  .lock-screen.open:not(.aod) .lock-cred { display: flex; }
   .lock-screen.open:not(.need-cred):not(.aod) .lock-cred {
-    display: flex; width: auto; padding: 0; background: transparent;
+    width: auto; padding: 0; background: transparent;
     border-color: transparent; box-shadow: none;
   }
+  .lock-cred .emergency-call-btn { display: block !important; visibility: visible !important; }
   .lock-screen:not(.need-cred) .lock-cred .cred-only { display: none !important; }
   .lock-screen:not(.need-cred) .emergency-call-btn { width: auto; padding: 10px 24px; border-radius: 999px; }
   .lock-cred h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); }
@@ -667,51 +668,13 @@
   @keyframes assistantIn { from { opacity: 0; transform: translateY(42px) scale(0.97); } to { opacity: 1; transform: none; } }
   .assistant-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .prime-e-stage { position: relative; display: flex; justify-content: center; align-items: center; margin: 2px 0 10px; padding: 6px 0; }
-  /* Ambient glow / emblem animation behind the cyberface removed by design. */
-  .prime-e-frame { position: relative; width: min(350px, 100%); height: 196px; border-radius: 22px; overflow: hidden; border: none; background: #051016; box-shadow: 0 12px 32px rgba(0,0,0,0.65); transition: transform 0.14s ease; }
-  .prime-e-stage[data-state="listening"] .prime-e-frame { border-color: #00ff66; }
-  .prime-e-stage[data-state="speaking"] .prime-e-frame { border-color: #29e3ff; }
-  .prime-e-stage[data-state="thinking"] .prime-e-frame { border-color: #ffd23f; }
-  .prime-e-stage[data-state="seeing"] .prime-e-frame { border-color: #8b6bff; }
-  .prime-e-img { width: 100%; height: 100%; object-fit: cover; object-position: center 22%; display: block; transition: opacity 0.28s ease, transform 0.18s ease; animation: cyberBreathe 4.2s ease-in-out infinite; }
-  @keyframes cyberBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.018); } }
-  .prime-e-blink { position: absolute; left: 50%; top: 41%; width: 112px; height: 16px; transform: translate(-50%,-50%) scaleY(0); border-radius: 999px; background: rgba(6,19,24,0.68); pointer-events: none; transition: transform 0.08s ease; }
-  .prime-e-blink.on { transform: translate(-50%,-50%) scaleY(1); }
-  /* Real-face overlays: layered, lip-synced human mouth (mirrors QML cyberMouth) */
-  .prime-e-mouth { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; width: 76px; pointer-events: none; z-index: 3; opacity: 0.45; transition: opacity 0.14s ease, bottom 0.12s ease; }
-  .prime-e-stage[data-state="speaking"] .prime-e-mouth { opacity: 1; }
-  .prime-e-stage[data-state="listening"] .prime-e-mouth { opacity: 0.9; }
-  .pm-lip { border-radius: 999px; background: #874850; opacity: 0.95; transition: height 0.06s ease, width 0.08s ease, background 0.2s ease; }
-  .pm-lip-upper { width: 64px; height: 5px; margin-bottom: -1px; }
-  .pm-lip-lower { width: 62px; height: 6px; margin-top: -1px; }
-  .pm-cavity { position: relative; width: 58px; height: 3px; border-radius: 999px; background: #2b0c11; overflow: hidden; transition: height 0.055s ease, width 0.08s ease; }
-  .pm-tongue { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); width: 62%; height: 60%; border-radius: 999px; background: #b4535c; opacity: 0.9; }
-  .pm-teeth { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 2px; transition: opacity 0.06s ease; }
-  .pm-teeth-top { top: 0; width: 86%; height: 6px; background: #f6f2e6; opacity: 0; }
-  .pm-teeth-bot { bottom: 0; width: 70%; height: 4px; background: #e9e4d6; opacity: 0; }
-  .prime-e-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
-  .prime-e-video.on { display: block; }
-  .prime-e-brow { position: absolute; top: 30%; width: 46px; height: 6px; border-radius: 999px; background: rgba(20, 12, 8, 0.72); pointer-events: none; transition: transform 0.18s ease, top 0.18s ease, opacity 0.2s ease; z-index: 3; }
-  .prime-e-brow.left { left: 26%; transform: rotate(-8deg); }
-  .prime-e-brow.right { right: 26%; transform: rotate(8deg); }
-  .prime-e-stage[data-state="listening"] .prime-e-brow.left { top: 27%; transform: rotate(-14deg); }
-  .prime-e-stage[data-state="listening"] .prime-e-brow.right { top: 27%; transform: rotate(14deg); }
-  .prime-e-stage[data-state="thinking"] .prime-e-brow.left { top: 32%; transform: rotate(6deg); }
-  .prime-e-stage[data-state="thinking"] .prime-e-brow.right { top: 32%; transform: rotate(-6deg); }
-  .prime-e-stage[data-state="speaking"] .prime-e-brow.left { top: 29%; transform: rotate(-6deg); }
-  .prime-e-stage[data-state="speaking"] .prime-e-brow.right { top: 29%; transform: rotate(6deg); }
-  .prime-e-smile { position: absolute; left: 50%; bottom: 24%; width: 74px; height: 18px; transform: translateX(-50%); border-bottom: 3px solid rgba(240, 248, 255, 0.55); border-radius: 0 0 40px 40px; pointer-events: none; opacity: 0; transition: opacity 0.22s ease; z-index: 3; }
-  .prime-e-stage[data-state="speaking"] .prime-e-smile { opacity: 0.6; }
-  .prime-e-stage[data-state="idle"] .prime-e-smile { opacity: 0.25; }
-  .prime-e-vignette { position: absolute; inset: auto 0 0 0; height: 58px; background: linear-gradient(180deg, transparent, rgba(4,11,16,0.88)); pointer-events: none; }
-  .prime-e-wave { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; height: 26px; pointer-events: none; }
-  .prime-e-wave span { width: 4px; height: 4px; border-radius: 99px; background: #5ce1e6; transition: height 0.09s ease, background 0.2s ease; }
-  .prime-e-stage[data-state="listening"] .prime-e-wave span { background: #00ff66; }
-  .prime-e-stage[data-state="speaking"] .prime-e-wave span { background: #29e3ff; }
-  .prime-e-badge { position: absolute; left: 10px; top: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(6,18,26,0.84); border: 1px solid rgba(92,225,230,0.65); color: #e8f6ff; font-size: 9px; font-weight: 700; letter-spacing: 0.6px; }
-  .prime-e-pip { display: none; position: absolute; right: 10px; top: 10px; width: 106px; height: 74px; border-radius: 10px; overflow: hidden; border: 1.5px solid #8b6bff; background: #02060a; box-shadow: 0 6px 18px rgba(0,0,0,0.55); }
-  .prime-e-pip.on { display: block; }
-  .prime-e-pip video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Animated Avatar stage: Canvas only. No photo, poster or video layers. */
+  .prime-e-frame { position: relative; width: min(350px, 100%); height: 200px; border-radius: 22px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #12283e 0%, #07131f 72%); box-shadow: 0 12px 32px rgba(0,0,0,0.65); transition: border-color 0.2s ease, transform 0.14s ease; }
+  .prime-e-stage[data-state="listening"] .prime-e-frame { box-shadow: 0 0 0 1.5px #00ff66, 0 12px 32px rgba(0,0,0,0.65); }
+  .prime-e-stage[data-state="speaking"] .prime-e-frame { box-shadow: 0 0 0 1.5px #29e3ff, 0 12px 32px rgba(0,0,0,0.65); }
+  .prime-e-stage[data-state="thinking"] .prime-e-frame { box-shadow: 0 0 0 1.5px #ffd23f, 0 12px 32px rgba(0,0,0,0.65); }
+  .prime-e-stage[data-state="seeing"] .prime-e-frame { box-shadow: 0 0 0 1.5px #8b6bff, 0 12px 32px rgba(0,0,0,0.65); }
+  .prime-e-canvas { width: 100%; height: 100%; display: block; }
   .prime-e-top-title { text-align: center; flex: 1; }
   .prime-e-top-title h3 { margin: 0; font-size: 21px; font-weight: 600; color: #f4f8fc; letter-spacing: 0.3px; }
   .prime-e-top-title .pe-sub { font-size: 10px; color: #5ce1e6; font-weight: 700; letter-spacing: 0.4px; margin-top: 1px; }
@@ -1312,33 +1275,15 @@
       </div>
       <button class="btn" style="min-height:30px;flex-shrink:0;" onclick="closeAssistant()">Close</button>
     </div>
-    <div style="text-align:center;font-size:13px;font-weight:600;color:#cfe8ff;margin:2px 0 6px;letter-spacing:0.4px;">Prime Assistant Cyberface</div>
     <div class="prime-e-stage" id="primeEStage" data-state="idle">
       <div class="prime-e-frame" id="primeEFrame">
-        <img id="cyberfaceImg" class="prime-e-img" src="assets/cyberface-male.jpg" alt="Prime Assistant Cyberface" />
-        <video id="cyberfaceVideo" class="prime-e-video" loop muted playsinline preload="none"></video>
-        <div class="prime-e-brow left" id="cyberBrowL"></div>
-        <div class="prime-e-brow right" id="cyberBrowR"></div>
-        <div class="prime-e-mouth" id="cyberMouth">
-          <div class="pm-lip pm-lip-upper" id="cyberLipUpper"></div>
-          <div class="pm-cavity" id="cyberCavity">
-            <div class="pm-tongue"></div>
-            <div class="pm-teeth pm-teeth-top" id="cyberTeethTop"></div>
-            <div class="pm-teeth pm-teeth-bot" id="cyberTeethBot"></div>
-          </div>
-          <div class="pm-lip pm-lip-lower" id="cyberLipLower"></div>
-        </div>
-        <div class="prime-e-blink" id="cyberBlink"></div>
-        <div class="prime-e-vignette"></div>
-        <div class="prime-e-badge" id="primeEBadge">PRIME-E • CALM</div>
-        <div class="prime-e-pip" id="assistantVisionPip"><video id="visionPipVideo" autoplay playsinline muted></video></div>
-        <div class="prime-e-wave" id="primeEWave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <canvas id="primeAvatarCanvas" class="prime-e-canvas" width="700" height="392" role="img" aria-label="Prime Assistant animated avatar"></canvas>
       </div>
     </div>
     <div class="assistant-leaf" style="display:flex;flex-direction:column;gap:8px;">
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
         <div class="assistant-suggest" id="assistantModels" style="margin-bottom:0;flex:1;"></div>
-        <button class="btn active" id="assistantVoiceBtn" style="min-height:32px;border-radius:999px;" onclick="assistantSwitchVoice()" title="Switch voice & cyberface">EN ♂</button>
+        <button class="btn active" id="assistantVoiceBtn" style="min-height:32px;border-radius:999px;" onclick="assistantSwitchVoice()" title="Switch voice & avatar">EN ♂</button>
       </div>
       <div id="assistantRunner" style="font-size:10px;color:var(--cyan);"></div>
       <div class="assistant-log" id="assistantLog" style="max-height:19vh;"></div>
@@ -2834,8 +2779,9 @@ function goPane(i) {
 const assistantMsgs = [];
 let notchPressTimer = 0;
 
-// ---- Prime-E Audiovisual Cyberface Engine (fused into Prime-1) ----
-const primeE = { state: "idle", mood: "calm", waveTimer: null, blinkTimer: null, micStream: null, audioCtx: null, analyser: null, micLevel: 0, phase: 0 };
+// ---- Prime-E Audiovisual Avatar Engine (fused into Prime-1) ----
+// Clean Canvas avatar: no images or video. Male for English, female for Asante Twi.
+const primeE = { state: "idle", mood: "calm", waveTimer: null, blinkTimer: null, micStream: null, audioCtx: null, analyser: null, micLevel: 0, phase: 0, lip: 0, gx: 0, gy: 0, gtx: 0, gty: 0, blink: false };
 function primeESetState(st, mood) {
   primeE.state = st || "idle";
   primeE.lip = primeE.lip || 0;
@@ -2844,22 +2790,222 @@ function primeESetState(st, mood) {
   primeE.mood = mood || (st === "listening" ? "curious" : st === "speaking" ? "warm" : st === "seeing" ? "focused" : st === "thinking" ? "focused" : "calm");
   const stage = document.getElementById("primeEStage");
   if (stage) stage.setAttribute("data-state", primeE.state);
-  const badge = document.getElementById("primeEBadge");
-  if (badge) badge.textContent = "PRIME-E • " + primeE.mood.toUpperCase();
   assistantModelName();
+  drawPrimeAvatar();
 }
-function primeEUpdateCyberface() {
-  const tw = state.aos && state.aos.voice && state.aos.voice.lang === "tw";
-  const img = document.getElementById("cyberfaceImg");
-  if (img) {
-    const want = tw ? "assets/cyberface-female.jpg" : "assets/cyberface-male.jpg";
-    if (!img.getAttribute("src").endsWith(want)) {
-      img.style.opacity = "0.25";
-      setTimeout(() => { img.src = want; img.style.opacity = "1"; }, 110);
-    }
-  }
+function primeEUpdateAvatar() {
   const vb = document.getElementById("assistantVoiceBtn");
-  if (vb) vb.textContent = tw ? "TWI ♀" : "EN ♂";
+  if (vb) vb.textContent = (state.aos && state.aos.voice && state.aos.voice.lang === "tw") ? "TWI ♀" : "EN ♂";
+  drawPrimeAvatar();
+}
+function primeEOval(ctx, cx, cy, rx, ry) {
+  const k = 0.5522848;
+  ctx.beginPath();
+  ctx.moveTo(cx + rx, cy);
+  ctx.bezierCurveTo(cx + rx, cy + ry * k, cx + rx * k, cy + ry, cx, cy + ry);
+  ctx.bezierCurveTo(cx - rx * k, cy + ry, cx - rx, cy + ry * k, cx - rx, cy);
+  ctx.bezierCurveTo(cx - rx, cy - ry * k, cx - rx * k, cy - ry, cx, cy - ry);
+  ctx.bezierCurveTo(cx + rx * k, cy - ry, cx + rx, cy - ry * k, cx + rx, cy);
+  ctx.closePath();
+}
+function drawPrimeAvatar() {
+  const cv = document.getElementById("primeAvatarCanvas");
+  if (!cv || !cv.getContext) return;
+  const ctx = cv.getContext("2d");
+  const W = 300, H = 214;
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  const female = !!(state.aos && state.aos.voice && state.aos.voice.lang === "tw");
+  const expr = primeE.state || "idle";
+  let lip = Math.max(0, Math.min(1, primeE.lip || 0));
+  if (expr === "speaking" && lip < 0.07) lip = 0.07;
+  if (expr === "listening" && lip < 0.16) lip = 0.16;
+  const phase = primeE.phase || 0;
+  const gx0 = (primeE.gx || 0) * 2.8;
+  const gy0 = (primeE.gy || 0) * 2.2;
+  const breathe = Math.sin(phase) * 1.1;
+  const tilt = expr === "listening" ? -0.035 : (expr === "thinking" ? 0.045 : (expr === "speaking" ? Math.sin(phase * 0.9) * 0.02 : Math.sin(phase * 0.4) * 0.01));
+  const skin = female ? "#a8674b" : "#c98f6f";
+  const skinShade = female ? "#8e523b" : "#ad7357";
+  const skinLight = female ? "#bb7a5c" : "#d9a384";
+  const hair = "#1b1718";
+  const shirt = female ? "#0d5a5c" : "#17466b";
+  const shirtDark = female ? "#093f41" : "#103552";
+  const lipTone = female ? "#b34d66" : "#96525a";
+  const gold = "#e0b14a";
+  const eyeWhite = "#f7f4ee";
+  const iris = female ? "#5a3a28" : "#2f6f84";
+  const lashColor = "#211417";
+  const oval = (cx, cy, rx, ry) => primeEOval(ctx, cx, cy, rx, ry);
+
+  ctx.save();
+
+  // Shoulders and clothing.
+  ctx.beginPath();
+  ctx.moveTo(38, 214);
+  ctx.quadraticCurveTo(58, 170, 122, 158);
+  ctx.lineTo(178, 158);
+  ctx.quadraticCurveTo(242, 170, 262, 214);
+  ctx.closePath();
+  ctx.fillStyle = shirt; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(132, 148); ctx.lineTo(126, 172); ctx.quadraticCurveTo(150, 184, 174, 172); ctx.lineTo(168, 148); ctx.closePath();
+  ctx.fillStyle = skinShade; ctx.fill();
+  if (female) {
+    ctx.beginPath(); ctx.moveTo(122, 158); ctx.quadraticCurveTo(150, 176, 178, 158); ctx.lineTo(190, 171); ctx.quadraticCurveTo(150, 197, 110, 171); ctx.closePath();
+    ctx.fillStyle = shirtDark; ctx.fill();
+    ctx.beginPath(); ctx.arc(150, 176, 21, 0.12 * Math.PI, 0.88 * Math.PI); ctx.strokeStyle = gold; ctx.lineWidth = 2.4; ctx.stroke();
+    oval(150, 195, 4, 4); ctx.fillStyle = gold; ctx.fill();
+  } else {
+    ctx.beginPath(); ctx.moveTo(128, 160); ctx.lineTo(150, 181); ctx.lineTo(172, 160); ctx.closePath(); ctx.fillStyle = shirtDark; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(128, 158); ctx.lineTo(112, 164); ctx.lineTo(140, 176); ctx.lineTo(148, 168); ctx.closePath(); ctx.fillStyle = "#d7e3ec"; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(172, 158); ctx.lineTo(188, 164); ctx.lineTo(160, 176); ctx.lineTo(152, 168); ctx.closePath(); ctx.fillStyle = "#d7e3ec"; ctx.fill();
+  }
+
+  // Head group.
+  ctx.save();
+  ctx.translate(150, 150 + breathe);
+  ctx.rotate(tilt);
+  ctx.translate(-150, -150);
+  const headCy = 99;
+  const headRx = female ? 49 : 52;
+  const headRy = female ? 57 : 58;
+
+  ctx.fillStyle = hair;
+  if (female) {
+    oval(150, 86, 68, 68); ctx.fill();
+    oval(150, 27, 24, 22); ctx.fill();
+    oval(150, 47, 25, 8); ctx.fillStyle = gold; ctx.fill();
+    oval(127, 43, 6, 4); ctx.fillStyle = "#b2363f"; ctx.fill();
+    oval(142, 50, 5, 3.4); ctx.fillStyle = "#1f7a8a"; ctx.fill();
+    oval(160, 49, 5, 3.4); ctx.fillStyle = "#b2363f"; ctx.fill();
+    oval(173, 42, 5.5, 3.8); ctx.fillStyle = "#1f7a8a"; ctx.fill();
+  } else {
+    oval(150, 84, 55, 54); ctx.fill();
+  }
+
+  // Ears.
+  oval(150 - headRx + 2, 103, 9, 14); ctx.fillStyle = skinShade; ctx.fill();
+  oval(150 + headRx - 2, 103, 9, 14); ctx.fillStyle = skinShade; ctx.fill();
+  if (female) {
+    oval(150 - headRx - 1, 118, 4.2, 5.2); ctx.fillStyle = gold; ctx.fill();
+    oval(150 + headRx + 1, 118, 4.2, 5.2); ctx.fillStyle = gold; ctx.fill();
+  }
+
+  // Face.
+  oval(150, headCy, headRx, headRy); ctx.fillStyle = skin; ctx.fill();
+  oval(136, 78, 19, 12); ctx.fillStyle = skinLight; ctx.globalAlpha = 0.35; ctx.fill(); ctx.globalAlpha = 1.0;
+
+  // Hair front.
+  ctx.fillStyle = hair;
+  if (female) {
+    ctx.beginPath(); ctx.moveTo(150, 45); ctx.bezierCurveTo(118, 44, 94, 64, 92, 102); ctx.bezierCurveTo(101, 78, 122, 62, 150, 58); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(150, 45); ctx.bezierCurveTo(182, 44, 206, 64, 208, 102); ctx.bezierCurveTo(199, 78, 178, 62, 150, 58); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(102, 68); ctx.quadraticCurveTo(150, 38, 198, 68); ctx.strokeStyle = gold; ctx.lineWidth = 5; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(96, 92); ctx.bezierCurveTo(96, 46, 124, 38, 152, 38); ctx.bezierCurveTo(185, 38, 206, 56, 205, 92); ctx.bezierCurveTo(190, 72, 170, 63, 150, 63); ctx.bezierCurveTo(128, 63, 108, 72, 96, 92); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(98, 88); ctx.lineTo(98, 106); ctx.lineTo(104, 104); ctx.lineTo(104, 80); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(202, 88); ctx.lineTo(202, 106); ctx.lineTo(196, 104); ctx.lineTo(196, 80); ctx.closePath(); ctx.fill();
+  }
+
+  // Brows.
+  let browLift = expr === "listening" ? -6 : (expr === "speaking" ? -2 : 0);
+  const browTiltL = expr === "thinking" ? 0.12 : (expr === "seeing" ? 0.10 : -0.04);
+  const browTiltR = expr === "thinking" ? -0.05 : (expr === "seeing" ? -0.10 : 0.04);
+  if (expr === "thinking") browLift = -1;
+  if (expr === "seeing") browLift = 3;
+  const browY = 80 + browLift + (expr === "thinking" ? 3 : 0);
+  ctx.strokeStyle = hair; ctx.lineWidth = 4.2;
+  ctx.save(); ctx.translate(129, browY + (expr === "thinking" ? 2 : 0)); ctx.rotate(browTiltL);
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(0, -4, 13, 0); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(171, browY + (expr === "thinking" ? -3 : 0)); ctx.rotate(browTiltR);
+  ctx.beginPath(); ctx.moveTo(-13, 0); ctx.quadraticCurveTo(0, -4, 13, 0); ctx.stroke(); ctx.restore();
+
+  // Eyes.
+  const eyeY = 99;
+  const eyeRx = 11.5;
+  const eyeRy = expr === "seeing" ? 5.2 : (expr === "listening" ? 7.4 : 6.4);
+  const lookingUp = expr === "thinking";
+  const gx = gx0;
+  const gy = gy0 + (lookingUp ? -2.2 : 0);
+  if (primeE.blink) {
+    ctx.strokeStyle = lashColor; ctx.lineWidth = 2.2;
+    [129, 171].forEach(ex => {
+      ctx.beginPath(); ctx.moveTo(ex - 10, eyeY + 1); ctx.quadraticCurveTo(ex, eyeY + 5, ex + 10, eyeY + 1); ctx.stroke();
+    });
+  } else {
+    [129, 171].forEach(ex => {
+      oval(ex, eyeY, eyeRx, eyeRy); ctx.fillStyle = eyeWhite; ctx.fill();
+      oval(ex + gx, eyeY + gy, 4.6, 4.6); ctx.fillStyle = iris; ctx.fill();
+      oval(ex + gx, eyeY + gy, 2.3, 2.3); ctx.fillStyle = "#14100f"; ctx.fill();
+      oval(ex + gx + 1.3, eyeY + gy - 1.4, 1.0, 1.0); ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ex - 11, eyeY - eyeRy + 1); ctx.quadraticCurveTo(ex, eyeY - eyeRy - 3, ex + 11, eyeY - eyeRy + 1);
+      ctx.strokeStyle = lashColor; ctx.lineWidth = female ? 2.2 : 1.7; ctx.stroke();
+      if (female) { ctx.beginPath(); ctx.moveTo(ex + 9, eyeY - eyeRy); ctx.lineTo(ex + 14, eyeY - eyeRy - 3); ctx.stroke(); }
+    });
+  }
+
+  // Nose and cheeks.
+  ctx.strokeStyle = skinShade; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.moveTo(150, 104); ctx.quadraticCurveTo(146, 115, 151, 117); ctx.stroke();
+  oval(116, 119, 12, 6); ctx.fillStyle = female ? "#c45b63" : "#c97a63"; ctx.globalAlpha = female ? 0.24 : 0.14; ctx.fill();
+  oval(184, 119, 12, 6); ctx.fillStyle = female ? "#c45b63" : "#c97a63"; ctx.fill(); ctx.globalAlpha = 1.0;
+
+  // Mouth: lip sync plus expression.
+  let mouthY = female ? 136 : 137;
+  mouthY += lip * 3.0;
+  const smile = (expr === "idle" || expr === "speaking") ? 1.0 : (expr === "listening" ? 0.55 : 0);
+  let mouthW = female ? 31 : 34;
+  if (smile > 0) mouthW += smile * 5;
+  if (lip < 0.06) {
+    ctx.strokeStyle = lipTone; ctx.lineWidth = female ? 3.2 : 2.7;
+    ctx.beginPath(); ctx.moveTo(150 - mouthW / 2, mouthY - 1.5); ctx.quadraticCurveTo(150, mouthY + (smile > 0 ? 7.5 : 1.5), 150 + mouthW / 2, mouthY - 1.5); ctx.stroke();
+    if (female) {
+      ctx.beginPath(); ctx.moveTo(150 - mouthW / 2 + 3, mouthY + 1); ctx.quadraticCurveTo(150, mouthY + 6.5, 150 + mouthW / 2 - 3, mouthY + 1);
+      ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  } else {
+    let mw = mouthW;
+    if (expr === "listening") mw = 19;
+    if (expr === "thinking") mw = 21;
+    let mh = 4 + lip * 27;
+    if (expr === "listening") mh = 8 + lip * 10;
+    if (expr === "thinking") mh = 5 + lip * 4;
+    const rx = mw / 2, ry = mh / 2;
+    oval(150, mouthY, rx, ry); ctx.fillStyle = "#32101a"; ctx.fill();
+    ctx.save(); oval(150, mouthY, rx, ry); ctx.clip();
+    oval(150, mouthY + ry * 0.72, rx * 0.62, Math.max(2, ry * 0.52)); ctx.fillStyle = "#c45a63"; ctx.fill();
+    if (mh > 7) {
+      ctx.fillStyle = "#f7f1e4";
+      ctx.fillRect(150 - rx * 0.72, mouthY - ry, rx * 1.44, Math.min(6.5, ry * 0.52));
+      if (mh > 17) {
+        ctx.globalAlpha = 0.75;
+        ctx.fillRect(150 - rx * 0.52, mouthY + ry - Math.min(4.5, ry * 0.30), rx * 1.04, Math.min(4.5, ry * 0.30));
+        ctx.globalAlpha = 1.0;
+      }
+    }
+    ctx.restore();
+    ctx.fillStyle = lipTone;
+    ctx.beginPath();
+    ctx.moveTo(150 - rx - 3, mouthY - ry + 1);
+    ctx.quadraticCurveTo(150 - rx * 0.35, mouthY - ry - (female ? 4.6 : 3.2), 150, mouthY - ry - (female ? 2.4 : 1.6));
+    ctx.quadraticCurveTo(150 + rx * 0.35, mouthY - ry - (female ? 4.6 : 3.2), 150 + rx + 3, mouthY - ry + 1);
+    ctx.quadraticCurveTo(150, mouthY - ry + 3.4, 150 - rx - 3, mouthY - ry + 1);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(150 - rx - 2, mouthY + ry - 1);
+    ctx.quadraticCurveTo(150, mouthY + ry + (female ? 7.2 : 5.4), 150 + rx + 2, mouthY + ry - 1);
+    ctx.quadraticCurveTo(150, mouthY + ry + 1.5, 150 - rx - 2, mouthY + ry - 1);
+    ctx.closePath(); ctx.fill();
+    if (female) { oval(150, mouthY + ry + 2.6, rx * 0.42, 1.5); ctx.fillStyle = "rgba(255,255,255,0.30)"; ctx.fill(); }
+  }
+
+  ctx.restore(); // head group
+  ctx.restore(); // design space
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function primeEStartLoops() {
   if (!primeE.waveTimer) {
@@ -2878,61 +3024,20 @@ function primeEStartLoops() {
         level = 0.14 + Math.abs(Math.sin(primeE.phase * 1.4)) * 0.22;
       }
       primeE.micLevel = level;
-      // Smooth lip level: fast open, slower close, like real speech.
       const targetLip = (primeE.state === "speaking" || primeE.state === "listening") ? level : 0;
       primeE.lip = targetLip > primeE.lip ? primeE.lip + (targetLip - primeE.lip) * 0.72 : primeE.lip + (targetLip - primeE.lip) * 0.34;
-      // Slow gaze drift with tiny saccades, plus pointer target.
       primeE.gx += (primeE.gtx - primeE.gx) * 0.16 + Math.sin(primeE.phase * 0.31) * 0.05;
       primeE.gy += (primeE.gty - primeE.gy) * 0.16 + Math.cos(primeE.phase * 0.23) * 0.035;
       const frameEl = document.getElementById("primeEFrame");
       if (frameEl) frameEl.style.transform = "translate(" + (primeE.gx * 4).toFixed(2) + "px," + (primeE.gy * 3).toFixed(2) + "px)";
-      const bars = document.querySelectorAll("#primeEWave span");
-      bars.forEach((b, i) => {
-        const env = 1 - Math.abs(i - 5) / 6;
-        const h = (primeE.state === "speaking" || primeE.state === "listening") ? Math.max(3, 4 + level * 22 * env * (0.65 + 0.35 * Math.abs(Math.sin(primeE.phase + i)))) : 4;
-        b.style.height = h + "px";
-      });
-      // Optional talking-video layer (mirrors QML Video): shown only if an asset loads.
-      const cv = document.getElementById("cyberfaceVideo");
-      if (cv) {
-        const twv = state.aos && state.aos.voice && state.aos.voice.lang === "tw";
-        const want = "assets/cyberface-" + (twv ? "female" : "male") + ".mp4";
-        if (cv.dataset.src !== want) {
-          cv.dataset.src = want; cv.src = want;
-          cv.onloadeddata = () => { cv.classList.add("on"); cv.play().catch(() => {}); };
-          cv.onerror = () => { cv.classList.remove("on"); };
-        }
-      }
-      // Layered, lip-synced human mouth (mirrors QML cyberMouth).
-      const mouth = document.getElementById("cyberMouth");
-      if (mouth) {
-        const tw = state.aos && state.aos.voice && state.aos.voice.lang === "tw";
-        const baseW = tw ? 66 : 60;
-        const lipTone = tw ? "#9c4d54" : "#874850";
-        const open = (primeE.lip || 0);
-        const cadence = primeE.state === "speaking" ? (Math.sin(primeE.phase * 1.9) * 0.5 + Math.sin(primeE.phase * 2.9) * 0.5) : 0;
-        const ch = Math.max(2, Math.round(open * 32));
-        const cw = Math.max(20, Math.round(baseW * (1 - open * 0.05) + cadence * 2.5));
-        const cav = document.getElementById("cyberCavity");
-        if (cav) { cav.style.height = ch + "px"; cav.style.width = cw + "px"; }
-        const tTop = document.getElementById("cyberTeethTop"); if (tTop) tTop.style.opacity = ch > 6 ? "0.95" : "0";
-        const tBot = document.getElementById("cyberTeethBot"); if (tBot) tBot.style.opacity = ch > 14 ? "0.7" : "0";
-        const lipU = document.getElementById("cyberLipUpper");
-        if (lipU) { lipU.style.width = Math.round(cw * 1.12) + "px"; lipU.style.height = (5 + open * 1.5).toFixed(1) + "px"; lipU.style.background = lipTone; }
-        const lipL = document.getElementById("cyberLipLower");
-        if (lipL) { lipL.style.width = Math.round(cw * 1.08) + "px"; lipL.style.height = (6 + open * 3).toFixed(1) + "px"; lipL.style.background = lipTone; }
-        mouth.style.bottom = (20 - open * 2).toFixed(2) + "%";
-      }
+      drawPrimeAvatar();
     }, 16);
   }
   if (!primeE.blinkTimer) {
-    // Natural irregular blink, with an occasional double blink.
     const doBlink = () => {
       if (!state.assistantOpen) return;
-      const bl = document.getElementById("cyberBlink");
-      if (!bl) return;
-      bl.classList.add("on");
-      setTimeout(() => bl.classList.remove("on"), 125);
+      primeE.blink = true; drawPrimeAvatar();
+      setTimeout(() => { primeE.blink = false; drawPrimeAvatar(); }, 125);
     };
     const scheduleBlink = () => {
       primeE.blinkTimer = setTimeout(() => {
@@ -2944,7 +3049,7 @@ function primeEStartLoops() {
     scheduleBlink();
   }
 }
-(function setupCyberfaceGaze() {
+(function setupAvatarGaze() {
   document.addEventListener("pointermove", e => {
     if (!state.assistantOpen) return;
     const frame = document.getElementById("primeEFrame");
@@ -2957,10 +3062,10 @@ function primeEStartLoops() {
 function assistantSwitchVoice() {
   if (!state.aos || !state.aos.voice) return;
   state.aos.voice.lang = state.aos.voice.lang === "tw" ? "en" : "tw";
-  primeEUpdateCyberface();
+  primeEUpdateAvatar();
   assistantModelName();
   const tw = state.aos.voice.lang === "tw";
-  const line = tw ? "Akwaaba! Masesa kasa no akɔ Asante Twi ne obaa cyberface no so." : "Switched to the English male voice and male cyberface.";
+  const line = tw ? "Akwaaba! Masesa kasa no akɔ Asante Twi ne obaa avatar no so." : "Switched to the English male voice and male avatar.";
   assistantMsgs.push({ me: false, t: line });
   renderAssistant(["General Briefing", "Status", "Prime Vision"]);
   if (assistantVoice.speak) assistantSay(line);
@@ -2981,7 +3086,7 @@ function openAssistant(speakOnLaunch = true) {
   pop.classList.add("open");
   pop.setAttribute("aria-hidden", "false");
   state.assistantOpen = true;
-  primeEUpdateCyberface();
+  primeEUpdateAvatar();
   primeEStartLoops();
   assistantModelName();
   if (state.screenTimeEnabled && state.screenTimeSec > 0) {
@@ -3165,16 +3270,12 @@ function stopAssistantVision() {
   assistantVoice.stream = null;
   const box = document.getElementById("assistantVisionBox");
   if (box) box.classList.remove("on");
-  const pip = document.getElementById("assistantVisionPip");
-  if (pip) pip.classList.remove("on");
   const btn = document.getElementById("assistantVisionBtn");
   if (btn) { btn.textContent = "👁 Prime Vision"; btn.classList.remove("active"); }
   if (primeE.state === "seeing") primeESetState("idle");
 }
 function assistantVision() {
   const box = document.getElementById("assistantVisionBox");
-  const pip = document.getElementById("assistantVisionPip");
-  const pipVid = document.getElementById("visionPipVideo");
   const note = document.getElementById("visionNote");
   const vid = document.getElementById("visionVideo");
   const btn = document.getElementById("assistantVisionBtn");
@@ -3188,9 +3289,7 @@ function assistantVision() {
     assistantVoice.stream = stream; assistantVoice.visionOn = true;
     primeESetState("seeing", "focused");
     if (box) box.classList.add("on");
-    if (pip) pip.classList.add("on");
     if (vid) { vid.srcObject = stream; const p = vid.play(); if (p && p.catch) p.catch(() => {}); }
-    if (pipVid) { pipVid.srcObject = stream; const p2 = pipVid.play(); if (p2 && p2.catch) p2.catch(() => {}); }
     if (btn) { btn.textContent = "👁 Stop Vision"; btn.classList.add("active"); }
     const model = assistantModelName();
     if (note) note.textContent = "Prime-E Vision active with " + model + ". Analyzing scene locally (zero frames leave this device)...";
@@ -3366,12 +3465,12 @@ function assistantSend(text) {
     reply = { text: assistantVoice.lastResult ? ("Through Prime-E Vision, I see " + assistantVoice.lastResult + ".") : "Activating Prime-E Vision now. Point the camera and ask me again in a second.", suggest: ["Status", "General Briefing"] };
   } else if (mq.includes("switch to twi") || mq.includes("asante twi")) {
     if (state.aos && state.aos.voice) state.aos.voice.lang = "tw";
-    primeEUpdateCyberface();
-    reply = { text: "Akwaaba! Masesa kasa no akɔ Asante Twi ne obaa cyberface no so.", suggest: ["General Briefing", "Switch to English"] };
+    primeEUpdateAvatar();
+    reply = { text: "Akwaaba! Masesa kasa no akɔ Asante Twi ne obaa avatar no so.", suggest: ["General Briefing", "Switch to English"] };
   } else if (mq.includes("switch to english")) {
     if (state.aos && state.aos.voice) state.aos.voice.lang = "en";
-    primeEUpdateCyberface();
-    reply = { text: "Switched back to the English male voice and male cyberface.", suggest: ["General Briefing", "What do you see?"] };
+    primeEUpdateAvatar();
+    reply = { text: "Switched back to the English male voice and male avatar.", suggest: ["General Briefing", "What do you see?"] };
   } else {
     try { reply = aosReply(mq, msg); } catch (_) { reply = { text: "I could not do that. Please try again.", suggest: ["Status", "What can you do?"] }; }
   }
@@ -3873,8 +3972,8 @@ function renderAll() {
   applyPersonalization();
 }
 function applyWallpaper() {
-  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn" };
-  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a" };
+  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn", "Spectrum": "spectrum" };
+  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a", "Spectrum": "#0a2f78" };
   const wname = state.wallpaper || "Harmattan Bokeh";
   const wimg = wimgMap[wname];
   const bg = wimg ? ("url(assets/wallpapers/" + wimg + ".png) center/cover no-repeat") : (wcolorMap[wname] || "#051426");
@@ -3888,8 +3987,8 @@ function applyWallpaper() {
   applyLockWallpaper();
 }
 function applyLockWallpaper() {
-  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn" };
-  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a" };
+  const wimgMap = { "Harmattan Bokeh": "harmattan-bokeh", "Midnight Ocean": "midnight-ocean", "Aurora Night": "aurora-night", "Solar Dawn": "solar-dawn", "Spectrum": "spectrum" };
+  const wcolorMap = { "Harmattan Bokeh": "#051426", "Midnight Ocean": "#061a2e", "Forest Dusk": "#0a1f14", "Obsidian Grid": "#0d0d12", "Prime Globe": "#041018", "Aurora Night": "#0a0f2a", "Solar Dawn": "#2a1a0a", "Spectrum": "#0a2f78" };
   
   // Use separate lock wallpaper or fall back to home wallpaper
   const wname = state.lockWallpaper || state.wallpaper || "Aurora Night";
@@ -5294,11 +5393,11 @@ function renderApp() {
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Night Light (blue-light warm filter)</span><button class="btn ${state.nightLight?'active':''}" onclick="toggleNightLight()">${state.nightLight?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>High Contrast</span><button class="btn ${state.highContrast?'active':''}" onclick="state.highContrast=!state.highContrast;applyPersonalization();renderApp()">${state.highContrast?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Reduce Motion</span><button class="btn ${state.reduceMotion?'active':''}" onclick="state.reduceMotion=!state.reduceMotion;applyPersonalization();renderApp()">${state.reduceMotion?'ON':'OFF'}</button></div>
-            <div class="list-item"><strong>Wallpaper</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Harmattan Bokeh","Midnight Ocean","Forest Dusk","Obsidian Grid","Prime Globe","Aurora Night","Solar Dawn"].map(w => `<button class="btn ${(state.wallpaper||'Harmattan Bokeh')===w?'active':''}" onclick="state.wallpaper='${w}';applyPersonalization();toast('Wallpaper set: ${w}');renderApp()">${w}</button>`).join("")}</div></div>
+            <div class="list-item"><strong>Wallpaper</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Harmattan Bokeh","Midnight Ocean","Forest Dusk","Obsidian Grid","Prime Globe","Aurora Night","Solar Dawn","Spectrum"].map(w => `<button class="btn ${(state.wallpaper||'Harmattan Bokeh')===w?'active':''}" onclick="state.wallpaper='${w}';applyPersonalization();toast('Wallpaper set: ${w}');renderApp()">${w}</button>`).join("")}</div></div>
           ` : state.settingsTab === "lockscreen" ? `
             <div class="list-item"><strong>Clock Style</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Minimal","Bold","Analog","Compact"].map(s => `<button class="btn ${(state.lockClockStyle||'Minimal')===s?'active':''}" onclick="state.lockClockStyle='${s}';applyPersonalization();renderLock();renderApp()">${s}</button>`).join("")}</div></div>
             <div class="list-item"><strong>Owner Message</strong><div style="display:flex;gap:6px;margin-top:8px;"><input id="ownerMsgIn" type="text" placeholder="e.g., Property of Prime Operator" value="${esc(state.ownerMessage || '')}" /><button class="btn active" onclick="state.ownerMessage=document.getElementById('ownerMsgIn').value;toast('Owner message saved.');applyPersonalization();renderLock();">Save</button></div></div>
-            <div class="list-item"><strong>Lock Screen Wallpaper</strong><div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">Choose a separate wallpaper for the lock screen (defaults to home wallpaper if not set)</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Same as Home","Harmattan Bokeh","Midnight Ocean","Forest Dusk","Obsidian Grid","Prime Globe","Aurora Night","Solar Dawn"].map(w => `<button class="btn ${(state.lockWallpaper||(w==='Same as Home'?'Same as Home':''))===w?'active':''}" onclick="state.lockWallpaper=w==='Same as Home'?null:'${w}';applyPersonalization();toast('Lock wallpaper: ${w}');renderApp()">${w}</button>`).join("")}</div></div>
+            <div class="list-item"><strong>Lock Screen Wallpaper</strong><div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">Choose a separate wallpaper for the lock screen (defaults to home wallpaper if not set)</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Same as Home","Harmattan Bokeh","Midnight Ocean","Forest Dusk","Obsidian Grid","Prime Globe","Aurora Night","Solar Dawn","Spectrum"].map(w => `<button class="btn ${(state.lockWallpaper||(w==='Same as Home'?'Same as Home':''))===w?'active':''}" onclick="state.lockWallpaper=w==='Same as Home'?null:'${w}';applyPersonalization();toast('Lock wallpaper: ${w}');renderApp()">${w}</button>`).join("")}</div></div>
             <div class="list-item"><strong>Notification Privacy</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${["Show all","Hide body","Hide all"].map(m => `<button class="btn ${(state.notifPrivacy||'Show all')===m?'active':''}" onclick="state.notifPrivacy='${m}';applyPersonalization();renderApp()">${m}</button>`).join("")}</div></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Always-on Display (AOD)</span><button class="btn ${state.aodEnabled?'active':''}" onclick="toggleAOD();renderApp()">${state.aodEnabled?'ON':'OFF'}</button></div>
             <div class="list-item"><strong>Auto-Lock</strong><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${[0,30,60,120,300,600].map(v => `<button class="btn ${Number(state.autoLockSec)===v?'active':''}" onclick="state.autoLockSec=${v};applyPersonalization();renderApp()">${v===0?'Off':(v<60?v+'s':(v/60)+'m')}</button>`).join("")}</div></div>
@@ -5307,7 +5406,7 @@ function renderApp() {
           ` : state.settingsTab === "gestures" ? `
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Bottom App-Switch Bar</span><button class="btn ${state.bottomBarEnabled!==false?'active':''}" onclick="state.bottomBarEnabled=state.bottomBarEnabled===false;applyPersonalization();renderApp()">${state.bottomBarEnabled!==false?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Clock format</span><button class="btn ${state.clock24h!==false?'active':''}" onclick="state.clock24h=state.clock24h===false;applyPersonalization();setClockFormat();renderApp()">${state.clock24h!==false?'24-hour':'12-hour'}</button></div>
-<div class="list-item" style="display:block;"><strong>System Language</strong><div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">English is the default. Changes the boot greeting and the Prime Assistant voice (Asante Twi uses the female voice + cyberface).</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${PRIME_LANGS.map(function(l){var c=l[0],n=l[1];return '<button class="btn '+(((state.language||"en")===c)?'active':'')+'" onclick="state.language=\''+c+'\';try{localStorage.setItem(\'prime_lang\',\''+c+'\')}catch(e){};applyLanguage();toast(\'Language: '+n+'\');renderApp()">'+n+'</button>';}).join('')}</div></div>
+<div class="list-item" style="display:block;"><strong>System Language</strong><div style="font-size:11px;color:var(--muted);margin:4px 0 8px;">English is the default. Changes the boot greeting and the Prime Assistant voice (Asante Twi uses the female voice + female avatar).</div><div style="display:flex;flex-wrap:wrap;gap:6px;">${PRIME_LANGS.map(function(l){var c=l[0],n=l[1];return '<button class="btn '+(((state.language||"en")===c)?'active':'')+'" onclick="state.language=\''+c+'\';try{localStorage.setItem(\'prime_lang\',\''+c+'\')}catch(e){};applyLanguage();toast(\'Language: '+n+'\');renderApp()">'+n+'</button>';}).join('')}</div></div>
             <div class="list-item" style="font-size:12px;line-height:1.6;"><strong>Gesture Guide</strong><br>• Swipe left/right inside any app → <strong>Open Applications</strong><br>• Swipe left/right on the <strong>bottom bar</strong> → <strong>Switch open apps</strong><br>• Swipe down from top edge → Harmattan Status Menu<br>• Swipe down to close Harmattan Status Menu when it is open<br>• Touch &amp; hold the <strong>green neon notch</strong> → <strong>Prime Assistant (speaks aloud)</strong></div>
             <div class="list-item"><button class="btn" onclick="tutorialShow()">Show first-boot tutorial again</button></div>
             <div class="list-item"><button class="btn danger" onclick="localStorage.clear();toast('Saved preferences cleared. Reload to reset.');">Reset Personalizations</button></div>
@@ -5740,7 +5839,7 @@ function renderApp() {
         ${[["CPU", cpu + "%", "var(--cyan)"], ["RAM", ram + "%", "var(--green)"], ["zRAM", zram + "%", "#a26bff"], ["FIREWALL", state.mode.toUpperCase(), "var(--amber)"]].map(([l, v, c]) => `<div class="list-item" style="margin:0;"><div style="font-size:10px;color:var(--muted);font-weight:700;">${l}</div><div style="font-size:24px;font-weight:300;color:${c};">${v}</div></div>`).join("")}
       </div>
       <div class="list-item" style="margin:0;"><strong>Active System Services</strong>
-        ${[["primed","Platform IPC daemon (/run/prime/primed.sock)","ACTIVE"],["unbound","Root-recursive DNSSEC (127.0.0.1:53)","ACTIVE"],["prime-firewall","Mode: "+state.mode.toUpperCase()+" • "+(state.dnsBlocked+state.corpBlocked)+" blocked","ACTIVE"],["prime-dnsguard","Locks /etc/resolv.conf","ACTIVE"],["prime-sandbox","Landlock + seccomp-bpf + cgroup v2",state.playSandboxEnabled?"ACTIVE":"PAUSED"],["dm-crypt / LUKS2","AES-256-XTS • Argon2id",state.encryption.enabled?"LOCKED OK":"OFF"],["prime-e-av","Prime-1 + Prime-E audiovisual cyberface","READY"]].map(([n,d,s]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--border);gap:10px;"><div><strong>${n}</strong><div style="font-size:11px;color:var(--muted);">${d}</div></div><span style="font-size:10px;font-weight:700;color:${s==='OFF'||s==='PAUSED'?'var(--amber)':'var(--green)'};">${s}</span></div>`).join("")}
+        ${[["primed","Platform IPC daemon (/run/prime/primed.sock)","ACTIVE"],["unbound","Root-recursive DNSSEC (127.0.0.1:53)","ACTIVE"],["prime-firewall","Mode: "+state.mode.toUpperCase()+" • "+(state.dnsBlocked+state.corpBlocked)+" blocked","ACTIVE"],["prime-dnsguard","Locks /etc/resolv.conf","ACTIVE"],["prime-sandbox","Landlock + seccomp-bpf + cgroup v2",state.playSandboxEnabled?"ACTIVE":"PAUSED"],["dm-crypt / LUKS2","AES-256-XTS • Argon2id",state.encryption.enabled?"LOCKED OK":"OFF"],["prime-e-av","Prime-1 + Prime-E audiovisual avatar","READY"]].map(([n,d,s]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--border);gap:10px;"><div><strong>${n}</strong><div style="font-size:11px;color:var(--muted);">${d}</div></div><span style="font-size:10px;font-weight:700;color:${s==='OFF'||s==='PAUSED'?'var(--amber)':'var(--green)'};">${s}</span></div>`).join("")}
       </div>
       <button class="btn active" onclick="renderApp()">Refresh Telemetry</button>
     </div>`;
@@ -10514,6 +10613,8 @@ function renderCredPanel() {
   if (faceBtn) faceBtn.style.display = faceOk ? "inline-flex" : "none";
   if (fingerBtn) fingerBtn.style.display = fingerOk ? "inline-flex" : "none";
   if (bio) bio.style.display = (faceOk || fingerOk) ? "flex" : "none";
+  const emgBtn = document.querySelector(".emergency-call-btn");
+  if (emgBtn) { emgBtn.style.display = "block"; emgBtn.style.visibility = "visible"; }
   const m = document.getElementById("lockCredMsg");
   if (m) { m.textContent = state.credMsg || ""; m.classList.toggle("ok", !!state.credMsgOk); }
 }

@@ -57,7 +57,7 @@
 | App | Status | Function |
 |---|---|---|
 | Web | Works | Tabs, bookmarks, history, reader mode |
-| Prime AOS | Works | 12 agents, offline models, cyberface |
+| Prime AOS | Works | 12 agents, offline models, animated avatar (male English, female Asante Twi) |
 | Scanner | Works | QR and barcode scan |
 
 ### Security and privacy
@@ -83,8 +83,8 @@
 ## 3. Settings and Features
 
 ### Display and appearance
-- Wallpaper choices: Harmattan Bokeh, Midnight Ocean, Aurora Night, Solar Dawn, Forest Dusk, Obsidian Grid, Prime Globe.
-- Separate lock screen wallpaper (Same as Home or one of 7 wallpapers).
+- Wallpaper choices: Harmattan Bokeh, Midnight Ocean, Aurora Night, Solar Dawn, Spectrum, Forest Dusk, Obsidian Grid, Prime Globe.
+- Separate lock screen wallpaper (Same as Home or one of 8 wallpapers including Spectrum).
 - Accent color, theme (Dark, Light, Auto), icon size, font family, bold text, color-blind modes.
 - Night Light, high contrast, reduce motion, font scale, rotation.
 - Always-on display with dim clock, date and notification dots.
@@ -122,7 +122,7 @@
 
 ### 12 agents
 1. Prime-1 Generator: text, images, audio.
-2. Prime-E: assistant with cyberface.
+2. Prime-E: assistant with animated avatar.
 3. Developer: code writing and debugging.
 4. Security: ethical testing.
 5. Researcher: local web research.
@@ -135,7 +135,7 @@
 12. Finance: budget tracking.
 
 ### Features
-- Cyberface with lip-sync, blinking, gaze and mood states.
+- Animated Canvas avatar (male for English, female for Asante Twi) with lip-sync, blinking, gaze and facial expressions. No photo images.
 - Vision mode with camera.
 - Voice chat in English and Asante Twi.
 - System control with operator approval.
@@ -206,7 +206,7 @@ Needs a phone test: kernel, touchscreen and modem on real Pixel and Motorola Sig
 1. Local recursive DNS with no third-party resolver.
 2. Per-company blocklists.
 3. Offline AI with system control.
-4. Cyberface assistant with lip-sync.
+4. Animated avatar assistant with lip-sync.
 5. Built-in dual-boot manager.
 6. Prime Keyboard with English and Asante Twi.
 7. Satellite SOS in Maps.

@@ -189,14 +189,15 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">Screenshots</span>
     <h2>Real screenshots of the QML shell</h2>
-    <p class="sub">These are real screenshots of the Prime Shell QML code (<code class="inline">ui/qml/main.qml</code>), rendered with Qt 6. They are not HTML mockups and not generated pictures. The browser preview at <code class="inline">/preview.html</code> is a separate UI mockup for desktop browsers.</p>
+    <p class="sub">These are real screenshots of the Prime Shell QML code (<code class="inline">ui/qml/main.qml</code> and <code class="inline">PrimeAvatar.qml</code>), rendered with Qt 6. They are not HTML mockups and not generated pictures. The browser preview at <code class="inline">preview.html</code> is a separate UI mockup for desktop browsers.</p>
     <div class="shot-grid">
       <figure><img src="media/os-home.jpg" alt="Applications launcher"><figcaption>Applications launcher with the neon notch and bottom switch bar.</figcaption></figure>
-      <figure><img src="media/os-lock.jpg" alt="Lock screen with Aurora Night wallpaper"><figcaption>Lock screen: separate Aurora Night wallpaper, clock, notifications and Emergency Call button.</figcaption></figure>
+      <figure><img src="media/os-lock.jpg" alt="Lock screen with Spectrum wallpaper"><figcaption>Lock screen: separate Spectrum wallpaper, clock, notifications and the Emergency Call button in the unlock panel.</figcaption></figure>
+      <figure><img src="media/os-spectrum.jpg" alt="Home screen with Spectrum wallpaper"><figcaption>Applications pane with the new Spectrum wallpaper.</figcaption></figure>
       <figure><img src="media/os-status.jpg" alt="Harmattan status pull-down menu"><figcaption>Pull-down status menu with quick toggles, brightness, volume and Prime Firewall modes.</figcaption></figure>
       <figure><img src="media/os-phone.jpg" alt="Phone dial pad app"><figcaption>Phone app: dial pad, recents and contacts.</figcaption></figure>
       <figure><img src="media/os-backup.jpg" alt="Backup app"><figcaption>Backup app. On the phone it calls <code class="inline">/usr/bin/prime-backup</code> through primed; this render has no primed daemon, so the list is empty.</figcaption></figure>
-      <figure><img src="assets/cyberface-male.jpg" alt="Prime-E male cyberface"><figcaption>Prime-E cyberface for English (Male) voice.</figcaption></figure>
+      <figure><img src="media/os-avatar.jpg" alt="Prime Assistant animated avatar"><figcaption>Prime Assistant popup with the clean animated male avatar for English. The female avatar shows for Asante Twi; both have mouth sync and facial expressions. No photo images.</figcaption></figure>
     </div>
     <div class="note">The OS image runs on supported ARM64 phones only. It does not run on Windows or on a PC desktop. Build it on a Linux host.</div>
   </div>
@@ -228,7 +229,7 @@ footer a{color:#c9d8ee}
       <div class="card violet">
         <div class="ico">&#129302;</div>
         <h3>Offline AI</h3>
-        <p>Prime-1, Phi-4-mini-instruct and Ministral-3-3B run locally through llama.cpp. The cyberface and voices work with no network.</p>
+        <p>Prime-1, Phi-4-mini-instruct and Ministral-3-3B run locally through llama.cpp. The animated avatar and voices work with no network.</p>
       </div>
       <div class="card pink">
         <div class="ico">&#128241;</div>
@@ -248,7 +249,7 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">Features</span>
     <h2>What the OS can do</h2>
-    <p class="sub">This page separates features that run in the OS code from placeholders that still need hardware or drivers.</p>
+    <p class="sub">This page separates features that run in the OS code from features that still need a phone hardware test.</p>
     <div class="grid g2">
       <div class="card">
         <h3>Harmattan shell and gestures</h3>
@@ -265,7 +266,7 @@ footer a{color:#c9d8ee}
       <div class="card green">
         <h3>Lock screen and security</h3>
         <ul class="clean">
-          <li>Separate lock wallpaper with 8 choices <span class="badge">Fixed</span></li>
+          <li>Separate lock wallpaper with 9 choices including Spectrum <span class="badge">Fixed</span></li>
           <li>Emergency dialer opens above the lock screen without unlocking <span class="badge">Fixed</span></li>
           <li>Clock styles: Minimal, Bold, Compact, Analog</li>
           <li>Owner message and notification privacy</li>
@@ -314,7 +315,7 @@ footer a{color:#c9d8ee}
           <li>Maps drag with inertia and momentum <span class="badge">Fixed</span></li>
           <li>Satellite SOS in Maps</li>
           <li>Screen time warnings at 3, 5, 7 and 10 hours</li>
-          <li>12 offline AI agents with cyberface and voice</li>
+          <li>12 offline AI agents with animated avatar and voice</li>
         </ul>
       </div>
     </div>
@@ -355,7 +356,7 @@ footer a{color:#c9d8ee}
     <h3 style="margin-top:26px; color:var(--cyan)">Web and AI</h3>
     <div class="app-grid" style="margin-top:10px">
       <div class="app"><strong>Web</strong><span>Tabs, bookmarks, history, reader mode</span></div>
-      <div class="app"><strong>Prime AOS</strong><span>12 agents, offline models, cyberface</span></div>
+      <div class="app"><strong>Prime AOS</strong><span>12 agents, offline models, animated avatar</span></div>
       <div class="app"><strong>Scanner</strong><span>QR and barcode scanning</span></div>
       <div class="app"><strong>NFC</strong><span>Real tag reads, beam and lock payment</span></div>
       <div class="app"><strong>Chess</strong><span>Prime Operator (White) vs black engine</span></div>
@@ -393,7 +394,7 @@ footer a{color:#c9d8ee}
   <div class="wrap">
     <span class="eyebrow">Prime AI system</span>
     <h2>An assistant that runs on the phone</h2>
-    <p class="sub">Prime-1, Phi-4-mini-instruct and Ministral-3-3B-Instruct run offline through llama.cpp. The cyberface shows lip-sync, blinking, gaze and mood states, and the voices speak English and Asante Twi without a network.</p>
+    <p class="sub">Prime-1, Phi-4-mini-instruct and Ministral-3-3B-Instruct run offline through llama.cpp. The clean animated avatar shows mouth sync, blinking, gaze and facial expressions: male for English, female for Asante Twi. No photo images are used. The voices speak English and Asante Twi without a network.</p>
     <div class="grid g3">
       <div class="card">
         <div class="ico">&#129302;</div>
@@ -418,10 +419,11 @@ footer a{color:#c9d8ee}
       </div>
       <div class="card violet">
         <div class="ico">&#128065;</div>
-        <h3>Cyberface and vision</h3>
+        <h3>Animated avatar and vision</h3>
         <ul class="clean">
-          <li>Prime-E cyberface with lip-sync</li>
-          <li>Blinking, gaze and mood states</li>
+          <li>Prime-E animated avatar with mouth sync (male English, female Asante Twi)</li>
+          <li>Drawn on a Canvas: no photo or video images</li>
+          <li>Facial expressions, blinking and gaze</li>
           <li>Vision mode with the camera</li>
           <li>System control with operator approval</li>
           <li>Screen time monitor with brain-health warnings</li>
@@ -433,7 +435,7 @@ footer a{color:#c9d8ee}
       <table>
         <thead><tr><th>Agent</th><th>Role</th><th>Agent</th><th>Role</th></tr></thead>
         <tbody>
-          <tr><td><strong>Prime-1 Generator</strong></td><td>Text, images and audio</td><td><strong>Prime-E</strong></td><td>Assistant with cyberface</td></tr>
+          <tr><td><strong>Prime-1 Generator</strong></td><td>Text, images and audio</td><td><strong>Prime-E</strong></td><td>Assistant with animated avatar</td></tr>
           <tr><td><strong>Developer</strong></td><td>Code writing and debugging</td><td><strong>Security</strong></td><td>Ethical security testing</td></tr>
           <tr><td><strong>Researcher</strong></td><td>Local web research</td><td><strong>Planner</strong></td><td>Tasks and reminders</td></tr>
           <tr><td><strong>Writer</strong></td><td>Content creation</td><td><strong>Analyst</strong></td><td>Local data reading</td></tr>
@@ -544,7 +546,10 @@ prime-android-ctl launch com.example.app</pre>
     <h2>What is fixed and what is added</h2>
     <p class="sub">Version 1.0.2. Fixed items were changed in the QML OS files first, then in the HTML preview. UI items are real QML behaviour. Features that need phone hardware are added in code and still need a test on the phone.</p>
     <div class="grid g3">
-      <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 8 choices, saved in personalization.</p></div>
+      <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 9 choices including Spectrum, saved in personalization.</p></div>
+      <div class="card"><h3>Animated avatars <span class="badge">New</span></h3><p>Clean Canvas avatar with mouth sync and facial expressions. Male avatar for English, female avatar for Asante Twi. No photo images.</p></div>
+      <div class="card"><h3>Spectrum wallpaper <span class="badge">New</span></h3><p>Clean blue glass sphere wallpaper with the RedNote tag and ID removed. Added to Settings and lock wallpaper choices.</p></div>
+      <div class="card"><h3>Emergency Call <span class="badge">Fixed</span></h3><p>Emergency Call stays in the unlock panel. The QML panel height now includes its padding, and the preview always shows the button in lock mode.</p></div>
       <div class="card"><h3>Emergency dialer <span class="badge">Fixed</span></h3><p>Dial pad opens above the lock screen and does not unlock the phone.</p></div>
       <div class="card"><h3>Notch <span class="badge">Fixed</span></h3><p>Visible on all three home panes; hidden on the lock screen and inside apps.</p></div>
       <div class="card"><h3>Keyboard overlap <span class="badge">Fixed</span></h3><p>Input moves above the keyboard and emoji/GIF panel on small screens.</p></div>
