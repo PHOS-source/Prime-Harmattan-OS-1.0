@@ -1,6 +1,6 @@
 # Download the AI Models and the English (Male) Voice
 
-GitHub does not accept files that are larger than 100 MB. The repository does not include the two AI models and the English (Male) voice file. The Android image build uses these files. Download them and put them in the `Prime Harmattan OS 1.0` folder before you make the Android image.
+GitHub does not accept files that are larger than 100 MB. The repository does not include the two AI models and the English (Male) voice file. The Android image build uses these files. Download them and put them in the `Prime Harmattan OS 1.0.2` folder before you make the Android image.
 
 ## 1. Files to download
 
@@ -10,7 +10,7 @@ GitHub does not accept files that are larger than 100 MB. The repository does no
 | `Ministral-3-3B-Instruct-2512-Q4_K_M.gguf` | `Ministral 3 3b instruct/` | 2147023008 | `9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8` |
 | `en_US-ryan-high.onnx` | `system/share/prime/voices/en-male/` | 120786792 | `b3990d7606e183ec8dbfba70a4607074f162de1a0c412e0180d1ff60bb154eca` |
 
-These sizes and hashes match the files used to make Prime Harmattan OS 1.0.
+These sizes and hashes match the files used to make Prime Harmattan OS 1.0.2.
 
 You need `curl` and about 5 GB of free disk space.
 
@@ -87,10 +87,10 @@ The size must be `2147023008` bytes. The SHA-256 must be `9ed150d4367e68df0ac8e1
 
 ## 5. Check the folder layout
 
-Use this layout in the `Prime Harmattan OS 1.0` folder:
+Use this layout in the `Prime Harmattan OS 1.0.2` folder:
 
 ```
-Prime Harmattan OS 1.0/
+Prime Harmattan OS 1.0.2/
 ├── Ministral 3 3b instruct/
 │   └── Ministral-3-3B-Instruct-2512-Q4_K_M.gguf
 ├── Phi-4-mini-instruct/

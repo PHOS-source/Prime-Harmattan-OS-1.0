@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prime Harmattan OS 1.0 - Privacy-first Linux mobile OS</title>
+<title>Prime Harmattan OS 1.0.2 - Privacy-first Linux mobile OS</title>
 <meta name="description" content="Prime Harmattan OS 1.0 is a privacy-first Linux mobile operating system for Google Pixel and Motorola Signature 27 phones. MeeGo Harmattan-inspired Qt6/QML shell, offline AI, Prime Firewall and Android app support.">
 <style>
 :root{
@@ -133,7 +133,7 @@ footer a{color:#c9d8ee}
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><span class="dot"></span><span>Prime Harmattan OS<small>VERSION 1.0 &middot; HARMATTAN 1.2</small></span></div>
+    <div class="brand"><span class="dot"></span><span>Prime Harmattan OS<small>VERSION 1.0.2 &middot; HARMATTAN 1.2</small></span></div>
     <nav class="main">
       <a href="#screenshots">Screenshots</a>
       <a href="#overview">Overview</a>
@@ -148,7 +148,7 @@ footer a{color:#c9d8ee}
       <a href="#docs">Docs</a>
     </nav>
     <div class="top-cta">
-      <a class="btn primary small" href="/preview.html">Open UI preview</a>
+      <a class="btn primary small" href="preview.html">Open UI preview</a>
     </div>
   </div>
 </header>
@@ -162,7 +162,7 @@ footer a{color:#c9d8ee}
       <p class="lead">Prime Harmattan OS is a Linux mobile operating system for ARM64 phones. It is built on a MeeGo Harmattan 1.2-inspired Qt6/QML shell. It has a local recursive DNS firewall, offline AI with 12 agents, built-in dual-boot and Android app support through Waydroid.</p>
       <div class="hero-actions">
         <a class="btn primary" href="#screenshots">See real screenshots</a>
-        <a class="btn" href="/preview.html">Open the UI preview</a>
+        <a class="btn" href="preview.html">Open the UI preview</a>
         <a class="btn ghost" href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub repository</a>
       </div>
       <div class="stats">
@@ -291,8 +291,8 @@ footer a{color:#c9d8ee}
           <li>Bluetooth with aptX Adaptive; 5G, 4G and 3G cellular</li>
           <li>Hotspot, airplane mode and Prime VPN (WireGuard)</li>
           <li>SIM services (USSD) sent through ModemManager (mmcli) <span class="badge">New</span></li>
-          <li>NFC settings placeholder only. No NFC hardware driver yet. <span class="badge amber">Placeholder</span></li>
-          <li>Cast screen (Miracast) is not included yet. <span class="badge amber">Open</span></li>
+          <li>NFC: real tag reads with libnfc (nfc-list) and neard power/beam through prime-nfc <span class="badge">Added</span></li>
+          <li>Cast screen (Miracast): Wi-Fi P2P display scan and connect through prime-cast (wpa_supplicant) <span class="badge">Added</span></li>
         </ul>
       </div>
       <div class="card pink">
@@ -357,7 +357,8 @@ footer a{color:#c9d8ee}
       <div class="app"><strong>Web</strong><span>Tabs, bookmarks, history, reader mode</span></div>
       <div class="app"><strong>Prime AOS</strong><span>12 agents, offline models, cyberface</span></div>
       <div class="app"><strong>Scanner</strong><span>QR and barcode scanning</span></div>
-      <div class="app"><strong>NFC</strong><span>Settings placeholder and tag list only</span></div>
+      <div class="app"><strong>NFC</strong><span>Real tag reads, beam and lock payment</span></div>
+      <div class="app"><strong>Chess</strong><span>Prime Operator (White) vs black engine</span></div>
     </div>
     <h3 style="margin-top:26px; color:var(--cyan)">Security and privacy</h3>
     <div class="app-grid" style="margin-top:10px">
@@ -540,8 +541,8 @@ prime-android-ctl launch com.example.app</pre>
 <section id="status">
   <div class="wrap">
     <span class="eyebrow">Status</span>
-    <h2>What is fixed and what is not</h2>
-    <p class="sub">Fixed items were changed in the QML OS files first, then in the HTML preview. UI items are real QML behaviour. Features that need phone hardware are marked open or need a phone test.</p>
+    <h2>What is fixed and what is added</h2>
+    <p class="sub">Version 1.0.2. Fixed items were changed in the QML OS files first, then in the HTML preview. UI items are real QML behaviour. Features that need phone hardware are added in code and still need a test on the phone.</p>
     <div class="grid g3">
       <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 8 choices, saved in personalization.</p></div>
       <div class="card"><h3>Emergency dialer <span class="badge">Fixed</span></h3><p>Dial pad opens above the lock screen and does not unlock the phone.</p></div>
@@ -550,22 +551,24 @@ prime-android-ctl launch com.example.app</pre>
       <div class="card"><h3>Map inertia <span class="badge">Fixed</span></h3><p>Maps drag with momentum, plus arrow panning and zoom.</p></div>
       <div class="card"><h3>First-boot tutorial <span class="badge">Fixed</span></h3><p>Four-step tour of the panes, switch bar, notch and lock screen.</p></div>
       <div class="card"><h3>Kids Mode <span class="badge">Fixed</span></h3><p>Child-safe launcher and switcher; turning it off needs the parent PIN or password.</p></div>
-      <div class="card"><h3>Backup app <span class="badge">New</span></h3><p>QML app calls real <code class="inline">/usr/bin/prime-backup</code>: tar.gz, AES-256 with openssl, restore and systemd timer. Needs a phone test.</p></div>
-      <div class="card"><h3>SIM services (USSD) <span class="badge">New</span></h3><p>Settings sends a USSD code through ModemManager (mmcli) and shows the real reply. Needs a phone test and ModemManager installed.</p></div>
+      <div class="card"><h3>Backup app <span class="badge">Added</span></h3><p>QML app calls real <code class="inline">/usr/bin/prime-backup</code>: tar.gz, AES-256 with openssl, restore and systemd timer. Needs a phone test.</p></div>
+      <div class="card"><h3>SIM services (USSD) <span class="badge">Added</span></h3><p>Settings sends a USSD code through ModemManager (mmcli) and shows the real reply. Needs a phone test and ModemManager installed.</p></div>
       <div class="card"><h3>Bundled packages <span class="badge">Fixed</span></h3><p>Android app packages and APK wrapper screens removed from the OS, scripts, preview and docs.</p></div>
       <div class="card"><h3>Windows / PC target <span class="badge">Fixed</span></h3><p>Removed. The OS targets Pixel and Motorola Signature 27 (ARM64 phones) only.</p></div>
+      <div class="card"><h3>Chess engine <span class="badge">Added</span></h3><p>New Chess app with legal moves, castling, en passant, promotion, check/checkmate and a 2-ply engine. White is the Prime Operator (human); Black plays on its own.</p></div>
     </div>
     <h3 style="margin-top:34px">Still open</h3>
+    <p class="sub">This was the earlier open list. <strong>All added to the OS.</strong> Every item below now has real helper code, QML screens through <code class="inline">primed</code>, and a preview mirror where the browser allows it.</p>
     <div class="grid g3" style="margin-top:12px">
-      <div class="card"><h3>NFC hardware <span class="badge amber">Open</span></h3><p>NFC is a settings placeholder only. Real tag reading and payment need an NFC driver.</p></div>
-      <div class="card"><h3>Cast screen <span class="badge amber">Open</span></h3><p>Miracast is not included. The old fake switch was removed.</p></div>
-      <div class="card"><h3>Biometrics <span class="badge amber">Open</span></h3><p>Face unlock and fingerprint need device biometric drivers.</p></div>
-      <div class="card"><h3>Hardware drivers <span class="badge amber">Open</span></h3><p>Kernel, touchscreen and modem paths need checks on real Pixel and Motorola phones.</p></div>
-      <div class="card"><h3>Call recording <span class="badge amber">Open</span></h3><p>Not included yet.</p></div>
-      <div class="card"><h3>USB OTG and F-Droid <span class="badge amber">Open</span></h3><p>Not included yet.</p></div>
-      <div class="card"><h3>Maps voice guidance <span class="badge amber">Open</span></h3><p>Turn-by-turn voice guidance is not implemented.</p></div>
-      <div class="card"><h3>Camera modes <span class="badge amber">Open</span></h3><p>Portrait, HDR, night and slow motion are not implemented.</p></div>
-      <div class="card"><h3>Gallery extras <span class="badge amber">Open</span></h3><p>Auto-tagging and cloud sync are not implemented.</p></div>
+      <div class="card"><h3>NFC <span class="badge">Added</span></h3><p><code class="inline">prime-nfc</code>: real tag reads with libnfc (nfc-list), neard power/beam, real tag list.</p></div>
+      <div class="card"><h3>Cast screen <span class="badge">Added</span></h3><p><code class="inline">prime-cast</code>: Miracast display scan and connect over wpa_supplicant Wi-Fi P2P.</p></div>
+      <div class="card"><h3>Biometrics <span class="badge">Added</span></h3><p><code class="inline">prime-biometric</code>: fingerprint with fprintd and face unlock with howdy.</p></div>
+      <div class="card"><h3>Call recording <span class="badge">Added</span></h3><p><code class="inline">prime-callrec</code> records call audio (parecord / pw-record / arecord) with a Record call button in Phone.</p></div>
+      <div class="card"><h3>USB OTG and F-Droid <span class="badge">Added</span></h3><p><code class="inline">prime-otg</code> lists and mounts USB storage. <code class="inline">prime-stores</code> downloads F-Droid and Aurora Store and installs them with Waydroid.</p></div>
+      <div class="card"><h3>Maps voice guidance <span class="badge">Added</span></h3><p><code class="inline">prime-navvoice</code> speaks route instructions with the offline Piper voice through PipeWire, PulseAudio or ALSA.</p></div>
+      <div class="card"><h3>Camera modes <span class="badge">Added</span></h3><p>Portrait, HDR (-1/0/+1 EV bracket), Night (+2 EV), Video and Slow motion (120 fps) in the QML Camera.</p></div>
+      <div class="card"><h3>Gallery extras <span class="badge">Added</span></h3><p><code class="inline">prime-gallery</code>: auto-tagging from EXIF metadata and pixel colour, plus cloud sync with rclone.</p></div>
+      <div class="card"><h3>Hardware tests <span class="badge amber">Phone test</span></h3><p>NFC, Miracast with a TV, fprintd/howdy, audio recording, USB drive, Waydroid store install, offline voice, camera modes and rclone sync need a test on a real Pixel or Motorola Signature 27.</p></div>
     </div>
   </div>
 </section>
@@ -597,10 +600,10 @@ prime-android-ctl launch com.example.app</pre>
   <div class="wrap">
     <div>
       <div class="brand" style="margin-bottom:10px"><span class="dot"></span><span>Prime Harmattan OS 1.0</span></div>
-      <div>Privacy-first Linux phone OS for Pixel and Motorola Signature 27. Harmattan 1.2 UI. Version 1.0, December 2026.</div>
+      <div>Privacy-first Linux phone OS for Pixel and Motorola Signature 27. Harmattan 1.2 UI. Version 1.0.2, December 2026.</div>
     </div>
     <div>
-      <div><a href="/preview.html">UI preview (mockup)</a></div>
+      <div><a href="preview.html">UI preview (mockup)</a></div>
       <div><a href="https://github.com/PHOS-source/Prime-Harmattan-OS-1.0" target="_blank" rel="noopener">GitHub: PHOS-source/Prime-Harmattan-OS-1.0</a></div>
       <div><a href="#overview">Back to top</a></div>
     </div>

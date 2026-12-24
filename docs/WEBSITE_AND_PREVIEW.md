@@ -24,8 +24,10 @@ The QML OS (`ui/qml/`) is the source. Save changes in the QML OS first, then cop
 - Prime Assistant: both have the cyberface, inline Prime Keyboard (keyboard button) and microphone Listen button.
 - Android runtime: Settings shows the Waydroid/ART state, Start Android runtime and app installation in both.
 - Lock screen: separate lock wallpaper, emergency dialer that does not unlock the phone, and owner message are in both.
-- Real in the QML OS, clearly labelled as preview or placeholder in the HTML preview: Backup (QML calls `/usr/bin/prime-backup`), SIM services/USSD (QML calls `/usr/bin/prime-modem` through ModemManager), NFC (settings placeholder only), Cast screen (not included).
-- Not in the OS or preview: Freebuff app, bundled Android app packages, APK wrapper screens, fake cast switch, Cast screen (Miracast).
+- Real in the QML OS and called through `primed`: Backup (`prime-backup`), USSD (`prime-modem`), NFC (`prime-nfc`), Cast/Miracast (`prime-cast`), biometrics (`prime-biometric`), call recording (`prime-callrec`), USB OTG (`prime-otg`), F-Droid/Aurora (`prime-stores`), navigation voice (`prime-navvoice`) and gallery auto-tag/sync (`prime-gallery`).
+- Preview mirrors these where the browser allows: Web NFC (`NDEFReader`), screen capture (`getDisplayMedia`), microphone call recording (`MediaRecorder`), speech synthesis voice guidance, WebAuthn/camera biometric checks, camera canvas modes, real F-Droid/Aurora links, and the same chess engine.
+- Not in the OS or preview: Freebuff app, bundled Android app packages and APK wrapper screens.
+- The website preview button uses the relative link `preview.html`, so it works on GitHub Pages: https://phos-source.github.io/Prime-Harmattan-OS-1.0/preview.html
 - When you edit `preview/index.html`, remember it uses CRLF line endings. Patch it with a script that reads universal newlines and writes with `\r\n`.
 - After a preview change, copy `preview/index.html` to `site/public/preview.html`. Keep `site/public/index.html` as the dark information website. Do not copy media files over 25 MiB.
 

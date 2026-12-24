@@ -1,0 +1,99 @@
+#!/bin/sh
+# Prime Stores: real F-Droid and Aurora Store download and install through Waydroid.
+# Usage: prime-stores status|install-fdroid|install-aurora|update
+# Prints one JSON line.
+set -eu
+
+APK_DIR="${PRIME_APK_DIR:-/sdcard/PrimeOS/APKs}"
+FDROID_URL="${PRIME_FDROID_URL:-https://f-droid.org/F-Droid.apk}"
+FDROID_API="${PRIME_FDROID_API:-https://f-droid.org/api/v1/packages}"
+mkdir -p "$APK_DIR" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+download() {
+    url="$1"; out="$2"
+    rm -f "$out"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --retry 2 --connect-timeout 15 -o "$out" "$url" || return 1
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$out" "$url" || return 1
+    else
+        return 2
+    fi
+    [ -s "$out" ] && [ "$(stat -c '%s' "$out" 2>/dev/null || echo 0)" -gt 10000 ] || return 1
+    head -c 2 "$out" | grep -q 'PK' || return 1
+    return 0
+}
+waydroid_installed() {
+    command -v waydroid >/dev/null 2>&1 || return 1
+    waydroid app list 2>/dev/null | grep -q "$1"
+}
+install_apk() {
+    apk="$1"; pkg="$2"; label="$3"
+    command -v waydroid >/dev/null 2>&1 || err "waydroid is not installed. Turn on the Android layer in Settings first."
+    if waydroid app list 2>/dev/null | grep -q 'WAYDROID_SESSION'; then :; fi
+    out="$(waydroid app install "$apk" 2>&1 || true)"
+    if waydroid_installed "$pkg" || printf '%s' "$out" | grep -qi 'installed\|success'; then
+        printf '{"ok":true,"app":"%s","package":"%s","apk":"%s","message":"%s"}\n' \
+            "$(json_esc "$label")" "$(json_esc "$pkg")" "$(json_esc "$apk")" "$(json_esc "$out")"
+    else
+        err "$label install failed: $(printf '%s' "$out" | tr '\n' ' ')"
+    fi
+}
+install_fdroid() {
+    apk="$APK_DIR/fdroid.apk"
+    if ! download "$FDROID_URL" "$apk"; then
+        rm -f "$apk"
+        err "Could not download F-Droid from $FDROID_URL (check network and DNS)"
+    fi
+    install_apk "$apk" "org.fdroid.fdroid" "F-Droid"
+}
+install_aurora() {
+    api="$(mktemp)"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --connect-timeout 15 -o "$api" "$FDROID_API/com.aurora.store" || { rm -f "$api"; err "Could not reach the F-Droid package index"; }
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q -O "$api" "$FDROID_API/com.aurora.store" || { rm -f "$api"; err "Could not reach the F-Droid package index"; }
+    else
+        err "curl or wget is not installed"
+    fi
+    code="$(grep -o '"suggestedVersionCode":[0-9]*' "$api" | head -n 1 | cut -d: -f2)"
+    rm -f "$api"
+    [ -n "$code" ] || err "Could not read the Aurora Store version from the F-Droid index"
+    apk="$APK_DIR/aurora-store.apk"
+    url="${PRIME_FDROID_REPO:-https://f-droid.org/repo}/com.aurora.store_${code}.apk"
+    if ! download "$url" "$apk"; then
+        rm -f "$apk"
+        err "Could not download Aurora Store from $url"
+    fi
+    install_apk "$apk" "com.aurora.store" "Aurora Store"
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        fd=false; au=false
+        waydroid_installed org.fdroid.fdroid && fd=true
+        waydroid_installed com.aurora.store && au=true
+        printf '{"ok":true,"waydroid":%s,"fDroidInstalled":%s,"auroraInstalled":%s,"fDroidFile":%s,"auroraFile":%s,"apkDir":"%s"}\n' \
+            "$(command -v waydroid >/dev/null 2>&1 && printf true || printf false)" "$fd" "$au" \
+            "$([ -s "$APK_DIR/fdroid.apk" ] && printf true || printf false)" \
+            "$([ -s "$APK_DIR/aurora-store.apk" ] && printf true || printf false)" "$(json_esc "$APK_DIR")"
+        ;;
+    install-fdroid) install_fdroid ;;
+    install-aurora) install_aurora ;;
+    update)
+        fd=false
+        if waydroid_installed org.fdroid.fdroid || [ -s "$APK_DIR/fdroid.apk" ]; then install_fdroid; fd=true; fi
+        if ! $fd; then install_aurora; fi
+        ;;
+    *)
+        err "Usage: prime-stores status|install-fdroid|install-aurora|update"
+        ;;
+esac

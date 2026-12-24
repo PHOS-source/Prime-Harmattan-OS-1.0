@@ -15,7 +15,7 @@ LIBDIR ?= $(PREFIX)/lib
 SBINDIR ?= $(PREFIX)/sbin
 INCLUDEDIR ?= $(PREFIX)/include
 
-VERSION := 1.0.0
+VERSION := 1.0.2
 SOVERSION := 1
 BUILD ?= build
 
@@ -129,7 +129,7 @@ install: all
 	fi
 	@if [ -d usr/bin ]; then \
 	    install -d $(DESTDIR)$(PREFIX)/bin; \
-	    		    install -m 0755 usr/bin/prime-voice-piper usr/bin/prime-voice-sherpa usr/bin/prime-voice-listen usr/bin/prime-gesture usr/bin/prime-backup usr/bin/prime-modem $(DESTDIR)$(PREFIX)/bin/; \
+	    		    install -m 0755 usr/bin/prime-voice-piper usr/bin/prime-voice-sherpa usr/bin/prime-voice-listen usr/bin/prime-gesture usr/bin/prime-backup usr/bin/prime-modem usr/bin/prime-nfc usr/bin/prime-cast usr/bin/prime-biometric usr/bin/prime-otg usr/bin/prime-stores usr/bin/prime-callrec usr/bin/prime-navvoice usr/bin/prime-gallery $(DESTDIR)$(PREFIX)/bin/; \
 	    echo "  INSTALL voice runtime wrappers"; \
 	fi
 	@if [ -d usr/lib/prime/voice-runtime ]; then \

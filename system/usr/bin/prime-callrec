@@ -1,0 +1,95 @@
+#!/bin/sh
+# Prime Call Recording: record call audio with PipeWire, PulseAudio or ALSA.
+# Usage: prime-callrec start|stop|list
+# Prints one JSON line.
+set -eu
+
+REC_DIR="${PRIME_CALLREC_DIR:-/sdcard/PrimeOS/CallRecordings}"
+PID_FILE="${PRIME_CALLREC_PID:-/run/prime-callrec.pid}"
+mkdir -p "$REC_DIR" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+running_pid() {
+    [ -f "$PID_FILE" ] || return 1
+    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && printf '%s' "$pid" || return 1
+}
+choose_source() {
+    if [ -n "${PRIME_CALL_SOURCE:-}" ]; then printf '%s' "$PRIME_CALL_SOURCE"; return; fi
+    if command -v pactl >/dev/null 2>&1; then
+        src="$(pactl list short sources 2>/dev/null | awk '{print $2}' | grep -i -m1 'call\|voice' || true)"
+        [ -n "$src" ] && { printf '%s' "$src"; return; }
+        pactl get-default-source 2>/dev/null || true
+    elif command -v wpctl >/dev/null 2>&1; then
+        wpctl status 2>/dev/null | grep -i -m1 'call\|voice' | awk '{print $NF}' || true
+    fi
+}
+
+action="${1:-status}"
+case "$action" in
+    start)
+        if running_pid >/dev/null 2>&1; then err "A call recording is already running"; fi
+        out="$REC_DIR/call-$(date +%Y-%m-%d-%H%M%S).wav"
+        src="$(choose_source)"
+        if command -v parecord >/dev/null 2>&1; then
+            if [ -n "$src" ]; then
+                nohup parecord --file-format=wav --channels=1 --rate=48000 --device="$src" "$out" >/dev/null 2>&1 &
+            else
+                nohup parecord --file-format=wav --channels=1 --rate=48000 "$out" >/dev/null 2>&1 &
+            fi
+        elif command -v pw-record >/dev/null 2>&1; then
+            if [ -n "$src" ]; then
+                nohup pw-record --rate=48000 --channels=1 --target="$src" "$out" >/dev/null 2>&1 &
+            else
+                nohup pw-record --rate=48000 --channels=1 "$out" >/dev/null 2>&1 &
+            fi
+        elif command -v arecord >/dev/null 2>&1; then
+            if [ -n "$src" ]; then
+                nohup arecord -q -D "$src" -f S16_LE -r 48000 -c 1 "$out" >/dev/null 2>&1 &
+            else
+                nohup arecord -q -D default -f S16_LE -r 48000 -c 1 "$out" >/dev/null 2>&1 &
+            fi
+        else
+            err "No audio recorder (parecord, pw-record or arecord) is installed"
+        fi
+        pid=$!
+        printf '%s\n' "$pid" > "$PID_FILE"
+        sleep 0.4
+        if ! kill -0 "$pid" 2>/dev/null; then rm -f "$PID_FILE" "$out"; err "The audio recorder stopped at once (audio source not available)"; fi
+        printf '{"ok":true,"recording":true,"file":"%s","source":"%s","pid":%s}\n' "$(json_esc "$out")" "$(json_esc "$src")" "$pid"
+        ;;
+    stop)
+        pid="$(running_pid || true)"
+        [ -n "$pid" ] || err "No call recording is running"
+        kill "$pid" 2>/dev/null || true
+        sleep 0.3
+        kill -9 "$pid" 2>/dev/null || true
+        rm -f "$PID_FILE"
+        file="$(ls -t "$REC_DIR"/call-*.wav 2>/dev/null | head -n 1 || true)"
+        size="$( [ -n "$file" ] && stat -c '%s' "$file" 2>/dev/null || echo 0)"
+        printf '{"ok":true,"recording":false,"file":"%s","bytes":%s}\n' "$(json_esc "$file")" "$size"
+        ;;
+    list)
+        printf '{"ok":true,"recordings":['
+        first=1
+        for f in "$REC_DIR"/call-*.wav; do
+            [ -f "$f" ] || continue
+            [ "$first" -eq 1 ] || printf ','
+            first=0
+            name="$(basename "$f")"
+            size="$(stat -c '%s' "$f" 2>/dev/null || echo 0)"
+            when="$(stat -c '%y' "$f" 2>/dev/null | cut -c1-16 || true)"
+            printf '{"name":"%s","file":"%s","bytes":%s,"when":"%s"}' "$(json_esc "$name")" "$(json_esc "$f")" "$size" "$(json_esc "$when")"
+        done
+        printf ']}\n'
+        ;;
+    *)
+        err "Usage: prime-callrec start|stop|list"
+        ;;
+esac

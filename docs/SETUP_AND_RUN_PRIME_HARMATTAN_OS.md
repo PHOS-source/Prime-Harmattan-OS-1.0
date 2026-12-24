@@ -1,6 +1,6 @@
-# Setup, Build, and Run Prime Harmattan OS 1.0
+# Setup, Build, and Run Prime Harmattan OS 1.0.2
 
-This guide explains how to build **Prime Harmattan OS 1.0** on a Linux host and install it on **Google Pixel phones (6-10)** and **Motorola Signature 27**. Other ARM64 Android phones (for example Infinix Smart 20) can use the same steps with a device profile.
+This guide explains how to build **Prime Harmattan OS 1.0.2** on a Linux host and install it on **Google Pixel phones (6-10)** and **Motorola Signature 27**. Other ARM64 Android phones (for example Infinix Smart 20) can use the same steps with a device profile.
 
 The OS runs only on ARM64 phones. It does not run on Windows or on a PC desktop. `make build` builds the phone image (`make build-android`).
 

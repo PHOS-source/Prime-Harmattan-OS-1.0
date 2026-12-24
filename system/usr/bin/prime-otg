@@ -1,0 +1,86 @@
+#!/bin/sh
+# Prime OTG: USB On-The-Go storage list, mount and unmount.
+# Usage: prime-otg status|list|mount <dev>|unmount <dev>
+# Prints one JSON line.
+set -eu
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+valid_dev() {
+    printf '%s' "$1" | grep -Eq '^/dev/(sd[a-z][0-9]*|block/sd[a-z][0-9]*|mmcblk[0-9]+p[0-9]+)$'
+}
+usb_json() {
+    printf '['
+    first=1
+    if command -v lsblk >/dev/null 2>&1; then
+        while read -r name size mount tran type; do
+            [ "$tran" = "usb" ] || continue
+            case "$type" in part|disk) ;; *) continue ;; esac
+            [ "$first" -eq 1 ] || printf ','
+            first=0
+            printf '{"device":"%s","size":"%s","mount":"%s","type":"%s"}' \
+                "$(json_esc "$name")" "$(json_esc "$size")" "$(json_esc "$mount")" "$(json_esc "$type")"
+        done <<EOF
+$(lsblk -nrpo NAME,SIZE,MOUNTPOINT,TRAN,TYPE 2>/dev/null | sed 's/  */ /g')
+EOF
+    fi
+    printf ']'
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        udc="$(ls /sys/class/udc 2>/dev/null | wc -l | tr -d ' ')"
+        printf '{"ok":true,"otgPorts":%s,"devices":%s}\n' "$udc" "$(usb_json)"
+        ;;
+    list)
+        printf '{"ok":true,"devices":%s}\n' "$(usb_json)"
+        ;;
+    mount)
+        dev="${2:-}"
+        valid_dev "$dev" || err "mount needs a USB block device such as /dev/sda1"
+        [ -b "$dev" ] || err "Device $dev is not present"
+        if command -v udisksctl >/dev/null 2>&1; then
+            out="$(udisksctl mount -b "$dev" 2>&1 || true)"
+            case "$out" in
+                *"at /"*)
+                    mp="$(printf '%s' "$out" | sed -n 's/.* at \(\/[^ ]*\).*/\1/p' | head -n 1)"
+                    printf '{"ok":true,"device":"%s","mount":"%s"}\n' "$(json_esc "$dev")" "$(json_esc "$mp")"
+                    exit 0
+                    ;;
+                *) err "Mount failed: $(printf '%s' "$out" | tr '\n' ' ')" ;;
+            esac
+        fi
+        mp="/mnt/prime-usb-$(basename "$dev")"
+        mkdir -p "$mp" 2>/dev/null || err "Cannot create $mp"
+        if mount -o "uid=$(id -u),gid=$(id -g),noatime" "$dev" "$mp" 2>/tmp/prime-otg-mount.err; then
+            printf '{"ok":true,"device":"%s","mount":"%s"}\n' "$(json_esc "$dev")" "$(json_esc "$mp")"
+        else
+            err "Mount failed: $(tr '\n' ' ' < /tmp/prime-otg-mount.err)"
+        fi
+        ;;
+    unmount)
+        dev="${2:-}"
+        valid_dev "$dev" || err "unmount needs a device such as /dev/sda1"
+        if command -v udisksctl >/dev/null 2>&1; then
+            out="$(udisksctl unmount -b "$dev" 2>&1 || true)"
+            case "$out" in
+                *"Unmounted"*) printf '{"ok":true,"device":"%s"}\n' "$(json_esc "$dev")"; exit 0 ;;
+                *) err "Unmount failed: $(printf '%s' "$out" | tr '\n' ' ')" ;;
+            esac
+        fi
+        if umount "$dev" 2>/tmp/prime-otg-umount.err; then
+            printf '{"ok":true,"device":"%s"}\n' "$(json_esc "$dev")"
+        else
+            err "Unmount failed: $(tr '\n' ' ' < /tmp/prime-otg-umount.err)"
+        fi
+        ;;
+    *)
+        err "Usage: prime-otg status|list|mount <dev>|unmount <dev>"
+        ;;
+esac

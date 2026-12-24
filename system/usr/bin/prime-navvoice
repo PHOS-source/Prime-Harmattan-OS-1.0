@@ -1,0 +1,47 @@
+#!/bin/sh
+# Prime Nav Voice: speak real turn-by-turn instructions with the offline voice.
+# Usage: prime-navvoice status | speak <text>
+# Prints one JSON line.
+set -eu
+
+OUT="${PRIME_NAV_WAV:-/tmp/prime-navvoice.wav}"
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+player() {
+    for p in pw-play paplay aplay; do command -v "$p" >/dev/null 2>&1 && { printf '%s' "$p"; return; }; done
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        voice=false
+        command -v prime-voice-piper >/dev/null 2>&1 && voice=true
+        pl="$(player || true)"
+        printf '{"ok":true,"voice":%s,"player":"%s"}\n' "$voice" "$(json_esc "$pl")"
+        ;;
+    speak)
+        text="${2:-}"
+        [ -n "$text" ] || err "speak needs instruction text"
+        command -v prime-voice-piper >/dev/null 2>&1 || err "prime-voice-piper is not installed"
+        if ! prime-voice-piper "$text" "$OUT" >/dev/null 2>&1; then
+            err "The offline voice could not generate speech"
+        fi
+        pl="$(player || true)"
+        [ -n "$pl" ] || err "No audio player (pw-play, paplay or aplay) is installed"
+        case "$pl" in
+            pw-play) pw-play "$OUT" >/dev/null 2>&1 || err "Audio playback failed" ;;
+            paplay) paplay "$OUT" >/dev/null 2>&1 || err "Audio playback failed" ;;
+            aplay) aplay -q "$OUT" >/dev/null 2>&1 || err "Audio playback failed" ;;
+        esac
+        printf '{"ok":true,"spoken":true,"text":"%s","file":"%s"}\n' "$(json_esc "$text")" "$(json_esc "$OUT")"
+        ;;
+    *)
+        err "Usage: prime-navvoice status | speak <text>"
+        ;;
+esac

@@ -700,6 +700,142 @@ static void modem_command(int fd, char *args)
     }
 }
 
+/* Run a real feature helper: nfc, cast, biometric, otg, stores, callrec, navvoice, gallery. */
+static int ext_allowed(const char *list, const char *sub)
+{
+    size_t n = strlen(sub);
+    const char *p = list;
+    if (n == 0) return 0;
+    while (*p) {
+        const char *q;
+        while (*p == ' ') p++;
+        q = p;
+        while (*q && *q != ' ') q++;
+        if ((size_t)(q - p) == n && strncmp(p, sub, n) == 0) return 1;
+        p = q;
+    }
+    return 0;
+}
+
+static int ext_valid_arg(const char *cmd, const char *sub, const char *arg)
+{
+    size_t n = strlen(arg), i;
+    if (strcmp(cmd, "nfc") == 0) {
+        if (strcmp(sub, "lockpayment") == 0 || strcmp(sub, "beam") == 0)
+            return strcmp(arg, "on") == 0 || strcmp(arg, "off") == 0;
+        return n == 0;
+    }
+    if (strcmp(cmd, "cast") == 0) {
+        if (strcmp(sub, "connect") == 0) {
+            if (n != 17) return 0;
+            for (i = 0; i < n; i++) {
+                unsigned char c = (unsigned char)arg[i];
+                if ((i % 3) == 2) { if (c != ':') return 0; }
+                else if (!isxdigit(c)) return 0;
+            }
+            return 1;
+        }
+        return n == 0;
+    }
+    if (strcmp(cmd, "otg") == 0) {
+        if (strcmp(sub, "mount") == 0 || strcmp(sub, "unmount") == 0) {
+            if (n < 5 || n > 80 || strncmp(arg, "/dev/", 5) != 0) return 0;
+            for (i = 5; i < n; i++) {
+                char c = arg[i];
+                if (!(isalnum((unsigned char)c) || c == '/' || c == '_' || c == '-' || c == '.')) return 0;
+            }
+            return 1;
+        }
+        return n == 0;
+    }
+    if (strcmp(cmd, "navvoice") == 0) {
+        if (strcmp(sub, "speak") == 0) {
+            if (n == 0 || n > 300) return 0;
+            for (i = 0; i < n; i++) {
+                unsigned char c = (unsigned char)arg[i];
+                if (c < 32 || c == 127) return 0;
+            }
+            return 1;
+        }
+        return n == 0;
+    }
+    if (strcmp(cmd, "biometric") == 0 || strcmp(cmd, "stores") == 0 ||
+        strcmp(cmd, "callrec") == 0 || strcmp(cmd, "gallery") == 0)
+        return n == 0;
+    return 0;
+}
+
+static void ext_command(int fd, const char *cmd, char *args)
+{
+    struct { const char *name; const char *subs; } specs[] = {
+        {"nfc", "status on off scan tags clear lockpayment beam"},
+        {"cast", "status scan connect stop"},
+        {"biometric", "status enroll-fingerprint verify-fingerprint enroll-face verify-face"},
+        {"otg", "status list mount unmount"},
+        {"stores", "status install-fdroid install-aurora update"},
+        {"callrec", "start stop list"},
+        {"navvoice", "status speak"},
+        {"gallery", "status scan tags sync"},
+    };
+    char *sub = next_word(&args);
+    char *arg = prime_trim(args);
+    const char *subs = NULL;
+    const char *helper_cfg;
+    char key[64];
+    char defpath[128];
+    char helper[512];
+    char out[16000];
+    char reply[16500];
+    char *argv[4];
+    size_t i, k;
+    int rc;
+
+    for (i = 0; i < sizeof specs / sizeof specs[0]; i++) {
+        if (strcmp(specs[i].name, cmd) == 0) { subs = specs[i].subs; break; }
+    }
+    if (subs == NULL) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"unknown helper\"}");
+        return;
+    }
+    if (!ext_allowed(subs, sub) || !ext_valid_arg(cmd, sub, arg)) {
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"%s needs a valid subcommand and argument\"}", cmd);
+        send_reply(fd, reply);
+        return;
+    }
+    snprintf(key, sizeof key, "PRIME_%s", cmd);
+    for (k = 6; key[k] != '\0'; k++) key[k] = (char)toupper((unsigned char)key[k]);
+    snprintf(defpath, sizeof defpath, "/usr/bin/prime-%s", cmd);
+    helper_cfg = prime_config_get_def(platform_cfg, key, defpath);
+    snprintf(helper, sizeof helper, "%s", helper_cfg);
+    out[0] = '\0';
+    argv[0] = helper;
+    argv[1] = sub;
+    argv[2] = *arg != '\0' ? arg : NULL;
+    argv[3] = NULL;
+    rc = run_capture(argv, out, sizeof out);
+    if (rc == 127) {
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"feature helper is not installed\",\"helper\":\"%s\"}", helper);
+        send_reply(fd, reply);
+        return;
+    }
+    for (i = 0; out[i] != '\0'; i++) {
+        if (out[i] == '
+' || out[i] == '') out[i] = ' ';
+    }
+    arg = prime_trim(out);
+    if (arg[0] == '{') {
+        send_reply(fd, arg);
+    } else {
+        char esc[3000];
+        prime_json_escape(arg, esc, sizeof esc);
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"%s helper failed\",\"detail\":\"%s\",\"code\":%d}", cmd, esc, rc);
+        send_reply(fd, reply);
+    }
+}
+
 /* ---------------- Maps search (OpenStreetMap Nominatim) ---------------- */
 
 static void url_encode(const char *in, char *out, size_t cap)
@@ -1399,6 +1535,11 @@ static void handle_request(int fd, char *request)
         backup_command(fd, args);
     } else if (strcmp(cmd, "modem") == 0) {
         modem_command(fd, args);
+    } else if (strcmp(cmd, "nfc") == 0 || strcmp(cmd, "cast") == 0 ||
+               strcmp(cmd, "biometric") == 0 || strcmp(cmd, "otg") == 0 ||
+               strcmp(cmd, "stores") == 0 || strcmp(cmd, "callrec") == 0 ||
+               strcmp(cmd, "navvoice") == 0 || strcmp(cmd, "gallery") == 0) {
+        ext_command(fd, cmd, args);
     } else if (strcmp(cmd, "voice-listen") == 0) {
         voice_listen_command(fd, args);
     } else if (strcmp(cmd, "maps") == 0) {

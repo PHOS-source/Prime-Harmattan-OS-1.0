@@ -1,0 +1,85 @@
+#!/bin/sh
+# Prime Biometric: real fingerprint (fprintd) and face (howdy) enrollment and verify.
+# Usage: prime-biometric status|enroll-fingerprint|verify-fingerprint|enroll-face|verify-face
+# Prints one JSON line.
+set -eu
+
+USER_NAME="${PRIME_USER:-$(id -un)}"
+CONF="${PRIME_BIOMETRIC_CONF:-/var/lib/prime/biometric.conf}"
+mkdir -p "${CONF%/*}" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+has_fp() { command -v fprintd-enroll >/dev/null 2>&1 && command -v fprintd-verify >/dev/null 2>&1; }
+has_face() { command -v howdy >/dev/null 2>&1; }
+fp_count() {
+    if command -v fprintd-list >/dev/null 2>&1; then
+        fprintd-list "$USER_NAME" 2>/dev/null | grep -c ' - #' || true
+    else
+        printf '0'
+    fi
+}
+set_conf() {
+    key="$1"; val="$2"
+    touch "$CONF" 2>/dev/null || true
+    tmp="$CONF.tmp"
+    grep -v "^$key=" "$CONF" 2>/dev/null > "$tmp" || true
+    printf '%s=%s\n' "$key" "$val" >> "$tmp"
+    mv "$tmp" "$CONF"
+}
+conf_val() { [ -f "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | head -n 1 || true; }
+
+action="${1:-status}"
+case "$action" in
+    status)
+        printf '{"ok":true,"fingerprintAvailable":%s,"faceAvailable":%s,"fingerprints":%s,"fingerprintEnabled":%s,"faceEnabled":%s}\n' \
+            "$(has_fp && printf true || printf false)" "$(has_face && printf true || printf false)" \
+            "$(fp_count)" "$( [ "$(conf_val fingerprint)" = 1 ] && printf true || printf false)" \
+            "$( [ "$(conf_val face)" = 1 ] && printf true || printf false)"
+        ;;
+    enroll-fingerprint)
+        has_fp || err "fprintd is not installed. Install fprintd for fingerprint unlock."
+        out="$(fprintd-enroll -f right-index-finger "$USER_NAME" 2>&1 || true)"
+        case "$out" in *"enrolled"*|*"Enroll result: enroll-completed"*|*"EnrollComplete"*)
+            set_conf fingerprint 1
+            printf '{"ok":true,"enrolled":true,"fingerprints":%s}\n' "$(fp_count)"
+            ;;
+        *) err "Fingerprint enrollment failed: $(printf '%s' "$out" | tr '\n' ' ')" ;;
+        esac
+        ;;
+    verify-fingerprint)
+        has_fp || err "fprintd is not installed."
+        if fprintd-verify "$USER_NAME" >/dev/null 2>&1; then
+            printf '{"ok":true,"verified":true}\n'
+        else
+            printf '{"ok":false,"verified":false,"error":"Fingerprint did not match"}\n'
+        fi
+        ;;
+    enroll-face)
+        has_face || err "howdy is not installed. Install howdy for camera face unlock."
+        out="$(howdy add 2>&1 || true)"
+        case "$out" in
+            *"added"*|*"Added"*|*"face"*|*"Face"*)
+                set_conf face 1
+                printf '{"ok":true,"enrolled":true,"message":"%s"}\n' "$(json_esc "$out")"
+                ;;
+            *) err "Face enrollment failed: $(printf '%s' "$out" | tr '\n' ' ')" ;;
+        esac
+        ;;
+    verify-face)
+        has_face || err "howdy is not installed."
+        if howdy test >/dev/null 2>&1; then
+            printf '{"ok":true,"verified":true}\n'
+        else
+            printf '{"ok":false,"verified":false,"error":"Face did not match"}\n'
+        fi
+        ;;
+    *)
+        err "Usage: prime-biometric status|enroll-fingerprint|verify-fingerprint|enroll-face|verify-face"
+        ;;
+esac

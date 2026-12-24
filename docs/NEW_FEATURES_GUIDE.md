@@ -1,4 +1,4 @@
-# Prime Harmattan OS 1.0.1 - New Features Guide
+# Prime Harmattan OS 1.0.2 - New Features Guide
 
 ## 🆕 Lock Screen Wallpaper Customization
 
@@ -152,7 +152,7 @@ Access via **Settings → Security & Privacy → Screen lock**:
 
 ## 📊 Feature Comparison
 
-| Feature | Before | After (v1.0.1) |
+| Feature | Before | After (v1.0.2) |
 |---------|--------|----------------|
 | **Lock Screen Wallpaper** | ❌ Same as home | ✅ 8 separate options |
 | **Emergency Call** | ❌ Not accessible | ✅ Always visible button |
@@ -193,27 +193,50 @@ Access via **Settings → Security & Privacy → Screen lock**:
 
 ## Added in the OS-wide update
 
-### NFC placeholder (not hardware)
-- Settings → NFC and the NFC app show a toggle and a tag list only.
-- No NFC hardware driver is included. Real tag reading and payment are still open.
+### Chess (real engine)
+- Open **Chess** from the launcher.
+- **White is the Prime Operator (you).** Tap a white piece and then a green target square.
+- **Black plays on its own.** The engine uses legal move generation, castling, en passant, promotion, check/checkmate/stalemate detection and a 2-ply alpha-beta search with piece-square evaluation.
+- Undo takes back your last move (and the engine reply). New game restarts.
 
-### First-boot tutorial
-- Shows after the first boot: 3-pane swipe, bottom switch bar, Prime Assistant notch, lock screen gestures.
-- Replay from Settings → Gestures & System → Show first-boot tutorial again.
+### NFC (real)
+- Settings → NFC and the NFC app call `/usr/bin/prime-nfc` through `primed`.
+- Turn NFC on to power the adapter through neard. Scan tag reads real tags with `nfc-list` (libnfc) and stores the real UID and tag type.
+- Lock screen payment and Beam are real settings; Beam uses the neard peer-to-peer poll loop.
+- Needs a phone with NFC hardware, neard and libnfc. The browser preview uses Web NFC when the browser supports it.
 
-### Backup and Restore (real helper)
-- Backup app in the launcher calls `/usr/bin/prime-backup` through primed.
-- It writes a real `tar.gz` archive to `/sdcard/PrimeOS/backups`, encrypts it with AES-256 (openssl), restores it and sets a systemd timer (daily, weekly or monthly).
-- Needs a phone test with primed, openssl and write access to `/sdcard/PrimeOS`.
+### Cast screen (Miracast, real)
+- Settings → Cast screen. `prime-cast` discovers Wi-Fi P2P displays with `wpa_cli p2p_find` and lists them, then connects with `p2p_connect <mac> pbc`. Stop casting disconnects.
+- Needs a TV or display that supports Miracast / Wi-Fi Display.
+- The browser preview uses the real screen-capture API with a live preview.
 
-### SIM services (USSD)
-- Settings → Cellular network → SIM services (USSD).
-- Enter a USSD code (for example `*100#`) and send it. The OS runs `/usr/bin/prime-modem` and ModemManager (`mmcli`) and shows the real reply.
-- Needs a phone test with ModemManager installed.
+### Fingerprint and face unlock
+- Settings → Fingerprint & face unlock. Enroll and verify use `fprintd` and `howdy` through `/usr/bin/prime-biometric`.
+- Fingerprint enrollment needs `fprintd`; face enrollment needs `howdy` and the front camera.
 
-### Cast screen (Miracast) - not included
-- Cast screen is not implemented. The earlier switch and device list were fake and were removed.
-- Real casting needs a Miracast stack (MiracleCast or wpa_supplicant P2P plus a sink) and a supported TV.
+### Call recording
+- In a call on the Phone app, tap **Record call**. `/usr/bin/prime-callrec` records call audio with `parecord`, `pw-record` or `arecord` to `/sdcard/PrimeOS/CallRecordings`.
+
+### USB OTG
+- Settings → USB OTG lists USB storage (`lsblk`) and mounts or unmounts with `udisksctl` or `mount`. Use a USB-C OTG adapter.
+
+### F-Droid and Aurora Store
+- Settings → F-Droid & Aurora Store downloads the official F-Droid package and Aurora Store from the F-Droid repository, then installs with `waydroid app install`. The Play Store also has install buttons for both.
+- Turn on the Android layer first.
+
+### Turn-by-turn navigation voice
+- In Maps, open a route and tap **Voice guidance**. `/usr/bin/prime-navvoice` speaks the instruction with the offline Piper voice through `pw-play`, `paplay` or `aplay`.
+
+### Camera advanced modes
+- Camera modes: **Photo, Portrait, Night, HDR, Video, Slow motion**.
+- HDR takes a real -1 / 0 / +1 EV bracket. Night sets +2 EV. Slow motion sets the recorder to 120 fps.
+
+### Gallery auto-tagging and cloud sync
+- Gallery → **Auto-tag photos** runs `/usr/bin/prime-gallery scan`: tags come from real EXIF metadata (date, model, GPS) and pixel colour read with ImageMagick.
+- **Cloud sync** runs `rclone sync` with the remote in `/etc/prime/gallery-sync.conf` (`REMOTE=rclone:remote/path`).
+
+### First-boot tutorial and UI fixes
+- First-boot tutorial, keyboard layout, map inertia and lock screen owner message/clock style remain as before.
 
 ### Kids Mode
 - Settings → Security & Encryption → Kids Mode. Limits the home screen and switcher to child-safe apps and blocks Settings.

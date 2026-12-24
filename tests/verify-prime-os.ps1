@@ -1,4 +1,4 @@
-﻿﻿﻿# Prime OS Automated Verification Suite (Windows PowerShell)
+﻿﻿﻿﻿# Prime OS Automated Verification Suite (Windows PowerShell)
 $ErrorActionPreference = "Stop"
 
 $Root = (Resolve-Path "$PSScriptRoot\..").Path
@@ -111,6 +111,15 @@ $RequiredFiles = @(
     "buildroot\package\prime-system\Config.in",
     "buildroot\package\prime-system\prime-system.mk",
     "tests\test-system.sh",
+    "ui\qml\apps\ChessApp.qml",
+    "system\usr\bin\prime-nfc",
+    "system\usr\bin\prime-cast",
+    "system\usr\bin\prime-biometric",
+    "system\usr\bin\prime-otg",
+    "system\usr\bin\prime-stores",
+    "system\usr\bin\prime-callrec",
+    "system\usr\bin\prime-navvoice",
+    "system\usr\bin\prime-gallery",
     "system\usr\bin\prime-backup",
     "system\usr\bin\prime-modem",
     "system\etc\systemd\system\prime-backup.service",
@@ -133,7 +142,7 @@ Assert-Check "All core Prime OS source files exist ($($RequiredFiles.Count) file
 Assert-Check "OS identity is set to Prime Harmattan OS across os-release and defconfig" {
     $osRel = Get-Content (Join-Path $Root "buildroot\board\prime-os\rootfs-overlay\etc\os-release") -Raw -Encoding UTF8
     $defCfg = Get-Content (Join-Path $Root "buildroot\configs\prime_os_arm64_android_defconfig") -Raw -Encoding UTF8
-    ($osRel -match 'NAME="Prime Harmattan OS"') -and ($osRel -match 'PRETTY_NAME="Prime Harmattan OS 1\.0 \(Harmattan\)"') -and ($defCfg -match 'BR2_TARGET_GENERIC_HOSTNAME="prime-os"') -and ($defCfg -match 'BR2_PACKAGE_NFTABLES=y') -and ($defCfg -match 'BR2_PACKAGE_UNBOUND=y') -and ($defCfg -match 'BR2_PACKAGE_QT6=y')
+    ($osRel -match 'NAME="Prime Harmattan OS"') -and ($osRel -match 'PRETTY_NAME="Prime Harmattan OS 1\.0\.2 \(Harmattan\)"') -and ($osRel -match 'VERSION_ID="1\.0\.2"') -and ($defCfg -match 'BR2_TARGET_GENERIC_HOSTNAME="prime-os"') -and ($defCfg -match 'BR2_PACKAGE_NFTABLES=y') -and ($defCfg -match 'BR2_PACKAGE_UNBOUND=y') -and ($defCfg -match 'BR2_PACKAGE_QT6=y')
 }
 
 Assert-Check "Kernel fragment enables nftables, hardening, DRM/KMS, and touchscreen input" {
@@ -772,6 +781,59 @@ Assert-Check "QML shell includes the theme qmldir and a Qt run check" {
     ($qmldir -match 'singleton HarmattanTheme 1\.0 HarmattanTheme\.qml') -and
     ($main -match 'anchors\.bottomMargin: 12') -and
     ($main -match 'onSandboxChanged')
+}
+
+Assert-Check "Version is 1.0.2 and all former open features are real in the OS" {
+    $conf = Get-Content (Join-Path $Root "config\prime-os.conf") -Raw -Encoding UTF8
+    $osRel = Get-Content (Join-Path $Root "buildroot\board\prime-os\rootfs-overlay\etc\os-release") -Raw -Encoding UTF8
+    $mk = Get-Content (Join-Path $Root "system\Makefile") -Raw -Encoding UTF8
+    $primed = Get-Content (Join-Path $Root "system\daemons\primed.c") -Raw -Encoding UTF8
+    $main = Get-Content (Join-Path $Root "ui\qml\main.qml") -Raw -Encoding UTF8
+    $launcher = Get-Content (Join-Path $Root "ui\qml\components\LauncherView.qml") -Raw -Encoding UTF8
+    $chess = Get-Content (Join-Path $Root "ui\qml\apps\ChessApp.qml") -Raw -Encoding UTF8
+    $nfcApp = Get-Content (Join-Path $Root "ui\qml\apps\NfcApp.qml") -Raw -Encoding UTF8
+    $settings = Get-Content (Join-Path $Root "ui\qml\apps\SettingsApp.qml") -Raw -Encoding UTF8
+    $daily = Get-Content (Join-Path $Root "ui\qml\apps\DailyApps.qml") -Raw -Encoding UTF8
+    $h = @{}
+    foreach ($n in @("prime-nfc","prime-cast","prime-biometric","prime-otg","prime-stores","prime-callrec","prime-navvoice","prime-gallery")) {
+        $h[$n] = Get-Content (Join-Path $Root "system\usr\bin\$n") -Raw -Encoding UTF8
+    }
+    ($conf -match 'OS_VERSION="1\.0\.2"') -and ($osRel -match 'VERSION="1\.0\.2"') -and ($mk -match 'VERSION := 1\.0\.2') -and
+    ($chess -match 'aiPickMove') -and ($chess -match 'legalMovesFor') -and ($chess -match 'castling') -and ($chess -match 'White \(Prime Operator\)') -and ($chess -match 'Black is thinking') -and
+    ($launcher -match 'id: "chess"') -and ($main -match 'id: chessComp') -and ($main -match 'if \(id === "chess"\) return chessComp') -and
+    ($nfcApp -match 'nfc scan') -and ($nfcApp -match 'PrimeIpc') -and
+    ($settings -match 'page === "cast"') -and ($settings -match 'page === "biometrics"') -and ($settings -match 'page === "otg"') -and ($settings -match 'page === "stores"') -and
+    ($daily -match 'callrec start') -and ($daily -match 'gallery scan') -and ($daily -match 'gallery sync') -and ($daily -match 'navvoice speak') -and ($daily -match 'install-fdroid') -and ($daily -match 'Slow motion') -and
+    ($primed -match 'ext_command') -and ($primed -match '"cast"') -and ($primed -match '"gallery"') -and
+    ($h["prime-nfc"] -match 'nfc-list') -and ($h["prime-nfc"] -match 'org\.neard') -and
+    ($h["prime-cast"] -match 'wpa_cli') -and ($h["prime-cast"] -match 'p2p_connect') -and
+    ($h["prime-biometric"] -match 'fprintd-enroll') -and ($h["prime-biometric"] -match 'howdy add') -and
+    ($h["prime-otg"] -match 'lsblk') -and ($h["prime-otg"] -match 'udisksctl') -and
+    ($h["prime-stores"] -match 'waydroid app install') -and ($h["prime-stores"] -match 'F-Droid\.apk') -and
+    ($h["prime-callrec"] -match 'parecord') -and ($h["prime-callrec"] -match 'arecord') -and
+    ($h["prime-navvoice"] -match 'prime-voice-piper') -and ($h["prime-navvoice"] -match 'pw-play') -and
+    ($h["prime-gallery"] -match 'exiftool') -and ($h["prime-gallery"] -match 'rclone sync')
+}
+
+Assert-Check "Preview has real chess AI, NFC, Cast, call recording and voice; site preview link is relative" {
+    $html = Get-Content (Join-Path $Root "preview\index.html") -Raw -Encoding UTF8
+    $site = Get-Content (Join-Path $Root "site\public\index.html") -Raw -Encoding UTF8
+    $preview = Get-Content (Join-Path $Root "site\public\preview.html") -Raw -Encoding UTF8
+    ($html -match 'function chessAiPick') -and ($html -match 'White \(Prime Operator\)') -and ($html -match 'Black engine is thinking') -and
+    ($html -match 'NDEFReader') -and ($html -match 'getDisplayMedia') -and ($html -match 'function callRecToggle') -and ($html -match 'function mapSpeakRoute') -and ($html -match 'function camApplyMode') -and
+    (-not ($html -match 'Native chess game')) -and (-not ($html -match 'NFC is a placeholder')) -and
+    ($site -match 'href="preview\.html"') -and (-not ($site -match 'href="/preview\.html"')) -and ($site -match 'All added to the OS') -and
+    ($preview -match 'function chessAiPick') -and ($preview -match 'NDEFReader')
+}
+
+Assert-Check "Docs list all former open features under Still open as added to the OS" {
+    $files = @("docs\FINAL_REPORT.md","docs\CHANGELOG_FIXES.md","docs\Prime_Harmattan_OS_ANALYSIS.md","docs\BUG_FIXES_AND_IMPROVEMENTS.md","README.md")
+    $ok = $true
+    foreach ($rel in $files) {
+        $t = Get-Content (Join-Path $Root $rel) -Raw -Encoding UTF8
+        if (-not ($t -match 'All added to the OS')) { $ok = $false }
+    }
+    $ok
 }
 
 Write-Host "`n=== Results: $Passed passed, $Failed failed ===" -ForegroundColor Cyan

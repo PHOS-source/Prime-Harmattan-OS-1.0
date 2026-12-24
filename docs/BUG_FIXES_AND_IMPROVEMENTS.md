@@ -1,6 +1,6 @@
-# Prime Harmattan OS 1.0 - Bug Fixes and Improvements
+# Prime Harmattan OS 1.0.2 - Bug Fixes and Improvements
 
-> This document is the audit requirements list. It is not a claim that every item is done. See `FINAL_REPORT.md` for the real status. In particular, Cast screen (Miracast) is not implemented, NFC is a placeholder only, and the OS does not run on Windows or on a PC desktop.
+> This document is the audit requirements list. Version 1.0.2 adds all items from the earlier open list to the OS: real NFC, Miracast casting, biometrics, call recording, USB OTG, F-Droid/Aurora Store, navigation voice, camera modes and gallery auto-tag/sync. **All added to the OS.** See `FINAL_REPORT.md` for details and phone test notes. The OS does not run on Windows or on a PC desktop.
 
 ## Critical Fixes Required
 
@@ -162,7 +162,7 @@ function openEmergencyDialer() {
 
 ---
 
-### 4. NFC Support (Placeholder UI)
+### 4. NFC Support (real, added in 1.0.2)
 
 **Current Issue**: NFC toggle exists but not functional.
 
@@ -358,7 +358,7 @@ Add parental controls:
 3. Bug fixes (notch, keyboard, maps)
 
 ### Sprint 2 (High - Week 2)
-1. NFC placeholder UI
+1. NFC support (prime-nfc, added in 1.0.2)
 2. SIM Toolkit UI
 3. First-boot tutorial
 

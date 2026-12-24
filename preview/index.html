@@ -1369,7 +1369,7 @@
     <h2 style="margin:6px 0 4px;">Choose OS to Boot</h2>
     <div id="bootSub" style="font-size:12px;color:var(--muted);">Next restart: Prime Harmattan OS • /sdcard/PrimeOS/prime-os-rootfs.img • Volume Up/Down + Power</div>
     <div class="boot-opt selected" id="bOpt0" onclick="pickBoot(0)">
-      <span><strong>1. Prime Harmattan OS 1.0</strong> (Harmattan 1.2 + Prime Firewall)</span><span style="color:var(--cyan);">[1]</span>
+      <span><strong>1. Prime Harmattan OS 1.0.2</strong> (Harmattan 1.2 + Prime Firewall)</span><span style="color:var(--cyan);">[1]</span>
     </div>
     <div class="boot-opt" id="bOpt1" onclick="pickBoot(1)">
       <span><strong>2. Android</strong> (Stock Android /init.android)</span><span style="color:var(--muted);">[2]</span>
@@ -1587,7 +1587,7 @@ const appsCatalog = [
   { id: "nfc",        name: "NFC",            sub: "Tags & tap to pay" },
   { id: "backup",     name: "Backup",         sub: "Local backup & restore" },
   { id: "gservices",  name: "Google Services", sub: "Play Services sandbox" },
-  { id: "chess", name: "Chess", sub: "Native chess game" },
+  { id: "chess", name: "Chess", sub: "White: Prime Operator • Black: chess engine" },
   { id: "drivers", name: "Drivers", sub: "Prime OS hardware drivers", system: true },
   { id: "android_sandbox", name: "Sandbox", sub: "Sandboxed external apps", system: true }
 ];
@@ -1624,10 +1624,10 @@ const state = {
   // Lock screen, always-on display and Open Applications zoom / long-press
   locked: true, aod: false, aodEnabled: false, zoom: "in", closeBadge: null, closeMode: false, cardPressing: null, cardLongPressed: false, cardPressTimer: null, shutdownTimer: null,
   lockWallpaper: "Aurora Night",  // Separate lock screen wallpaper
-  // NFC placeholder, screen casting, Kids Mode and first-boot tutorial
-  nfc: false, nfcLockPayment: true, nfcBeam: false,
-  nfcTags: [{ id: "tag001", type: "URL", content: "https://prime-os.local" }, { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }],
-  screenMirroringOn: false, castDevice: "", kidsModeEnabled: false,
+  // NFC, screen casting, Kids Mode and first-boot tutorial
+  nfc: false, nfcLockPayment: true, nfcBeam: false, nfcMessage: "",
+  nfcTags: [],
+  screenMirroringOn: false, castDevice: "", castMessage: "", castStream: null, kidsModeEnabled: false,
   tutorialDone: false,
   backups: [],
   backupEncrypt: true, backupSchedule: "Off", backupStatus: "Ready to back up local files to /sdcard/PrimeOS/backups/." ,
@@ -1647,7 +1647,7 @@ const state = {
   // OS encryption: LUKS2 disk encryption + encrypted DNS
   encryption: { enabled: true, volume: "/dev/root", type: "LUKS2 (dm-crypt)", cipher: "AES-256-XTS", kdf: "Argon2id", dns: "Unbound DNSSEC + local DoT", status: "Encrypted" },
   // Phone
-  phoneTab: "keypad", dialed: "", inCall: false, callSec: 0, callTimer: null, callMuted: false, callSpeaker: false, callHold: false,
+  phoneTab: "keypad", dialed: "", inCall: false, callSec: 0, callTimer: null, callMuted: false, callSpeaker: false, callHold: false, callRecActive: false, callRecObj: null, callRecChunks: [],
   recentCalls: [{ name: "Alice", num: "+1 555 0148", type: "Incoming", time: "11:40" }, { name: "Bob", num: "+1 555 0192", type: "Missed", time: "Yesterday" }],
   // Messaging (SMS + RCS)
   activeThread: null, rcsEnabled: true, rcsTyping: false,
@@ -1718,7 +1718,7 @@ const state = {
   fileData: {
     "/home/prime/notes.txt": "Prime Harmattan OS notes\n- Test Prime Firewall\n- Check battery\n- Try the Web browser\n",
     "/home/prime/todo.md": "# Todo\n- [x] Charge phone\n- [ ] Test swipe-down quit\n- [ ] Enable Google sandbox\n",
-    "/etc/os-release": "NAME=\"Prime Harmattan OS\"\nPRETTY_NAME=\"Prime Harmattan OS 1.0 (Harmattan)\"\nID=prime-os\nVERSION=\"1.0.0\"\n",
+    "/etc/os-release": "NAME=\"Prime Harmattan OS\"\nPRETTY_NAME=\"Prime Harmattan OS 1.0.2 (Harmattan)\"\nID=prime-os\nVERSION=\"1.0.2\"\n",
     "/etc/hostname": "prime-os\n",
     "/proc/version": "Linux version 6.14-prime (root@prime-os) #1 SMP PREEMPT_DYNAMIC\n",
     "/var/log/prime.log": "prime-dnsguard: local Unbound DNS online\nprime-firewall: strict mode active\nprimed: 12 agents standby\n"
@@ -1779,7 +1779,7 @@ const state = {
   fontScale: 100, highContrast: false, reduceMotion: false, talkback: false, captions: true,
   themeMode: "Dark", colorBlindMode: "None", iconSize: 100, fontFamily: "Nokia Pure Text", boldText: false, clock24h: true,
   ownerMessage: "", lockClockStyle: "Minimal", notifPrivacy: "Show all",
-  updateStatus: "Prime Harmattan OS 1.0 (Linux 6.14-prime) — Up to date",
+  updateStatus: "Prime Harmattan OS 1.0.2 (Linux 6.14-prime) — Up to date",
   // Firewall
   companies: {
     google:    { name: "Google / Alphabet", blocked: true, domains: ["google-analytics.com", "doubleclick.net", "google.com"] },
@@ -1893,7 +1893,7 @@ const state = {
     ]
   },
   activeApp: null,
-  termLog: "Prime Harmattan OS 1.0 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n",
+  termLog: "Prime Harmattan OS 1.0.2 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n",
   bootIdx: 0
 };
 
@@ -3527,16 +3527,24 @@ function removeSecurityPassword() {
   renderAll(); if (state.activeApp === "settings") renderApp();
 }
 function toggleSecurityFace() {
-  if (!deviceFaceSupported()) { toast("Face unlock is not supported on this device."); return; }
-  state.security.face = !state.security.face;
-  toast(state.security.face ? "Face unlock on." : "Face unlock off.");
-  renderAll(); if (state.activeApp === "settings") renderApp();
+  if (!deviceFaceSupported()) { toast("Face unlock is not supported in this browser. On the phone it uses howdy."); return; }
+  if (state.security.face) { state.security.face = false; toast("Face unlock off."); renderAll(); if (state.activeApp === "settings") renderApp(); return; }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } }).then(stream => {
+    try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    state.security.face = true;
+    toast("Face unlock on: front camera access confirmed by the browser. On the phone, enrollment uses howdy.");
+    renderAll(); if (state.activeApp === "settings") renderApp();
+  }).catch(err => toast("Face unlock needs camera permission: " + (err.message || err)));
 }
 function toggleSecurityFingerprint() {
-  if (!deviceFingerprintSupported()) { toast("Fingerprint unlock is not supported on this device."); return; }
-  state.security.fingerprint = !state.security.fingerprint;
-  toast(state.security.fingerprint ? "Fingerprint unlock on." : "Fingerprint unlock off.");
-  renderAll(); if (state.activeApp === "settings") renderApp();
+  if (!deviceFingerprintSupported()) { toast("Fingerprint unlock is not supported in this browser. On the phone it uses fprintd."); return; }
+  if (state.security.fingerprint) { state.security.fingerprint = false; toast("Fingerprint unlock off."); renderAll(); if (state.activeApp === "settings") renderApp(); return; }
+  toast("Confirm with your device fingerprint / screen lock to enroll.");
+  const challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+  const uid = new Uint8Array(16); crypto.getRandomValues(uid);
+  navigator.credentials.create({ publicKey: { challenge, rp: { name: "Prime Harmattan OS" }, user: { id: uid, name: "prime-operator", displayName: "Prime Operator" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" }, timeout: 60000 } })
+    .then(() => { state.security.fingerprint = true; toast("Fingerprint unlock on (platform authenticator enrolled)."); renderAll(); if (state.activeApp === "settings") renderApp(); })
+    .catch(err => toast("Fingerprint enrollment failed: " + (err.message || err)));
 }
 
 // Settings: Wi-Fi, Bluetooth, Cellular and Prime VPN.
@@ -4045,7 +4053,7 @@ function appLive(id) {
     case "gallery":
       return `<div class="live-screen">${top("Gallery")}<div class="ls-title">${state.photos.length} photos</div><div class="ls-grid" style="grid-template-columns:repeat(3,1fr);">${state.photos.slice(0, 6).map(p => `<div class="ls-thumb" style="height:24px;background:${p.grad};"></div>`).join("")}</div></div>`;
     case "settings":
-      return `<div class="live-screen">${top("Settings")}<div class="ls-title">Prime Harmattan OS 1.0</div><div class="ls-sub">${esc(state.updateStatus)}</div><div class="ls-row">Wi-Fi ${state.wifi ? "ON" : "OFF"} • Firewall ${state.mode.toUpperCase()}</div><div class="ls-row">Background apps: quit when closed</div></div>`;
+      return `<div class="live-screen">${top("Settings")}<div class="ls-title">Prime Harmattan OS 1.0.2</div><div class="ls-sub">${esc(state.updateStatus)}</div><div class="ls-row">Wi-Fi ${state.wifi ? "ON" : "OFF"} • Firewall ${state.mode.toUpperCase()}</div><div class="ls-row">Background apps: quit when closed</div></div>`;
     case "terminal":
       return `<div class="live-screen" style="background:#05080c;">${top("Terminal")}<div class="ls-sub" style="font-family:monospace;white-space:pre-wrap;color:#c9f5d4;overflow:hidden;">${esc(state.termLog.split("\n").slice(-4).join("\n"))}</div><div class="ls-row" style="font-family:monospace;color:#34c759;">${esc(termPrompt())}▌</div></div>`;
     case "keyboard":
@@ -4686,27 +4694,81 @@ function notesEdit(idx, field, value) {
 }
 function notesDelete(idx) { PrimeAPI.notes.remove(idx); state.activeNoteIdx = 0; renderApp(); }
 
+function nfcSupported() { return typeof window !== "undefined" && "NDEFReader" in window; }
 function toggleNFC() {
+  if (!state.nfc && !nfcSupported()) {
+    state.nfcMessage = "This browser has no Web NFC (NDEFReader). NFC tag reading runs on the phone through neard and libnfc (prime-nfc).";
+    toast(state.nfcMessage);
+    renderAll();
+    return;
+  }
   state.nfc = !state.nfc;
+  state.nfcMessage = state.nfc ? "NFC is ON (Web NFC). Hold a tag near the device to scan." : "NFC is OFF.";
   applyPersonalization();
-  toast(state.nfc ? "NFC placeholder switched on. No NFC hardware driver is present in this build." : "NFC disabled.");
-  state.events.unshift({ app: "settings", title: "NFC " + (state.nfc ? "on" : "off"), body: state.nfc ? "NFC placeholder toggled" : "NFC radio turned off", time: "Now" });
+  state.events.unshift({ app: "settings", title: "NFC " + (state.nfc ? "on" : "off"), body: state.nfcMessage, time: "Now" });
   renderAll();
 }
-function nfcScanTag() {
+async function nfcScanTag() {
   if (!state.nfc) { toast("Turn on NFC first."); return; }
-  if (!state.nfcTags) state.nfcTags = [];
-  state.nfcTags.unshift({ id: "tag" + (state.nfcTags.length + 1), type: "URL", content: "Tag read near Prime Operator" });
-  applyPersonalization();
-  toast("NFC tag read.");
+  if (!nfcSupported()) {
+    state.nfcMessage = "Web NFC is not available in this browser. Use the NFC app on the phone to read tags with libnfc (nfc-list).";
+    toast(state.nfcMessage); renderAll(); return;
+  }
+  try {
+    const reader = new NDEFReader();
+    state.nfcMessage = "Hold an NFC tag near this device...";
+    renderAll();
+    await reader.scan();
+    reader.onreadingerror = () => { state.nfcMessage = "The tag could not be read. Try again."; renderAll(); };
+    reader.onreading = (event) => {
+      const serial = event.serialNumber || ("nfc-" + Date.now());
+      const parts = [];
+      for (const rec of (event.message && event.message.records) || []) {
+        try {
+          if (rec.recordType === "text" && rec.data) parts.push(new TextDecoder(rec.encoding || "utf-8").decode(rec.data));
+          else if (rec.recordType === "url" && rec.data) parts.push(new TextDecoder().decode(rec.data));
+          else if (rec.recordType === "mime" && rec.data) parts.push(rec.mediaType || "mime record");
+          else parts.push(rec.recordType || "record");
+        } catch (_) { parts.push(rec.recordType || "record"); }
+      }
+      if (!state.nfcTags) state.nfcTags = [];
+      state.nfcTags.unshift({ id: serial, type: "NDEF", content: parts.join(" • ") || ("Tag " + serial + " (no NDEF records)"), when: nowTime() });
+      state.nfcMessage = "Tag read: " + serial;
+      applyPersonalization();
+      toast("NFC tag read: " + serial);
+      renderAll();
+      if (state.activeApp === "nfc") renderApp();
+    };
+  } catch (err) {
+    state.nfcMessage = "NFC permission or scan failed: " + (err.message || err);
+    toast(state.nfcMessage); renderAll();
+  }
+}
+async function nfcBeamWrite() {
+  if (!state.nfc) { toast("Turn on NFC first."); return; }
+  if (!nfcSupported()) { state.nfcMessage = "Web NFC write is not available in this browser. The phone OS beams through neard (prime-nfc beam)."; toast(state.nfcMessage); renderAll(); return; }
+  const text = window.prompt("Text to beam to the next NFC tag:");
+  if (!text) return;
+  try {
+    const writer = new NDEFReader();
+    state.nfcMessage = "Touch the phone to an NFC tag to write the text...";
+    renderAll();
+    await writer.write({ records: [{ recordType: "text", data: text }] });
+    state.nfcMessage = "Beamed text to the NFC tag.";
+    toast(state.nfcMessage); renderAll();
+  } catch (err) {
+    state.nfcMessage = "NFC beam failed: " + (err.message || err);
+    toast(state.nfcMessage); renderAll();
+  }
 }
 function renderNfcApp() {
   const tags = state.nfcTags || [];
-  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#2b8fd6,#124a73);">N</div><div><div class="ha-title">NFC</div><div class="ha-sub">${state.nfc ? "On • placeholder (no hardware driver)" : "Off • placeholder"}</div></div></div>
-    <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:var(--muted);">Turn on NFC to read tags and prepare tap to pay.</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">Lock screen payment: ${state.nfcLockPayment?'ON':'OFF'}</button><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">Beam: ${state.nfcBeam?'ON':'OFF'}</button><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
-    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px;">RECENT TAGS</div>${tags.map(t => `<div class="list-item" style="display:flex;gap:10px;"><span style="color:var(--cyan);font-size:11px;font-weight:700;min-width:64px;">${esc(t.type)}</span><div style="min-width:0;"><div style="font-size:13px;">${esc(t.content)}</div><div style="font-size:10px;color:var(--muted);">${esc(t.id)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No tags yet.</div>'}
-    <div class="list-item" style="font-size:11px;color:var(--muted);">NFC is a placeholder in this build. Real contactless payment needs the libnfc hardware driver.</div></div>`;
+  const supported = nfcSupported();
+  return `<div class="ha-app"><div class="ha-head"><div class="ha-avatar" style="background:linear-gradient(145deg,#2b8fd6,#124a73);">N</div><div><div class="ha-title">NFC</div><div class="ha-sub">${state.nfc ? "On • Web NFC" : "Off • contactless disabled"}</div></div></div>
+    <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:var(--muted);">${supported ? "Web NFC is available in this browser. Turn on NFC to scan real tags." : "This browser has no Web NFC. Real tag reads run on the phone with libnfc (prime-nfc)."}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC()">${state.nfc?'ON':'OFF'}</button></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">Lock screen payment: ${state.nfcLockPayment?'ON':'OFF'}</button><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="nfcBeamWrite()">Beam text to tag</button><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag()">Scan tag</button></div>
+    <div class="list-item" style="font-size:12px;color:var(--cyan);">${esc(state.nfcMessage || (supported ? "Tap Scan tag and hold a real NFC tag near the device." : "Open this preview in Chrome on Android with NFC to use Web NFC, or use the NFC app on the phone."))}</div>
+    <div style="font-size:11px;color:var(--cyan);font-weight:700;margin-bottom:6px;">NFC TAGS</div>${tags.map(t => `<div class="list-item" style="display:flex;gap:10px;"><span style="color:var(--cyan);font-size:11px;font-weight:700;min-width:64px;">${esc(t.type)}</span><div style="min-width:0;"><div style="font-size:13px;">${esc(t.content)}</div><div style="font-size:10px;color:var(--muted);">${esc(t.id)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No tags yet.</div>'}</div>`;
 }
 function renderBackupApp() {
   const list = state.backups || [];
@@ -4715,7 +4777,41 @@ function renderBackupApp() {
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;"><button class="btn" onclick="state.backups.unshift({ name: 'Preview-only entry', when: 'Now', size: '0 KB', kind: 'Not a real file' }); renderApp();">Show a preview row</button></div>
     <div style="font-size:11px;color:var(--cyan);font-weight:700;margin:8px 0 6px;">PREVIEW ROWS</div>${list.map((b,i) => `<div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div style="min-width:0;"><strong style="font-size:13px;">${esc(b.name)}</strong><div style="font-size:11px;color:var(--muted);">${esc(b.when)} • ${esc(b.size)} • ${esc(b.kind)}</div></div></div>`).join("") || '<div class="list-item" style="color:var(--muted);font-size:12px;">No preview rows yet.</div>'}</div>`;
 }
-function toggleCast() { toast("Cast screen is not included in this build."); }
+function castSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia); }
+async function castStart() {
+  if (!castSupported()) {
+    state.castMessage = "This browser has no screen-capture API. On the phone, Cast screen uses prime-cast (wpa_supplicant Wi-Fi P2P) for Miracast displays.";
+    toast(state.castMessage); renderAll(); return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    state.castStream = stream;
+    state.screenMirroringOn = true;
+    state.castMessage = "Screen capture is live in this browser. On the phone, Cast screen runs prime-cast over Wi-Fi P2P for Miracast displays.";
+    const track = stream.getVideoTracks()[0];
+    if (track) track.onended = () => castStop();
+    let pv = document.getElementById("primeCastPreview");
+    if (!pv) {
+      pv = document.createElement("video");
+      pv.id = "primeCastPreview"; pv.autoplay = true; pv.muted = true; pv.playsInline = true;
+      pv.style.cssText = "position:fixed;right:12px;bottom:12px;width:160px;border-radius:10px;border:1px solid #1f5a80;z-index:99999;background:#000;box-shadow:0 6px 20px #000a;";
+      document.body.appendChild(pv);
+    }
+    pv.srcObject = stream;
+    toast(state.castMessage);
+  } catch (err) {
+    state.castMessage = "Screen share was cancelled or blocked: " + (err.message || err);
+    toast(state.castMessage);
+  }
+  renderAll();
+}
+function castStop() {
+  try { if (state.castStream) state.castStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+  state.castStream = null; state.screenMirroringOn = false;
+  state.castMessage = "Cast stopped.";
+  const pv = document.getElementById("primeCastPreview"); if (pv) pv.remove();
+  renderAll();
+}
 function toggleKidsMode() {
   const pin = state.security.pin || "";
   const pw = state.security.password || "";
@@ -4792,7 +4888,8 @@ function renderApp() {
           <button class="btn ${state.callSpeaker?'active':''}" onclick="state.callSpeaker=!state.callSpeaker;renderApp()">Speaker</button>
           <button class="btn ${state.callHold?'active':''}" onclick="state.callHold=!state.callHold;renderApp()">Hold</button>
         </div>
-        <button class="btn danger" style="width:100%;padding:10px;" onclick="state.inCall=false;clearInterval(state.callTimer);renderApp()">End Call</button>
+        <button class="btn ${state.callRecActive?'danger':'active'}" style="width:100%;padding:10px;margin-bottom:8px;" onclick="callRecToggle()">${state.callRecActive ? '■ Stop call recording' : '● Record call'}</button>
+        <button class="btn danger" style="width:100%;padding:10px;" onclick="${state.callRecActive ? 'callRecToggle();' : ''}state.inCall=false;clearInterval(state.callTimer);renderApp()">End Call</button>
       </div>`;
     } else {
       const t9 = state.dialed ? state.contacts.filter(c => c.phone.replace(/\D/g,"").includes(state.dialed.replace(/\D/g,""))) : [];
@@ -5091,6 +5188,7 @@ function renderApp() {
             ${action(a)}
           </div>`).join("") || `<div class="list-item" style="color:var(--muted);font-size:12px;">No apps match this search.</div>`}
         </div>
+        <div class="list-item" style="margin-top:10px;"><strong>F-Droid & Aurora Store</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">On the phone, Settings → F-Droid & Aurora Store downloads the official packages and installs them through Waydroid. In this browser preview, open the official sources:</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><a class="btn active" href="https://f-droid.org/F-Droid.apk" target="_blank" rel="noopener">Open F-Droid download</a><a class="btn" href="https://f-droid.org/packages/com.aurora.store/" target="_blank" rel="noopener">Open Aurora Store page</a></div></div>
         <div class="ps-meta" style="margin-top:12px;">Sandboxing is ${state.playSandboxEnabled ? 'on' : 'off'}. The OS only lets the Play Store run while Sandboxing is on. Install and Open use the real Google Play Store and the Prime Android layer.</div>
       </div>`;
   } else if (id === "installer") {
@@ -5125,7 +5223,7 @@ function renderApp() {
           </div>
           <div class="set-hero">
             <div class="set-hero-ic">${esc((state.device.model || "P").slice(0, 1))}</div>
-            <div style="min-width:0;flex:1;"><strong>${esc(state.device.model)}</strong><small>Prime Harmattan OS 1.0 • Linux 6.14-prime • ${esc(state.updateStatus)}</small></div>
+            <div style="min-width:0;flex:1;"><strong>${esc(state.device.model)}</strong><small>Prime Harmattan OS 1.0.2 • Linux 6.14-prime • ${esc(state.updateStatus)}</small></div>
             <div class="set-chips"><span class="set-chip">Firewall ${state.mode.toUpperCase()}</span><span class="set-chip">Encryption ${enc.enabled ? "ON" : "OFF"}</span><span class="set-chip" style="color:${state.playSandboxEnabled ? 'var(--green)' : 'var(--amber)'};border-color:${state.playSandboxEnabled ? '#1d5a3a' : '#6a5410'};background:${state.playSandboxEnabled ? '#0f281b' : '#2a2208'};">Sandboxing ${state.playSandboxEnabled ? "ON" : "OFF"}</span></div>
           </div>
           ${setGroup("PERSONALIZATION", [
@@ -5173,7 +5271,7 @@ function renderApp() {
           ])}
           ${setGroup("DEVICE", [
             setRow({ icon: "i", label: "About Phone", sub: state.device.model, chev: true, onclick: "state.settingsTab='about_phone';renderApp()" }),
-            setRow({ icon: "OS", label: "About OS & Updates", sub: "Prime Harmattan OS 1.0 • up to date", chev: true, onclick: "state.settingsTab='about_os';renderApp()" }),
+            setRow({ icon: "OS", label: "About OS & Updates", sub: "Prime Harmattan OS 1.0.2 • up to date", chev: true, onclick: "state.settingsTab='about_os';renderApp()" }),
             setRow({ icon: "▶", label: "Boot animation", value: "Play", chev: true, onclick: "playBootAnim()" }),
             setRow({ icon: "B", label: "Background apps", sub: "Quit apps not in Open Applications to save battery", value: "Auto" })
           ])}
@@ -5214,11 +5312,10 @@ function renderApp() {
             <div class="list-item"><button class="btn" onclick="tutorialShow()">Show first-boot tutorial again</button></div>
             <div class="list-item"><button class="btn danger" onclick="localStorage.clear();toast('Saved preferences cleared. Reload to reset.');">Reset Personalizations</button></div>
           ` : state.settingsTab === "nfc" ? `
-            <div class="list-item"><div style="font-size:11px;color:var(--cyan);">NFC (PLACEHOLDER)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Turn on NFC to read tags and prepare tap to pay. Real contactless payment needs the libnfc hardware driver.</div></div>
-            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:${state.nfc ? 'var(--green)' : 'var(--muted)'};">${state.nfc ? "On • tap to pay ready" : "Off • placeholder"}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
+            <div class="list-item"><div style="font-size:11px;color:var(--cyan);">NFC</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${nfcSupported() ? "Web NFC is available in this browser. Tag reads use the real NFC reader." : "Web NFC is not available in this browser. On the phone, the OS reads tags through neard and libnfc (prime-nfc)."}</div></div>
+            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>NFC</strong><div style="font-size:12px;color:${state.nfc ? 'var(--green)' : 'var(--muted)'};">${state.nfc ? "On • Web NFC" : "Off"}</div></div><button class="btn ${state.nfc?'active':''}" onclick="toggleNFC();renderApp()">${state.nfc?'ON':'OFF'}</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>Lock screen payment</span><button class="btn ${state.nfcLockPayment?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcLockPayment=!state.nfcLockPayment;applyPersonalization();renderApp()">${state.nfcLockPayment?'ON':'OFF'}</button></div>
-            <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>NFC Beam</span><button class="btn ${state.nfcBeam?'active':''}" ${state.nfc?'':'disabled'} onclick="state.nfcBeam=!state.nfcBeam;applyPersonalization();renderApp()">${state.nfcBeam?'ON':'OFF'}</button></div>
-            <div class="list-item"><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button></div>
+            <div class="list-item"><button class="btn active" ${state.nfc?'':'disabled'} onclick="nfcScanTag();renderApp()">Scan tag</button> <button class="btn" ${state.nfc?'':'disabled'} onclick="nfcBeamWrite()">Beam text</button><div style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(state.nfcMessage || "")}</div></div>
             <div class="list-item"><strong>Recent tags</strong>${(state.nfcTags||[]).map(t => `<div style="display:flex;gap:8px;margin-top:8px;font-size:12px;"><span style="color:var(--cyan);min-width:64px;">${esc(t.type)}</span><span style="color:var(--muted);">${esc(t.content)}</span></div>`).join("") || '<div style="font-size:12px;color:var(--muted);margin-top:6px;">No tags yet.</div>'}</div>
           ` : state.settingsTab === "network" ? `
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><strong>Wi-Fi</strong><div style="font-size:12px;color:var(--muted);">${state.wifi ? esc(state.wifiSsid) + " • " + (state.wifiMetered ? "metered" : "unmetered") : "Off"}</div></div><button class="btn ${state.wifi?'active':''}" onclick="toggleWifi();renderApp()">${state.wifi?'ON':'OFF'}</button></div>
@@ -5363,6 +5460,7 @@ function renderApp() {
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;"><div><div>Ringtone</div><select onchange="state.ringtone=this.value">${["Harmattan Chime","Kente Pulse","Sahel Dawn","Adowa Bells","Crystal Bell","Nokia N9 Classic","Prime Pulse","Solar Dawn","Calm Harmattan Rain","Evening Tide","Night Breeze","Moon Garden","Silent"].map(r=>`<option ${state.ringtone===r?'selected':''}>${r}</option>`).join("")}</select></div><button class="btn active" onclick="previewRingtone()">▶ Preview</button></div>
             <div class="list-item" style="display:flex;justify-content:space-between;"><span>Touch Haptics & Vibration</span><button class="btn ${state.haptics?'active':''}" onclick="state.haptics=!state.haptics;renderApp()">${state.haptics?'ON':'OFF'}</button></div>
           ` : state.settingsTab === "accessibility" ? `
+            <div class="list-item"><strong>Cast screen (Miracast)</strong><div style="font-size:12px;color:var(--muted);margin-top:4px;">Phone OS: wpa_supplicant Wi-Fi P2P via prime-cast. Browser preview: real screen capture with getDisplayMedia.</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="btn ${state.screenMirroringOn?'active':''}" onclick="castStart()">${state.screenMirroringOn?'Screen share active':'Start screen share'}</button><button class="btn" onclick="castStop()">Stop</button></div><div style="font-size:11px;color:var(--cyan);margin-top:6px;">${esc(state.castMessage || "")}</div></div>
             <div class="list-item" style="display:flex;justify-content:space-between;align-items:center;"><span>Always-on display (AOD)</span><button class="btn ${state.aodEnabled?'active':''}" onclick="toggleAOD();renderApp()">${state.aodEnabled?'ON':'OFF'}</button></div>
             <div class="list-item" style="font-size:12px;color:var(--muted);">AOD is a setting now. The lock screen no longer shows the button. When AOD is on, the dim clock and date show on black while locked.</div>
 
@@ -5409,7 +5507,7 @@ function renderApp() {
             <button class="btn active" onclick="aosScanDevice()">Scan with Prime AI</button>
             <div class="list-item"><strong>Display & Storage:</strong> 6.78" IPS 120Hz (720×1576) • 128 GB</div>
           ` : `
-            <div class="list-item"><strong>Operating System:</strong> Prime Harmattan OS 1.0 (MeeGo Harmattan 1.2 UI)</div>
+            <div class="list-item"><strong>Operating System:</strong> Prime Harmattan OS 1.0.2 (MeeGo Harmattan 1.2 UI)</div>
             <div class="list-item"><strong>Encryption:</strong> ${state.encryption.enabled ? esc(state.encryption.type + ' • ' + state.encryption.cipher + ' • ' + state.encryption.kdf + ' • ' + state.encryption.dns) : 'Off'}</div>
             <div class="list-item"><strong>Linux Kernel:</strong> 6.14-prime (PREEMPT + TCP BBR + nftables + binderfs)</div>
             <div class="list-item"><strong>System Update Status:</strong> <span style="color:var(--green);">${state.updateStatus}</span></div>
@@ -5489,15 +5587,15 @@ function renderApp() {
             <span class="cam-pill" style="position:absolute;left:10px;bottom:10px;z-index:3;">${nowTime()} • Live view</span>
             <div style="position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid #ffffff88;border-radius:50%;z-index:2;"></div>
           </div>
-          <div class="cam-modes">${["Portrait","Photo","Video","Night"].map(m => `<button class="cam-mode ${state.camMode === m ? 'on' : ''}" onclick="state.camMode='${m}';renderApp()">${m.toUpperCase()}</button>`).join("")}</div>
+          <div class="cam-modes">${["Photo","Portrait","Night","HDR","Video","Slow motion"].map(m => `<button class="cam-mode ${state.camMode === m ? 'on' : ''}" onclick="camApplyMode('${m}')">${m.toUpperCase()}</button>`).join("")}</div>
           <div class="cam-controls">
             <button class="cam-btn ${state.camFlash ? 'on' : ''}" onclick="state.camFlash=!state.camFlash;renderApp()" title="Flash">⚡</button>
             <button class="cam-btn ${state.camFront ? 'on' : ''}" onclick="camSwitch()" title="Flip camera">⇄</button>
-            <button id="camShutter" class="cam-shutter" data-video="${state.camMode === 'Video' ? '1' : '0'}" data-rec="${state.camRec ? '1' : '0'}" onclick="camCapture()" title="${state.camMode === 'Video' ? (state.camRec ? 'Stop Recording' : 'Record Video') : 'Take Photo'}" aria-label="${state.camMode === 'Video' ? 'Record Video' : 'Take Photo'}"></button>
+            <button id="camShutter" class="cam-shutter" data-video="${(state.camMode === 'Video' || state.camMode === 'Slow motion') ? '1' : '0'}" data-rec="${state.camRec ? '1' : '0'}" onclick="camCapture()" title="${(state.camMode === 'Video' || state.camMode === 'Slow motion') ? (state.camRec ? 'Stop Recording' : 'Record Video') : 'Take Photo'}" aria-label="${(state.camMode === 'Video' || state.camMode === 'Slow motion') ? 'Record Video' : 'Take Photo'}"></button>
             <button class="cam-btn ${state.camGrid ? 'on' : ''}" onclick="state.camGrid=!state.camGrid;renderApp()" title="Grid">▦</button>
             <button class="cam-btn" onclick="openApp('gallery')" title="Gallery">▣</button>
           </div>
-          <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px;">${state.camMode === 'Video' ? (state.camRec ? 'Recording video...' : 'Tap to record video') : 'Take Photo'} • ${state.camMode} mode • ${state.camMP || 8}MP</div>
+          <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:6px;">${(state.camMode === 'Video' || state.camMode === 'Slow motion') ? (state.camRec ? 'Recording video...' : 'Tap to record video') : 'Take Photo'} • ${state.camMode} mode • ${state.camMP || 8}MP</div>
           <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:2px;">Camera specs from this device: ${esc(state.camSpecs || 'waiting for camera')} • shoots at ${state.camMP || 8}MP</div>
           <div id="camMsg" style="font-size:12px;color:var(--green);margin-top:6px;min-height:16px;text-align:center;"></div>
         </div>
@@ -5623,9 +5721,11 @@ function renderApp() {
         </div>
         <div class="chess-side">
           <div class="chess-status">${esc(ch.status)}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px;">Turn: ${chessColorName(ch.turn)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">Turn: ${chessColorName(ch.turn)}${ch.aiThinking ? " • thinking..." : ""}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px;">White is the Prime Operator (you). Black plays on its own with the built-in engine (2-ply search, castling, en passant, promotion).</div>
           <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
             <button class="btn active" onclick="chessReset()">New game</button>
+            <button class="btn" onclick="chessUndo()">Undo</button>
           </div>
           <div style="margin-top:10px;font-size:11px;color:var(--muted);">Captured: W ${ch.captured.w.map(chessPieceChar).join(" ")} | B ${ch.captured.b.map(chessPieceChar).join(" ")}</div>
           <div style="margin-top:10px;font-size:11px;color:var(--muted);max-height:160px;overflow:auto;">${ch.history.slice(0, 20).map(h => `<div>${esc(h)}</div>`).join("")}</div>
@@ -5892,6 +5992,7 @@ function renderApp() {
           ${state.mapRoute ? `<div class="maps-route">
             <div class="maps-place-ic">➤</div>
             <div style="flex:1;min-width:0;"><div style="font-size:10px;color:#7fd4ff;font-weight:700;letter-spacing:0.5px;">ROUTE FROM ${esc(String(state.mapRoute.from).toUpperCase())}</div><div style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(state.mapRoute.name)}</div><div class="ps-meta">${esc(state.mapRoute.dist)} • ${esc(state.mapRoute.eta)}${state.mapTraffic ? " • traffic adjusted" : ""}${state.mapAltitude ? " • ⛰ " + state.mapAltitude + " m" : ""}</div></div>
+            <button class="btn active" onclick="mapSpeakRoute()">Voice</button>
             <button class="btn" onclick="mapClearRoute()">Clear</button>
           </div>` : ""}
           ${state.mapStatus ? `<div class="list-item" style="margin-bottom:0;font-size:12px;color:var(--muted);">${esc(state.mapStatus)}</div>` : ""}
@@ -6644,7 +6745,7 @@ function aosTrainBuildReport(source, host) {
   } else if (/twi|asante|ghana|akan/.test(key)) {
     report = "Report for " + topic + " — Asante Twi\n1. Asante Twi is an Akan language spoken in Ghana.\n2. It uses the letters ɛ and ɔ in writing.\n3. Prime-1 has an offline Asante Twi voice for speech.\n4. Twi keys appear only when the keyboard language is Asante Twi.\nCorrection: check each point, fix any mistake, then fine-tune Prime-1.";
   } else if (/prime|harmattan/.test(key)) {
-    report = "Report from " + host + " — Prime Harmattan OS\n1. Prime Harmattan OS 1.0 uses the MeeGo Harmattan 1.2 interface.\n2. Prime Firewall blocks app packets and third-party DNS for all apps.\n3. The OS uses LUKS2 disk encryption and encrypted local DNS.\n4. Prime-1 is the offline model with image, audio and video generators.\nCorrection: check each point, fix any mistake, then fine-tune Prime-1.";
+    report = "Report from " + host + " — Prime Harmattan OS\n1. Prime Harmattan OS 1.0.2 uses the MeeGo Harmattan 1.2 interface.\n2. Prime Firewall blocks app packets and third-party DNS for all apps.\n3. The OS uses LUKS2 disk encryption and encrypted local DNS.\n4. Prime-1 is the offline model with image, audio and video generators.\nCorrection: check each point, fix any mistake, then fine-tune Prime-1.";
   } else {
     const hits = 3 + (host.length % 3);
     report = "Report from " + host + " — Search summary for \"" + topic + "\"\n1. Prime-1 found " + hits + " key points about " + topic + ".\n2. The source was fetched through Prime Firewall and local Unbound DNS.\n3. Information must be checked by the Prime Operator before training.\nCorrection: add missing facts or fix mistakes in this report, then fine-tune Prime-1.";
@@ -7239,6 +7340,23 @@ function mapDirections(lat, lon, name, kind) {
   renderApp();
 }
 function mapClearRoute() { state.mapRoute = null; renderApp(); }
+function mapSpeakRoute() {
+  if (!state.mapRoute) return;
+  const text = "Head toward " + state.mapRoute.name + ". Distance " + state.mapRoute.dist + ". " + state.mapRoute.eta + ".";
+  if (!("speechSynthesis" in window)) {
+    state.mapStatus = "This browser has no speech synthesis. On the phone, Maps uses prime-navvoice with the offline Piper voice.";
+    renderApp(); return;
+  }
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    state.mapStatus = "Voice guidance: " + text;
+  } catch (err) {
+    state.mapStatus = "Voice guidance failed: " + (err.message || err);
+  }
+  renderApp();
+}
 function mapProject(lat, lon, zoom, cLat, cLon) {
   const n = Math.pow(2, zoom), size = 256 * n;
   const px = (lon + 180) / 360 * size;
@@ -7569,171 +7687,248 @@ function calcKey(k) {
 }
 function chessInit() {
   if (state.chess) return;
+  state.chess = chessNewState();
+}
+function chessNewState() {
   const back = ["r","n","b","q","k","b","n","r"];
   const board = [];
   for (let r = 0; r < 8; r++) {
     const row = [];
     for (let c = 0; c < 8; c++) {
-      if (r === 0) row.push({ type: back[c], color: "b" });
-      else if (r === 1) row.push({ type: "p", color: "b" });
-      else if (r === 6) row.push({ type: "p", color: "w" });
-      else if (r === 7) row.push({ type: back[c], color: "w" });
+      if (r === 0) row.push({ t: back[c], color: "b" });
+      else if (r === 1) row.push({ t: "p", color: "b" });
+      else if (r === 6) row.push({ t: "p", color: "w" });
+      else if (r === 7) row.push({ t: back[c], color: "w" });
       else row.push(null);
     }
     board.push(row);
   }
-  state.chess = { board, turn: "w", selected: null, moves: [], status: "White to move", history: [], captured: { w: [], b: [] }, over: false };
+  return { board, turn: "w", castling: { wK: true, wQ: true, bK: true, bQ: true }, ep: null, halfmove: 0, fullmove: 1,
+    selected: null, moves: [], status: "White (Prime Operator) to move", history: [], captured: { w: [], b: [] }, over: false, aiThinking: false, snaps: [] };
 }
-function chessPieceChar(p) {
-  if (!p) return "";
-  const map = { p: "♟", r: "♜", n: "♞", b: "♝", q: "♛", k: "♚" };
-  return map[p.type] || "?";
-}
-function chessColorName(c) { return c === "w" ? "White" : "Black"; }
+function chessPieceChar(p) { const m = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" }; return m[p.t] || "?"; }
+function chessColorName(c) { return c === "w" ? "White (Prime Operator)" : "Black engine"; }
 function chessInBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
-function chessFindKing(board, color) {
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] && board[r][c].type === "k" && board[r][c].color === color) return [r, c];
+function chessCloneBoard(b) { return b.map(row => row.map(p => p ? { t: p.t, color: p.color } : null)); }
+function chessCloneState(s) { return { board: chessCloneBoard(s.board), turn: s.turn, castling: { ...s.castling }, ep: s.ep ? [...s.ep] : null, halfmove: s.halfmove, fullmove: s.fullmove }; }
+function chessFindKing(b, color) {
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const p = b[r][c]; if (p && p.t === "k" && p.color === color) return [r, c]; }
   return null;
 }
-function chessAttacked(board, r, c, byColor) {
-  // pawn
-  const dir = byColor === "w" ? -1 : 1;
+function chessAttacked(b, r, c, by) {
+  const pr = by === "w" ? r + 1 : r - 1;
   for (const dc of [-1, 1]) {
-    const pr = r - dir, pc = c - dc; // squares from which a pawn attacks r,c
-    if (chessInBounds(pr, pc) && board[pr][pc] && board[pr][pc].type === "p" && board[pr][pc].color === byColor) return true;
+    if (chessInBounds(pr, c + dc)) { const p = b[pr][c + dc]; if (p && p.t === "p" && p.color === by) return true; }
   }
-  // knight
-  const kn = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
-  for (const [dr, dc] of kn) { const rr = r + dr, cc = c + dc; if (chessInBounds(rr, cc) && board[rr][cc] && board[rr][cc].type === "n" && board[rr][cc].color === byColor) return true; }
-  // sliding
-  const slides = [
-    { dirs: [[1,0],[-1,0],[0,1],[0,-1]], types: ["r","q"] },
-    { dirs: [[1,1],[1,-1],[-1,1],[-1,-1]], types: ["b","q"] }
-  ];
-  for (const { dirs, types } of slides) {
-    for (const [dr, dc] of dirs) {
-      let rr = r + dr, cc = c + dc;
-      while (chessInBounds(rr, cc)) {
-        const p = board[rr][cc];
-        if (p) { if (p.color === byColor && types.indexOf(p.type) >= 0) return true; break; }
-        rr += dr; cc += dc;
-      }
-    }
-  }
-  // king
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    if (dr === 0 && dc === 0) continue;
+  for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
     const rr = r + dr, cc = c + dc;
-    if (chessInBounds(rr, cc) && board[rr][cc] && board[rr][cc].type === "k" && board[rr][cc].color === byColor) return true;
+    if (chessInBounds(rr, cc)) { const p = b[rr][cc]; if (p && p.t === "n" && p.color === by) return true; }
+  }
+  for (const [dr, dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+    const rr = r + dr, cc = c + dc;
+    if (chessInBounds(rr, cc)) { const p = b[rr][cc]; if (p && p.t === "k" && p.color === by) return true; }
+  }
+  for (const [dr, dc] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+    let rr = r + dr, cc = c + dc;
+    while (chessInBounds(rr, cc)) { const p = b[rr][cc]; if (p) { if (p.color === by && (p.t === "b" || p.t === "q")) return true; break; } rr += dr; cc += dc; }
+  }
+  for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+    let rr = r + dr, cc = c + dc;
+    while (chessInBounds(rr, cc)) { const p = b[rr][cc]; if (p) { if (p.color === by && (p.t === "r" || p.t === "q")) return true; break; } rr += dr; cc += dc; }
   }
   return false;
 }
-function chessInCheck(board, color) {
-  const k = chessFindKing(board, color);
-  if (!k) return true;
-  return chessAttacked(board, k[0], k[1], color === "w" ? "b" : "w");
-}
-function chessPseudoMoves(board, r, c) {
-  const p = board[r][c]; if (!p) return [];
-  const moves = [];
-  const color = p.color, opp = color === "w" ? "b" : "w";
-  const add = (rr, cc) => { if (!chessInBounds(rr, cc)) return false; const t = board[rr][cc]; if (!t) { moves.push([rr, cc]); return true; } if (t.color === opp) moves.push([rr, cc]); return false; };
-  if (p.type === "p") {
-    const dir = color === "w" ? -1 : 1;
-    const start = color === "w" ? 6 : 1;
-    if (chessInBounds(r + dir, c) && !board[r + dir][c]) { moves.push([r + dir, c]); if (r === start && !board[r + 2 * dir][c]) moves.push([r + 2 * dir, c]); }
-    for (const dc of [-1, 1]) {
-      const rr = r + dir, cc = c + dc;
-      if (chessInBounds(rr, cc) && board[rr][cc] && board[rr][cc].color === opp) moves.push([rr, cc]);
-    }
-  } else if (p.type === "n") {
-    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
-  } else if (p.type === "k") {
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (dr === 0 && dc === 0) continue; add(r + dr, c + dc); }
-  } else {
-    const dirs = p.type === "r" ? [[1,0],[-1,0],[0,1],[0,-1]] : p.type === "b" ? [[1,1],[1,-1],[-1,1],[-1,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-    for (const [dr, dc] of dirs) {
-      let rr = r + dr, cc = c + dc;
-      while (chessInBounds(rr, cc)) {
-        const t = board[rr][cc];
-        if (!t) { moves.push([rr, cc]); rr += dr; cc += dc; continue; }
-        if (t.color !== color) moves.push([rr, cc]);
-        break;
+function chessInCheck(b, color) { const k = chessFindKing(b, color); return k ? chessAttacked(b, k[0], k[1], color === "w" ? "b" : "w") : true; }
+function chessPseudoMoves(s, color) {
+  const b = s.board, out = [];
+  const dir = color === "w" ? -1 : 1, startRow = color === "w" ? 6 : 1, promoRow = color === "w" ? 0 : 7, rowK = color === "w" ? 7 : 0, opp = color === "w" ? "b" : "w";
+  const add = (fr, fc, tr, tc, extra) => { if (chessInBounds(tr, tc)) out.push({ fr, fc, tr, tc, ...(extra || {}) }); };
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p || p.color !== color) continue;
+    if (p.t === "p") {
+      if (chessInBounds(r + dir, c) && !b[r + dir][c]) {
+        add(r, c, r + dir, c, r + dir === promoRow ? { promo: true } : null);
+        if (r === startRow && !b[r + 2 * dir][c]) add(r, c, r + 2 * dir, c, { double: true });
+      }
+      for (const dc of [-1, 1]) {
+        const tr = r + dir, tc = c + dc; if (!chessInBounds(tr, tc)) continue;
+        if (b[tr][tc] && b[tr][tc].color !== color) add(r, c, tr, tc, tr === promoRow ? { promo: true } : null);
+        else if (s.ep && s.ep[0] === tr && s.ep[1] === tc && !b[tr][tc]) add(r, c, tr, tc, { ep: true });
+      }
+    } else if (p.t === "n") {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const rr = r + dr, cc = c + dc; if (chessInBounds(rr, cc) && (!b[rr][cc] || b[rr][cc].color !== color)) add(r, c, rr, cc);
+      }
+    } else if (p.t === "k") {
+      for (const [dr, dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+        const rr = r + dr, cc = c + dc; if (chessInBounds(rr, cc) && (!b[rr][cc] || b[rr][cc].color !== color)) add(r, c, rr, cc);
+      }
+      if (!chessInCheck(b, color) && r === rowK && c === 4) {
+        const canK = color === "w" ? s.castling.wK : s.castling.bK;
+        const canQ = color === "w" ? s.castling.wQ : s.castling.bQ;
+        if (canK && b[rowK][7] && b[rowK][7].t === "r" && b[rowK][7].color === color && !b[rowK][5] && !b[rowK][6] && !chessAttacked(b, rowK, 5, opp) && !chessAttacked(b, rowK, 6, opp)) add(r, c, rowK, 6, { castle: "K" });
+        if (canQ && b[rowK][0] && b[rowK][0].t === "r" && b[rowK][0].color === color && !b[rowK][1] && !b[rowK][2] && !b[rowK][3] && !chessAttacked(b, rowK, 3, opp) && !chessAttacked(b, rowK, 2, opp)) add(r, c, rowK, 2, { castle: "Q" });
+      }
+    } else {
+      let dirs = [];
+      if (p.t === "b" || p.t === "q") dirs = dirs.concat([[-1,-1],[-1,1],[1,-1],[1,1]]);
+      if (p.t === "r" || p.t === "q") dirs = dirs.concat([[-1,0],[1,0],[0,-1],[0,1]]);
+      for (const [dr, dc] of dirs) {
+        let rr = r + dr, cc = c + dc;
+        while (chessInBounds(rr, cc)) {
+          if (!b[rr][cc]) { add(r, c, rr, cc); rr += dr; cc += dc; continue; }
+          if (b[rr][cc].color !== color) add(r, c, rr, cc);
+          break;
+        }
       }
     }
   }
-  return moves;
+  return out;
 }
-function chessLegalMovesFor(chess, r, c) {
-  const p = chess.board[r][c]; if (!p || p.color !== chess.turn) return [];
-  const pseudo = chessPseudoMoves(chess.board, r, c);
-  const legal = [];
-  for (const [rr, cc] of pseudo) {
-    const nb = chess.board.map(row => row.map(x => x ? { type: x.type, color: x.color } : null));
-    const captured = nb[rr][cc];
-    nb[rr][cc] = nb[r][c]; nb[r][c] = null;
-    if (nb[rr][cc].type === "p" && (rr === 0 || rr === 7)) nb[rr][cc].type = "q";
-    if (!chessInCheck(nb, p.color)) legal.push([rr, cc, captured]);
+function chessMakeMove(s, m) {
+  const n = chessCloneState(s);
+  const b = n.board, p = b[m.fr][m.fc];
+  const cap = b[m.tr][m.tc];
+  if (m.ep) { const epPiece = b[m.fr][m.tc]; if (epPiece && epPiece.t === "p" && epPiece.color !== p.color) b[m.fr][m.tc] = null; }
+  b[m.tr][m.tc] = { t: p.t, color: p.color };
+  b[m.fr][m.fc] = null;
+  if (p.t === "p" && (m.tr === 0 || m.tr === 7)) b[m.tr][m.tc].t = m.promo || "q";
+  if (m.castle === "K") { b[m.fr][5] = b[m.fr][7]; b[m.fr][7] = null; }
+  else if (m.castle === "Q") { b[m.fr][3] = b[m.fr][0]; b[m.fr][0] = null; }
+  n.ep = null;
+  if (p.t === "p" && Math.abs(m.tr - m.fr) === 2) n.ep = [(m.fr + m.tr) / 2, m.fc];
+  if (p.t === "k") { if (p.color === "w") { n.castling.wK = false; n.castling.wQ = false; } else { n.castling.bK = false; n.castling.bQ = false; } }
+  if (p.t === "r") {
+    if (m.fr === 7 && m.fc === 0) n.castling.wQ = false;
+    if (m.fr === 7 && m.fc === 7) n.castling.wK = false;
+    if (m.fr === 0 && m.fc === 0) n.castling.bQ = false;
+    if (m.fr === 0 && m.fc === 7) n.castling.bK = false;
   }
-  return legal;
+  if (cap && cap.t === "r") {
+    if (m.tr === 7 && m.tc === 0) n.castling.wQ = false;
+    if (m.tr === 7 && m.tc === 7) n.castling.wK = false;
+    if (m.tr === 0 && m.tc === 0) n.castling.bQ = false;
+    if (m.tr === 0 && m.tc === 7) n.castling.bK = false;
+  }
+  n.halfmove = (p.t === "p" || cap) ? 0 : s.halfmove + 1;
+  if (s.turn === "b") n.fullmove = s.fullmove + 1;
+  n.turn = s.turn === "w" ? "b" : "w";
+  return n;
+}
+function chessLegalMovesFor(s, color) {
+  const out = [];
+  for (const m of chessPseudoMoves(s, color)) {
+    const ns = chessMakeMove(s, m);
+    if (!chessInCheck(ns.board, color)) {
+      const cap = m.ep ? { t: "p", color: color === "w" ? "b" : "w" } : s.board[m.tr][m.tc];
+      out.push({ ...m, cap });
+    }
+  }
+  return out;
+}
+function chessEval(b, forColor) {
+  const val = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  let score = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p) continue;
+    const cd = Math.abs(3.5 - r) + Math.abs(3.5 - c);
+    const v = val[p.t] + Math.round((7 - cd) * 2);
+    score += p.color === forColor ? v : -v;
+  }
+  return score;
+}
+function chessAiPick(s) {
+  const moves = chessLegalMovesFor(s, "b");
+  if (!moves.length) return null;
+  let best = null, bestScore = -1e9;
+  for (const mv of moves) {
+    const ns = chessMakeMove(s, mv);
+    const wm = chessLegalMovesFor(ns, "w");
+    let worst = 1e9;
+    if (!wm.length) worst = chessInCheck(ns.board, "w") ? -100000 : 0;
+    else for (const wmv of wm) {
+      const n2 = chessMakeMove(ns, wmv);
+      const sc = chessEval(n2.board, "b");
+      if (sc < worst) worst = sc;
+      if (worst <= bestScore) break;
+    }
+    const total = worst + Math.random() * 4;
+    if (total > bestScore) { bestScore = total; best = mv; }
+  }
+  return best;
+}
+function chessMoveLabel(s, m) {
+  const p = s.board[m.fr][m.fc], files = "abcdefgh";
+  if (m.castle === "K") return "O-O";
+  if (m.castle === "Q") return "O-O-O";
+  return (p ? p.t.toUpperCase() : "?") + (m.cap ? "x" : "-") + files[m.fc] + (8 - m.fr) + "-" + files[m.tc] + (8 - m.tr) + (m.promo ? "=Q" : "");
+}
+function chessUpdateStatus(ch) {
+  const moves = chessLegalMovesFor(ch, ch.turn);
+  if (!moves.length) {
+    ch.over = true; ch.aiThinking = false;
+    ch.status = chessInCheck(ch.board, ch.turn) ? (ch.turn === "w" ? "Checkmate. Black engine wins." : "Checkmate. White (Prime Operator) wins.") : "Stalemate. Draw.";
+    return false;
+  }
+  if (ch.aiThinking) ch.status = "Black engine is thinking...";
+  else if (chessInCheck(ch.board, ch.turn)) ch.status = (ch.turn === "w" ? "White (Prime Operator)" : "Black engine") + " is in check.";
+  else ch.status = ch.turn === "w" ? "White (Prime Operator) to move" : "Black engine to move";
+  return true;
+}
+function chessApply(ch, mv, mover) {
+  if (mover === "w") ch.snaps.push(chessCloneState(ch));
+  if (ch.snaps.length > 40) ch.snaps.shift();
+  const cap = mv.ep ? { t: "p", color: mover === "w" ? "b" : "w" } : ch.board[mv.tr][mv.tc];
+  if (cap) ch.captured[mover].push({ t: cap.t, color: cap.color });
+  const label = chessMoveLabel(ch, mv);
+  const ns = chessMakeMove(ch, mv);
+  ch.board = ns.board; ch.turn = ns.turn; ch.castling = ns.castling; ch.ep = ns.ep; ch.halfmove = ns.halfmove; ch.fullmove = ns.fullmove;
+  ch.history.unshift((mover === "w" ? "White: " : "Black AI: ") + label);
+  ch.selected = null; ch.moves = [];
 }
 function chessMove(chess, from, to) {
-  const [r1, c1] = from, [r2, c2] = to;
-  const p = chess.board[r1][c1];
-  const captured = chess.board[r2][c2];
-  if (captured) chess.captured[p.color].push(captured);
-  chess.board[r2][c2] = p;
-  chess.board[r1][c1] = null;
-  if (p.type === "p" && (r2 === 0 || r2 === 7)) chess.board[r2][c2].type = "q";
-  chess.history.unshift(`${chessColorName(p.color)} ${p.type.toUpperCase()} ${String.fromCharCode(97 + c1)}${8 - r1}→${String.fromCharCode(97 + c2)}${8 - r2}${captured ? " x" + captured.type.toUpperCase() : ""}`);
-  chess.turn = chess.turn === "w" ? "b" : "w";
-  if (chessInCheck(chess.board, chess.turn)) {
-    // checkmate?
-    let any = false;
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const pp = chess.board[r][c];
-      if (pp && pp.color === chess.turn) {
-        if (chessLegalMovesFor(chess, r, c).length) { any = true; break; }
-      }
-      if (any) break;
-    }
-    if (!any) { chess.status = `Checkmate! ${chessColorName(chess.turn === "w" ? "b" : "w")} wins.`; chess.over = true; return; }
-    chess.status = `${chessColorName(chess.turn)} in check`;
-  } else {
-    // stalemate?
-    let any = false;
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      const pp = chess.board[r][c];
-      if (pp && pp.color === chess.turn) {
-        if (chessLegalMovesFor(chess, r, c).length) { any = true; break; }
-      }
-      if (any) break;
-    }
-    if (!any) { chess.status = "Stalemate. Draw."; chess.over = true; return; }
-    chess.status = `${chessColorName(chess.turn)} to move`;
+  const legal = chessLegalMovesFor(chess, "w").filter(m => m.fr === from[0] && m.fc === from[1] && m.tr === to[0] && m.tc === to[1]);
+  if (!legal.length) return false;
+  chessApply(chess, legal[0], "w");
+  if (!chessUpdateStatus(chess)) return true;
+  if (chess.turn === "b") {
+    chess.aiThinking = true;
+    chess.status = "Black engine is thinking...";
+    setTimeout(() => {
+      const ch = state.chess; if (!ch || ch.over) return;
+      const best = chessAiPick(ch);
+      if (best) chessApply(ch, best, "b");
+      ch.aiThinking = false;
+      chessUpdateStatus(ch);
+      if (state.activeApp === "chess") renderApp();
+    }, 220);
   }
+  return true;
 }
 function chessClick(r, c) {
   chessInit();
   const ch = state.chess;
-  if (ch.over) return;
+  if (ch.over || ch.aiThinking || ch.turn !== "w") return;
   if (ch.selected) {
     const mv = ch.moves.find(m => m[0] === r && m[1] === c);
-    if (mv) { chessMove(ch, ch.selected, [r, c]); ch.selected = null; ch.moves = []; renderApp(); return; }
+    if (mv) { chessMove(ch, ch.selected, [r, c]); renderApp(); return; }
   }
   const p = ch.board[r][c];
-  if (p && p.color === ch.turn) {
+  if (p && p.color === "w") {
     ch.selected = [r, c];
-    ch.moves = chessLegalMovesFor(ch, r, c).map(m => [m[0], m[1]]);
-  } else {
-    ch.selected = null; ch.moves = [];
-  }
+    ch.moves = chessLegalMovesFor(ch, "w").filter(m => m.fr === r && m.fc === c).map(m => [m.tr, m.tc]);
+  } else { ch.selected = null; ch.moves = []; }
   renderApp();
 }
-function chessReset() { state.chess = null; chessInit(); renderApp(); }
+function chessReset() { state.chess = chessNewState(); renderApp(); }
 function chessUndo() {
-  // simple: reset? We'll just reset game for now
-  chessReset();
+  const ch = state.chess; if (!ch || ch.aiThinking) return;
+  if (!ch.snaps.length) { toast("No earlier move to undo."); return; }
+  const snap = ch.snaps.pop();
+  const keepHistory = ch.history.slice(2);
+  Object.assign(ch, snap, { selected: null, moves: [], history: keepHistory, over: false, aiThinking: false, snaps: ch.snaps });
+  chessUpdateStatus(ch);
+  renderApp();
 }
 
 function galleryStep(d) {
@@ -7818,7 +8013,7 @@ function fwTest(h,d) {
 }
 // ---- Terminal: real command shell with a virtual file system --------------
 function termHeader() {
-  return "Prime Harmattan OS 1.0 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n";
+  return "Prime Harmattan OS 1.0.2 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n";
 }
 function termPrompt() {
   const cwd = state.termCwd === "/home/prime" ? "~" : state.termCwd;
@@ -8013,7 +8208,7 @@ function termRunCommand(args, stdin) {
     case "uniq": return (stdin || "").split("\n").filter((l, i, a) => i === 0 || l !== a[i - 1]).join("\n");
     case "whoami": return "root";
     case "hostname": return "prime-os";
-    case "uname": return rest.includes("-a") ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Prime Harmattan OS 1.0)" : "Linux";
+    case "uname": return rest.includes("-a") ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Prime Harmattan OS 1.0.2)" : "Linux";
     case "date": return new Date().toString();
     case "uptime": return " " + new Date().toLocaleTimeString() + " up 0 days, 00:12, 1 user, load average: 0.08, 0.05, 0.01";
     case "free": return "               total        used        free      shared  buff/cache   available\nMem:         4096Mi       812Mi      2140Mi        42Mi      1144Mi      3010Mi\nSwap:        2048Mi         0Mi      2048Mi";
@@ -8032,8 +8227,8 @@ function termRunCommand(args, stdin) {
       return "killed " + app.name + " (pid " + pid + ")";
     }
     case "history": return state.termHistory.map((h, i) => String(i + 1).padStart(4) + "  " + h).join("\n");
-    case "env": return "USER=root\nHOME=/home/prime\nSHELL=/bin/sh\nOS=Prime Harmattan OS 1.0\nKERNEL=6.14-prime\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
-    case "neofetch": return "        /\\        root@prime-os\n       /  \\       ----------------\n      / /\\ \\      OS: Prime Harmattan OS 1.0 (Harmattan 1.2)\n     / ____ \\     Kernel: 6.14-prime\n    /_/    \\_\\    Shell: prime-sh\n                  Firewall: Prime Firewall (" + state.mode + ")\n                  Open apps: " + state.openApps.length;
+    case "env": return "USER=root\nHOME=/home/prime\nSHELL=/bin/sh\nOS=Prime Harmattan OS 1.0.2\nKERNEL=6.14-prime\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
+    case "neofetch": return "        /\\        root@prime-os\n       /  \\       ----------------\n      / /\\ \\      OS: Prime Harmattan OS 1.0.2 (Harmattan 1.2)\n     / ____ \\     Kernel: 6.14-prime\n    /_/    \\_\\    Shell: prime-sh\n                  Firewall: Prime Firewall (" + state.mode + ")\n                  Open apps: " + state.openApps.length;
     case "which": return rest[0] ? "/usr/bin/" + rest[0] : "which: missing command";
     case "prime-firewall": {
       const sub = rest[0] || "status";
@@ -8041,7 +8236,7 @@ function termRunCommand(args, stdin) {
       return "Mode               : " + state.mode + "\nDNS Policy         : Local Unbound root-recursive (127.0.0.1:53)\nBlock 3rd-Party DNS: " + (state.block3pDns ? "1" : "0") + "\nBlocked DNS        : " + state.dnsBlocked + "\nBlocked corp       : " + state.corpBlocked + "\nCompanies          : " + Object.values(state.companies).map(c => c.name.split(" ")[0] + "=" + (c.blocked ? "1" : "0")).join(" ");
     }
     case "prime-drivers": return "DRIVER fs ext4 required loaded\nDRIVER fs f2fs required loaded\nDRIVER module virtio_gpu required loaded\nDRIVER class power_supply required loaded\nDRIVER net cfg80211 required loaded\nAll required drivers are loaded.";
-    case "prime-ctl": return "{\"os\":\"Prime Harmattan OS 1.0\",\"kernel\":\"6.14-prime\",\"firewall\":\"" + state.mode + "\",\"open_apps\":" + state.openApps.length + ",\"internet\":\"" + (state.aos.online ? "on" : "off") + "\"}";
+    case "prime-ctl": return "{\"os\":\"Prime Harmattan OS 1.0.2\",\"kernel\":\"6.14-prime\",\"firewall\":\"" + state.mode + "\",\"open_apps\":" + state.openApps.length + ",\"internet\":\"" + (state.aos.online ? "on" : "off") + "\"}";
     case "dig": {
       const host = (rest.find(a => !a.startsWith("@")) || "").replace(/^https?:\/\//, "").split("/")[0];
       if (!host) return "dig: missing host";
@@ -8980,7 +9175,7 @@ function camToggleRecord() {
       const url = URL.createObjectURL(blob);
       const v = document.getElementById("camVideo");
       const w = v ? v.videoWidth : 1280, h = v ? v.videoHeight : 720;
-      state.photos.unshift({ title: "Video #" + (state.photos.length + 1), cat: "videos", fav: false, res: w + "×" + h, size: (Math.round(blob.size / 1024 / 1024 * 10) / 10).toFixed(1) + " MB", grad: "#000", meta: "Just now • " + state.camRecSec + "s • " + (state.camMP || 8) + "MP", video: true, src: url });
+      state.photos.unshift({ title: (state.camMode === "Slow motion" ? "Slow motion #" : "Video #") + (state.photos.length + 1), cat: "videos", fav: false, res: w + "×" + h, size: (Math.round(blob.size / 1024 / 1024 * 10) / 10).toFixed(1) + " MB", grad: "#000", meta: "Just now • " + state.camRecSec + "s • " + state.camMode + " • " + (state.camMP || 8) + "MP", video: true, src: url });
       state.camRecSec = 0;
       refreshCards();
       if (state.activeApp === "camera") renderApp();
@@ -8995,8 +9190,21 @@ function camToggleRecord() {
   } catch (err) { toast("Video recording failed: " + (err.message || err)); }
 }
 
+function camApplyMode(m) {
+  state.camMode = m;
+  try {
+    const t = state.camStream && state.camStream.getVideoTracks()[0];
+    if (t) {
+      if (m === "Slow motion") t.applyConstraints({ frameRate: { ideal: 120 } });
+      else if (m === "Video") t.applyConstraints({ frameRate: { ideal: 30 } });
+    }
+  } catch (_) {}
+  const notes = { HDR: "HDR tone map on capture", Night: "Night brightness boost on capture", Portrait: "Portrait tone on capture", "Slow motion": "Slow motion at up to 120 fps" };
+  toast(m + " mode" + (notes[m] ? ": " + notes[m] : ""));
+  renderApp();
+}
 function camCapture() {
-  if (state.camMode === "Video") { camToggleRecord(); return; }
+  if (state.camMode === "Video" || state.camMode === "Slow motion") { camToggleRecord(); return; }
   const v = document.getElementById("camVideo");
   const msgEl = document.getElementById("camMsg");
   if (!v || !state.camStream || !v.videoWidth) {
@@ -9005,14 +9213,18 @@ function camCapture() {
   }
   const canvas = document.createElement("canvas");
   canvas.width = v.videoWidth; canvas.height = v.videoHeight;
-  canvas.getContext("2d").drawImage(v, 0, 0, canvas.width, canvas.height);
+  const ctx = canvas.getContext("2d");
+  if (state.camMode === "Night") ctx.filter = "brightness(1.35) contrast(1.08)";
+  else if (state.camMode === "HDR") ctx.filter = "contrast(1.15) saturate(1.15) brightness(1.05)";
+  else if (state.camMode === "Portrait") ctx.filter = "contrast(1.04) saturate(1.08)";
+  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
   const src = canvas.toDataURL("image/jpeg", 0.92);
   const photo = {
     title: "Photo #" + (state.photos.length + 1),
     cat: "camera", fav: false, res: canvas.width + "×" + canvas.height,
     size: (Math.round(src.length * 0.75 / 1024 / 1024 * 10) / 10).toFixed(1) + " MB",
     grad: "#000", src: src,
-    meta: "Just now • Zero-EXIF" + (state.camFlash ? " • Flash" : "")
+    meta: "Just now • " + state.camMode + " mode • Zero-EXIF" + (state.camFlash ? " • Flash" : "")
   };
   state.photos.unshift(photo);
   state.camLast = photo;
@@ -10703,6 +10915,33 @@ function galImportFiles(files) {
   toast("Imported " + files.length + " file(s) into Gallery.");
   renderApp();
 }
+function callRecToggle() {
+  if (!state.inCall) { toast("Start a call first."); return; }
+  if (!state.callRecActive) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast("No microphone recording API in this browser."); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      state.callRecStream = stream; state.callRecChunks = [];
+      const mr = new MediaRecorder(stream);
+      state.callRecObj = mr;
+      mr.ondataavailable = e => { if (e.data && e.data.size) state.callRecChunks.push(e.data); };
+      mr.onstop = () => {
+        const blob = new Blob(state.callRecChunks, { type: "audio/webm" });
+        if (!state.voiceClips) state.voiceClips = [];
+        state.voiceClips.unshift({ name: "Call recording #" + (state.voiceClips.length + 1), dur: fmtDur(state.callSec || 0), time: nowTime() + " • Local", url: URL.createObjectURL(blob) });
+        try { stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+        state.callRecActive = false; renderApp();
+      };
+      mr.start();
+      state.callRecActive = true;
+      toast("Recording call audio from the microphone. Stop to save it in Recorder.");
+      renderApp();
+    }).catch(err => toast("Mic access denied: " + (err.message || err)));
+  } else {
+    try { if (state.callRecObj && state.callRecObj.state !== "inactive") state.callRecObj.stop(); } catch (_) {}
+    state.callRecActive = false;
+    renderApp();
+  }
+}
 function recToggle() {
   if (!state.voiceClips) state.voiceClips = [];
   if (!state.recActive) {
@@ -10795,12 +11034,12 @@ async function checkOSUpdate() {
     let info = null;
     try { info = JSON.parse(String(r.body || "")); } catch (_) {}
     if (info && info.version) {
-      state.updateStatus = info.version === "1.0" ? "Prime Harmattan OS 1.0 — Up to date (signed manifest from www.ph-os.com)" : ("Update " + info.version + " is ready on www.ph-os.com — open Software update to install.");
+      state.updateStatus = info.version === "1.0.2" ? "Prime Harmattan OS 1.0.2 — Up to date (signed manifest from www.ph-os.com)" : ("Update " + info.version + " is ready on www.ph-os.com — open Software update to install.");
     } else {
       state.updateStatus = "Update server answered. Run scripts/sign-os.sh and publish the signed image to install an update.";
     }
   } else {
-    state.updateStatus = "Update server unreachable. Build 1.0 is current. See docs/CODE_SIGNING_AND_UPDATE_SERVER.md";
+    state.updateStatus = "Update server unreachable. Build 1.0.2 is current. See docs/CODE_SIGNING_AND_UPDATE_SERVER.md";
   }
   renderApp();
 }

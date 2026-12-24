@@ -25,22 +25,32 @@ It does not run on Windows or on a PC desktop.
 
 ## Prime Shell (QML)
 - `main.qml` wires the shell state, lock screen, tutorial, emergency dialer,
-  Kids Mode gate, NFC placeholder, Backup app, Settings app and daily apps.
+  Kids Mode gate, real NFC app, Chess app with engine, Backup app, Settings app and daily apps.
 - `components/`: `LauncherView`, `EventsView`, `SwitcherView`, `LockScreen`,
   `StatusBar`, `PrimeKeyboard`, `PrimeAssistantPopup`, `HaHead`, `HarmattanIcon`.
 - `apps/`: `DailyApps`, `BrowserApp`, `PrimeAOSApp`, `SettingsApp`,
-  `BackupApp`, `NfcApp`, `KeyboardApp`, `TerminalApp`, `DualBootApp`,
+  `BackupApp`, `NfcApp`, `ChessApp`, `KeyboardApp`, `TerminalApp`, `DualBootApp`,
   `SystemMonitorApp`, `VoiceRecorderApp`, `ScannerApp`, `VaultApp`.
 - No Freebuff app and no bundled Android app wrappers.
+- Chess: White is the Prime Operator (human), Black is the engine AI.
 
 ## System helpers
 - `system/daemons/primed.c`: platform daemon. IPC commands include status,
   firewall-mode, android, backup, modem, maps, notes, contacts, mail, messages,
-  voices, web fetch and voice-listen.
+  voices, web fetch, voice-listen, nfc, cast, biometric, otg, stores, callrec, navvoice and gallery.
 - `system/usr/bin/prime-backup`: real tar.gz backup, AES-256 via openssl,
   restore, systemd timer.
 - `system/usr/bin/prime-modem`: SIM status and USSD through ModemManager.
+- `system/usr/bin/prime-nfc`: libnfc tag reads (nfc-list) and neard control (power, beam).
+- `system/usr/bin/prime-cast`: Miracast display discovery/connection over wpa_supplicant Wi-Fi P2P.
+- `system/usr/bin/prime-biometric`: fprintd fingerprint and howdy face enroll/verify.
+- `system/usr/bin/prime-callrec`: call audio recording (parecord/pw-record/arecord).
+- `system/usr/bin/prime-otg`: USB OTG storage list and mount/unmount.
+- `system/usr/bin/prime-stores`: F-Droid and Aurora Store download and Waydroid install.
+- `system/usr/bin/prime-navvoice`: offline turn-by-turn navigation voice.
+- `system/usr/bin/prime-gallery`: EXIF + pixel auto-tagging and rclone cloud sync.
 - `system/usr/bin/prime-encrypt`, `prime-sandbox`, `prime-gesture`,
+  `prime-voice-piper`, `prime-voice-sherpa`, `prime-voice-listen`.
   `prime-voice-piper`, `prime-voice-sherpa`, `prime-voice-listen`.
 
 ## Phone targets
@@ -69,5 +79,5 @@ preview JavaScript and voice asset sizes.
 1. Edit the QML OS (`ui/qml/`) first.
 2. Mirror the change to `preview/index.html` (CRLF line endings), then copy it
    to `site/public/preview.html`.
-3. Keep docs accurate: do not mark a feature fixed if it is only a placeholder.
+3. Keep docs accurate: a feature is listed as added only when real code exists and the QML UI calls it.
 4. Run `bash scripts/check-errors.sh` before committing.

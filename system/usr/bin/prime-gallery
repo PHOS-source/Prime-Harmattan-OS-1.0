@@ -1,0 +1,117 @@
+#!/bin/sh
+# Prime Gallery: real photo auto-tagging (EXIF + pixel color) and cloud sync (rclone).
+# Usage: prime-gallery status|scan|tags|sync
+# Prints one JSON line.
+set -eu
+
+INDEX="${PRIME_GALLERY_INDEX:-/var/lib/prime/gallery/index.jsonl}"
+SYNC_CONF="${PRIME_GALLERY_SYNC_CONF:-/etc/prime/gallery-sync.conf}"
+if [ -n "${PRIME_PHOTOS_DIR:-}" ]; then PHOTO_DIRS="$PRIME_PHOTOS_DIR"; else PHOTO_DIRS="/sdcard/DCIM /sdcard/Pictures /sdcard/PrimeOS/Photos"; fi
+mkdir -p "${INDEX%/*}" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+dominant_color() {
+    f="$1"
+    if command -v magick >/dev/null 2>&1; then
+        magick "$f" -resize '1x1!' -format '%[pixel:p{0,0}]' info: 2>/dev/null || true
+    elif command -v convert >/dev/null 2>&1; then
+        convert "$f" -resize '1x1!' -format '%[pixel:p{0,0}]' info: 2>/dev/null || true
+    fi
+}
+color_tag() {
+    c="$1"
+    case "$c" in
+        *"255,255,255"*|*"254,"*|*"253,"*) printf 'bright' ;;
+        *"srgb(0,"*|*"srgb(1,"*|*"srgb(2,"*|*"srgb(3,"*|*"srgb(4,"*|*"srgb(5,"*) printf 'dark' ;;
+        *"gray"*|*"grey"*|*"0,0,0"*) printf 'monochrome' ;;
+        "") printf '' ;;
+        *) printf 'color' ;;
+    esac
+}
+tag_item() {
+    f="$1"
+    tags=""
+    add_tag() { case ",$tags," in *",$1,"*) ;; *) tags="${tags:+$tags,}$1" ;; esac; }
+    lower="$(printf '%s' "$(basename "$f")" | tr 'A-Z' 'a-z')"
+    case "$lower" in
+        *screenshot*|*screen_shot*) add_tag screenshot ;;
+        *selfie*) add_tag selfie ;;
+        *portrait*) add_tag portrait ;;
+        *panorama*) add_tag panorama ;;
+        *night*) add_tag night ;;
+    esac
+    if command -v exiftool >/dev/null 2>&1; then
+        dt="$(exiftool -s -s -s -DateTimeOriginal "$f" 2>/dev/null || true)"
+        model="$(exiftool -s -s -s -Model "$f" 2>/dev/null || true)"
+        lat="$(exiftool -s -s -s -GPSLatitude "$f" 2>/dev/null || true)"
+        [ -n "$dt" ] && add_tag "$(printf '%s' "$dt" | cut -c1-7)"
+        [ -n "$model" ] && add_tag "$(printf '%s' "$model" | tr -cd 'A-Za-z0-9' | cut -c1-24)"
+        [ -n "$lat" ] && add_tag geo
+    fi
+    c="$(dominant_color "$f")"
+    ct="$(color_tag "$c")"
+    [ -n "$ct" ] && add_tag "$ct"
+    [ -n "$tags" ] || add_tag photo
+    printf '%s' "$tags"
+}
+scan_all() {
+    count=0
+    tmp="$INDEX.tmp"
+    : > "$tmp"
+    for dir in $PHOTO_DIRS; do
+        [ -d "$dir" ] || continue
+        find "$dir" -maxdepth 3 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.heic' \) 2>/dev/null | sort | while IFS= read -r f; do
+            tags="$(tag_item "$f")"
+            name="$(basename "$f")"
+            size="$(stat -c '%s' "$f" 2>/dev/null || echo 0)"
+            mtime="$(stat -c '%Y' "$f" 2>/dev/null || echo 0)"
+            printf '{"path":"%s","name":"%s","tags":["%s"],"bytes":%s,"mtime":%s}\n' \
+                "$(json_esc "$f")" "$(json_esc "$name")" "$(printf '%s' "$tags" | sed 's/,/","/g')" "$size" "$mtime" >> "$tmp"
+        done
+        count="$( [ -f "$tmp" ] && wc -l < "$tmp" | tr -d ' ' || echo 0)"
+    done
+    # Empty dirs: preserve old index.
+    if [ "$count" = "0" ] && [ -f "$INDEX" ]; then rm -f "$tmp"; count="$(wc -l < "$INDEX" | tr -d ' ')"; else mv "$tmp" "$INDEX"; fi
+    printf '%s' "$count"
+}
+sync_now() {
+    [ -f "$SYNC_CONF" ] || err "No cloud sync configured. Set REMOTE=rclone:remote/path in $SYNC_CONF."
+    remote="$(sed -n 's/^REMOTE=//p' "$SYNC_CONF" | head -n 1)"
+    [ -n "$remote" ] || err "Set REMOTE=rclone:remote/path in $SYNC_CONF."
+    command -v rclone >/dev/null 2>&1 || err "rclone is not installed"
+    src="$(printf '%s\n' $PHOTO_DIRS | head -n 1)"
+    [ -d "$src" ] || err "Photo folder $src does not exist yet"
+    out="$(rclone sync --fast-list "$src" "$remote" 2>&1 || true)"
+    rc=$?
+    if [ $rc -ne 0 ]; then err "rclone sync failed: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-200)"; fi
+    printf '{"ok":true,"synced":true,"source":"%s","remote":"%s"}\n' "$(json_esc "$src")" "$(json_esc "$remote")"
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        photos=0
+        if [ -f "$INDEX" ]; then photos="$(wc -l < "$INDEX" | tr -d ' ')"; fi
+        sync=false; command -v rclone >/dev/null 2>&1 && [ -f "$SYNC_CONF" ] && sync=true
+        printf '{"ok":true,"photos":%s,"syncConfigured":%s,"index":"%s"}\n' "$photos" "$sync" "$(json_esc "$INDEX")"
+        ;;
+    scan)
+        n="$(scan_all)"
+        printf '{"ok":true,"photos":%s,"index":"%s"}\n' "$n" "$(json_esc "$INDEX")"
+        ;;
+    tags)
+        printf '{"ok":true,"items":['
+        if [ -f "$INDEX" ]; then awk 'NR>1{printf ","} {printf "%s", $0}' "$INDEX"; fi
+        printf ']}\n'
+        ;;
+    sync) sync_now ;;
+    *)
+        err "Usage: prime-gallery status|scan|tags|sync"
+        ;;
+esac

@@ -1,0 +1,111 @@
+#!/bin/sh
+# Prime NFC: real NFC control through neard/libnfc on the phone.
+# Usage: prime-nfc status|on|off|scan|tags|clear|lockpayment on|off|beam on|off
+# Prints one JSON line.
+set -eu
+
+STATE_DIR="${PRIME_NFC_STATE_DIR:-/var/lib/prime/nfc}"
+TAGS_FILE="$STATE_DIR/tags.jsonl"
+ENABLED_FILE="$STATE_DIR/enabled"
+LOCKPAY_FILE="$STATE_DIR/lockpayment"
+BEAM_FILE="$STATE_DIR/beam"
+mkdir -p "$STATE_DIR" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+flag() { [ -f "$1" ] && printf 'true' || printf 'false'; }
+adapter() {
+    busctl --system tree org.neard 2>/dev/null | grep -o '/org/neard/nfc[0-9][0-9]*' | head -n 1 || true
+}
+has_hw() {
+    command -v nfc-list >/dev/null 2>&1 || [ -n "$(adapter)" ] || ls /sys/class/nfc/nfc* >/dev/null 2>&1
+}
+set_power() {
+    ad="$(adapter)"
+    if [ -n "$ad" ] && command -v busctl >/dev/null 2>&1; then
+        busctl --system set-property org.neard "$ad" org.neard.Adapter Powered b "$1" >/dev/null 2>&1 || true
+    fi
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        printf '{"ok":true,"available":%s,"enabled":%s,"lockPayment":%s,"beam":%s,"adapter":"%s","tool":"nfc-list"}\n' \
+            "$(has_hw && printf true || printf false)" "$(flag "$ENABLED_FILE")" \
+            "$(flag "$LOCKPAY_FILE")" "$(flag "$BEAM_FILE")" "$(json_esc "$(adapter)")"
+        ;;
+    on)
+        if ! has_hw; then err "No NFC adapter found. Need NFC hardware plus neard/libnfc (nfc-list)."; fi
+        set_power true
+        touch "$ENABLED_FILE"
+        printf '{"ok":true,"enabled":true,"adapter":"%s"}\n' "$(json_esc "$(adapter)")"
+        ;;
+    off)
+        set_power false
+        rm -f "$ENABLED_FILE"
+        printf '{"ok":true,"enabled":false}\n'
+        ;;
+    lockpayment)
+        val="${2:-}"
+        case "$val" in on|off) ;; *) err "lockpayment needs on or off" ;; esac
+        [ "$(flag "$ENABLED_FILE")" = true ] || err "Turn NFC on first"
+        if [ "$val" = on ]; then touch "$LOCKPAY_FILE"; else rm -f "$LOCKPAY_FILE"; fi
+        printf '{"ok":true,"lockPayment":%s}\n' "$( [ "$val" = on ] && printf true || printf false)"
+        ;;
+    beam)
+        val="${2:-}"
+        case "$val" in on|off) ;; *) err "beam needs on or off" ;; esac
+        [ "$(flag "$ENABLED_FILE")" = true ] || err "Turn NFC on first"
+        if [ "$val" = on ]; then
+            ad="$(adapter)"
+            if [ -z "$ad" ] || ! command -v busctl >/dev/null 2>&1; then
+                err "neard adapter is not available for NFC beam"
+            fi
+            if ! busctl --system call org.neard "$ad" org.neard.Adapter StartPollLoop s Initiator >/dev/null 2>&1; then
+                err "neard could not start the NFC peer-to-peer poll loop"
+            fi
+            touch "$BEAM_FILE"
+        else
+            ad="$(adapter)"
+            if [ -n "$ad" ] && command -v busctl >/dev/null 2>&1; then
+                busctl --system call org.neard "$ad" org.neard.Adapter StopPollLoop >/dev/null 2>&1 || true
+            fi
+            rm -f "$BEAM_FILE"
+        fi
+        printf '{"ok":true,"beam":%s}\n' "$( [ "$val" = on ] && printf true || printf false)"
+        ;;
+    scan)
+        [ "$(flag "$ENABLED_FILE")" = true ] || err "Turn NFC on first"
+        if ! command -v nfc-list >/dev/null 2>&1; then
+            err "nfc-list (libnfc) is not installed. Install libnfc-bin to read tags."
+        fi
+        out="$(nfc-list -v 2>&1 || true)"
+        uid="$(printf '%s\n' "$out" | sed -n 's/^[[:space:]]*NFCID1:[[:space:]]*//p' | head -n 1 | tr -d ' ')"
+        if [ -z "$uid" ]; then err "No NFC tag found near the phone"; fi
+        tech="$(printf '%s\n' "$out" | grep -m1 -E 'ISO14443A|ISO14443B|MIFARE|Felica|ISO15693' | sed 's/^[[:space:]]*//' | tr -cd 'A-Za-z0-9 _.-' | cut -c1-40)"
+        [ -n "$tech" ] || tech="NFC tag"
+        now="$(date '+%Y-%m-%d %H:%M')"
+        line="{\"id\":\"$uid\",\"type\":\"$(json_esc "$tech")\",\"content\":\"UID $uid • $(json_esc "$tech")\",\"when\":\"$now\"}"
+        printf '%s\n' "$line" >> "$TAGS_FILE"
+        printf '{"ok":true,"tag":%s}\n' "$line"
+        ;;
+    tags)
+        printf '{"ok":true,"tags":['
+        if [ -f "$TAGS_FILE" ]; then
+            awk 'NR>1{printf ","} {printf "%s", $0}' "$TAGS_FILE"
+        fi
+        printf ']}\n'
+        ;;
+    clear)
+        : > "$TAGS_FILE"
+        printf '{"ok":true,"tags":[]}\n'
+        ;;
+    *)
+        err "Usage: prime-nfc status|on|off|scan|tags|clear|lockpayment on|off|beam on|off"
+        ;;
+esac

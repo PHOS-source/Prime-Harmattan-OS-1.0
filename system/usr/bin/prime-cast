@@ -1,0 +1,93 @@
+#!/bin/sh
+# Prime Cast: Miracast device discovery and connection over Wi-Fi P2P (wpa_supplicant).
+# Usage: prime-cast status|scan|connect <mac>|stop
+# Prints one JSON line.
+set -eu
+
+IFACE="${PRIME_WLAN_IFACE:-wlan0}"
+STATE_FILE="${PRIME_CAST_STATE:-/var/lib/prime/cast.state}"
+mkdir -p "${STATE_FILE%/*}" 2>/dev/null || true
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+wpa() { wpa_cli -i "$IFACE" "$@" 2>&1 || true; }
+need_wpa() {
+    command -v wpa_cli >/dev/null 2>&1 || err "wpa_cli is not installed (need wpa_supplicant)"
+    wpa status | grep -q '^wpa_state=' || err "wpa_supplicant control interface is not available on $IFACE"
+}
+valid_mac() {
+    printf '%s' "$1" | grep -Eq '^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$'
+}
+saved_peer() { [ -f "$STATE_FILE" ] && sed -n 's/^PEER=//p' "$STATE_FILE" | head -n 1 || true; }
+saved_name() { [ -f "$STATE_FILE" ] && sed -n 's/^NAME=//p' "$STATE_FILE" | head -n 1 || true; }
+
+action="${1:-status}"
+case "$action" in
+    status)
+        if ! command -v wpa_cli >/dev/null 2>&1; then
+            printf '{"ok":true,"available":false,"connected":false,"interface":"%s","peer":"","name":"","error":"wpa_cli is not installed"}\n' "$(json_esc "$IFACE")"
+            exit 0
+        fi
+        st="$(wpa status | tr '\n' ' ' | cut -c1-160)"
+        available=false
+        case "$st" in *wpa_state=*) available=true ;; esac
+        peer="$(saved_peer)"
+        connected=false
+        [ -n "$peer" ] && connected=true
+        printf '{"ok":true,"available":%s,"connected":%s,"interface":"%s","peer":"%s","name":"%s","state":"%s"}\n' \
+            "$available" "$connected" "$(json_esc "$IFACE")" "$(json_esc "$peer")" "$(json_esc "$(saved_name)")" "$(json_esc "$st")"
+        ;;
+    scan)
+        need_wpa
+        wpa p2p_stop_find >/dev/null
+        wpa p2p_find >/dev/null
+        sleep 4
+        peers="$(wpa p2p_peers | grep -E '^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$' || true)"
+        wpa p2p_stop_find >/dev/null
+        printf '{"ok":true,"devices":['
+        first=1
+        for mac in $peers; do
+            info="$(wpa p2p_peer "$mac")"
+            name="$(printf '%s\n' "$info" | sed -n 's/^device_name=//p' | head -n 1)"
+            [ -n "$name" ] || name="$mac"
+            [ "$first" -eq 1 ] || printf ','
+            first=0
+            printf '{"mac":"%s","name":"%s"}' "$mac" "$(json_esc "$name")"
+        done
+        printf ']}\n'
+        ;;
+    connect)
+        mac="${2:-}"
+        valid_mac "$mac" || err "connect needs a Wi-Fi P2P device MAC address (AA:BB:CC:DD:EE:FF)"
+        need_wpa
+        wpa p2p_stop_find >/dev/null
+        info="$(wpa p2p_peer "$mac")"
+        case "$info" in *"FAIL"*) err "Device $mac was not found. Run a scan first." ;; esac
+        name="$(printf '%s\n' "$info" | sed -n 's/^device_name=//p' | head -n 1)"
+        res="$(wpa p2p_connect "$mac" pbc)"
+        case "$res" in
+            OK|*"OK"*) ;;
+            *) err "Miracast connect failed: $(printf '%s' "$res" | tr '\n' ' ')" ;;
+        esac
+        printf 'PEER=%s\nNAME=%s\n' "$mac" "$name" > "$STATE_FILE"
+        printf '{"ok":true,"connected":true,"peer":"%s","name":"%s","result":"%s"}\n' "$mac" "$(json_esc "$name")" "$(json_esc "$res")"
+        ;;
+    stop)
+        mac="$(saved_peer)"
+        if command -v wpa_cli >/dev/null 2>&1 && [ -n "$mac" ]; then
+            wpa p2p_disconnect "$mac" >/dev/null 2>&1 || true
+            iface="$(wpa status | sed -n 's/^ip_address=//p' | head -n 1 || true)"
+            [ -n "$iface" ] || true
+        fi
+        rm -f "$STATE_FILE"
+        printf '{"ok":true,"connected":false}\n'
+        ;;
+    *)
+        err "Usage: prime-cast status|scan|connect <mac>|stop"
+        ;;
+esac

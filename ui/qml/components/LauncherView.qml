@@ -42,6 +42,7 @@ Item {
         { id: "maps",       name: "Maps",           sub: "Offline navigation",  col: "#0b6d63", glyph: "MAP" },
         { id: "tasks",      name: "Tasks",          sub: "Daily checklist",     col: "#4d2a99", glyph: "TSK" },
         { id: "nfc",        name: "NFC",            sub: "Tags & tap to pay",   col: "#1b6fa8", glyph: "NFC" },
+        { id: "chess",      name: "Chess",          sub: "Prime Operator vs Black engine", col: "#8a6d3b", glyph: "♞" },
         { id: "backup",     name: "Backup",         sub: "Local backup & restore", col: "#0f766e", glyph: "BAK" },
         { id: "gservices",  name: "Google Services", sub: "Play Services sandbox", col: "#dbe7f5", glyph: "GMS" }
     ]

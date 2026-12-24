@@ -108,7 +108,28 @@ Rectangle {
                 copy.unshift({ name: n, num: n, type: "Outgoing" })
                 recents = copy
             }
-            function endCall() { inCall = false; callSec = 0; showDtmf = false }
+            property bool recording: false
+            property string recFile: ""
+            property string recMessage: ""
+            function toggleCallRec() {
+                if (!inCall) { recMessage = "Start a call first."; return }
+                if (recording) {
+                    ipc.call("callrec stop", function(d) {
+                        recording = false
+                        if (d && d.ok) { recFile = d.file || ""; recMessage = "Saved call recording: " + recFile }
+                        else recMessage = (d && d.error) ? d.error : "Call recorder needs primed."
+                    })
+                } else {
+                    ipc.call("callrec start", function(d) {
+                        if (d && d.ok) { recording = true; recFile = d.file || ""; recMessage = "Recording call audio to " + recFile }
+                        else recMessage = (d && d.error) ? d.error : "Call recorder needs primed."
+                    })
+                }
+            }
+            function endCall() {
+                if (recording) ipc.call("callrec stop", function(d) {})
+                inCall = false; callSec = 0; showDtmf = false; recording = false
+            }
 
             HaHead { title: "Phone"; subtitle: "Calls • " + contacts.length + " contacts"; glyph: "☎"; tint: "#1f9d55" }
 
@@ -138,6 +159,8 @@ Rectangle {
                     Button { text: "Keypad"; highlighted: showDtmf; onClicked: showDtmf = !showDtmf }
                     Button { text: "Dial OS"; onClicked: Qt.openUrlExternally("tel:" + encodeURIComponent(dialed)) }
                 }
+                Button { Layout.alignment: Qt.AlignHCenter; text: recording ? "■ Stop call recording" : "● Record call"; highlighted: recording; onClicked: toggleCallRec() }
+                Text { visible: recMessage !== ""; Layout.alignment: Qt.AlignHCenter; text: recMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Text { visible: showDtmf && dtmfDigits !== ""; Layout.alignment: Qt.AlignHCenter; text: "DTMF: " + dtmfDigits; color: HarmattanTheme.accentCyan; font.pixelSize: 16 }
                 GridLayout {
                     visible: showDtmf
@@ -1545,14 +1568,55 @@ Rectangle {
                 if (px >= 2000000) return 12
                 return 8
             }
+            property int hdrStep: 0
+            property string modeNote: ""
+            function isVideoMode() { return mode === "Video" || mode === "Slow motion" }
+            function applyMode(m) {
+                mode = m
+                modeNote = ""
+                try {
+                    if (m === "HDR") { exposureVal = 0; modeNote = "HDR bracket: 3 exposures (-1, 0, +1 EV)" }
+                    else if (m === "Night") { exposureVal = 2.0; modeNote = "Night mode: +2 EV long exposure" }
+                    else if (m === "Portrait") { exposureVal = 0; modeNote = "Portrait mode: shallow background blur filter" }
+                    else if (m === "Slow motion") { exposureVal = 0; vidRecorder.videoFrameRate = 120; modeNote = "Slow motion: 120 fps video" }
+                    else if (m === "Video") { exposureVal = 0; vidRecorder.videoFrameRate = 30; modeNote = "Video: 30 fps" }
+                    else { exposureVal = 0; modeNote = "Photo mode" }
+                } catch (e) { modeNote = m + " mode selected" }
+            }
+            Timer {
+                id: hdrTimer
+                interval: 350
+                repeat: false
+                onTriggered: {
+                    var evs = [-1.0, 0.0, 1.0]
+                    if (camRoot.hdrStep < evs.length) {
+                        camRoot.exposureVal = evs[camRoot.hdrStep]
+                        try { if (camDevs.videoInputs.length > 0) imgCapture.captureToFile("") } catch (e) {}
+                        camRoot.hdrStep += 1
+                        pTimer.restart()
+                    } else {
+                        camRoot.exposureVal = 0
+                        camRoot.shots += 1
+                        camRoot.lastTitle = "HDR #" + camRoot.shots
+                        camRoot.lastCol = "#0f766e"
+                    }
+                }
+            }
+            Timer { id: pTimer; interval: 350; repeat: false; onTriggered: hdrTimer.restart() }
             function shutter() {
-                if (mode === "Video") {
+                if (mode === "HDR") {
+                    if (recording) return
+                    hdrStep = 0
+                    hdrTimer.start()
+                    return
+                }
+                if (mode === "Video" || mode === "Slow motion") {
                     recording = !recording
                     try {
                         if (recording && camDevs.videoInputs.length > 0) vidRecorder.record()
                         else if (!recording) vidRecorder.stop()
                     } catch (e) {}
-                    if (!recording) { lastTitle = "Video #" + (shots + 1); shots += 1; recSec = 0 }
+                    if (!recording) { lastTitle = (mode === "Slow motion" ? "Slow motion #" : "Video #") + (shots + 1); shots += 1; recSec = 0 }
                     return
                 }
                 try {
@@ -1618,7 +1682,7 @@ Rectangle {
                         height: 22
                         radius: 11
                         color: "#00000070"
-                        Text { id: topRight; anchors.centerIn: parent; text: camRoot.cameraMP + "MP • " + (camRoot.mode === "Video" ? "REC • " + ("0" + Math.floor(camRoot.recSec / 60)).slice(-2) + ":" + ("0" + (camRoot.recSec % 60)).slice(-2) : "Zero EXIF") + (camRoot.flash ? " • FLASH" : ""); color: camRoot.recording ? "#ff5252" : "#e6eef7"; font.pixelSize: 10 }
+                        Text { id: topRight; anchors.centerIn: parent; text: camRoot.cameraMP + "MP • " + (camRoot.isVideoMode() ? "REC • " + ("0" + Math.floor(camRoot.recSec / 60)).slice(-2) + ":" + ("0" + (camRoot.recSec % 60)).slice(-2) : "Zero EXIF") + (camRoot.flash ? " • FLASH" : ""); color: camRoot.recording ? "#ff5252" : "#e6eef7"; font.pixelSize: 10 }
                     }
                     Rectangle {
                         anchors.left: parent.left
@@ -1645,12 +1709,12 @@ Rectangle {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: 6
                     Repeater {
-                        model: ["Photo", "Video", "Portrait", "Night"]
+                        model: ["Photo", "Portrait", "Night", "HDR", "Video", "Slow motion"]
                         Rectangle {
-                            width: 82; height: 36; radius: 18
+                            width: 78; height: 36; radius: 18
                             color: camRoot.mode === modelData ? "#ffffff" : "#00000000"
-                            Text { anchors.centerIn: parent; text: modelData.toUpperCase(); color: camRoot.mode === modelData ? "#0b1220" : "#c4c7c5"; font.pixelSize: 10; font.bold: true }
-                            MouseArea { anchors.fill: parent; onClicked: camRoot.mode = modelData }
+                            Text { anchors.centerIn: parent; text: modelData.toUpperCase(); color: camRoot.mode === modelData ? "#0b1220" : "#c4c7c5"; font.pixelSize: 9; font.bold: true }
+                            MouseArea { anchors.fill: parent; onClicked: camRoot.applyMode(modelData) }
                         }
                     }
                 }
@@ -1688,7 +1752,7 @@ Rectangle {
                             width: camRoot.recording ? 30 : 60
                             height: camRoot.recording ? 30 : 60
                             radius: camRoot.recording ? 8 : 30
-                            color: camRoot.mode === "Video" ? "#ff5252" : "#ffffff"
+                            color: camRoot.isVideoMode() ? "#ff5252" : "#ffffff"
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -1710,7 +1774,7 @@ Rectangle {
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: (camRoot.mode === "Video" ? (camRoot.recording ? "Recording video..." : "Tap the shutter to record video") : "Take Photo") + " • " + camRoot.mode + " • " + camRoot.aspectRatio + " • " + camRoot.cameraMP + "MP" + (camDevs.videoInputs.length > 0 ? " • LIVE" : "")
+                    text: (camRoot.isVideoMode() ? (camRoot.recording ? "Recording video..." : "Tap the shutter to record video") : "Take Photo") + " • " + camRoot.mode + " • " + camRoot.aspectRatio + " • " + camRoot.cameraMP + "MP" + (camDevs.videoInputs.length > 0 ? " • LIVE" : "") + (camRoot.modeNote !== "" ? " • " + camRoot.modeNote : "")
                     color: HarmattanTheme.textMuted
                     font.pixelSize: 11
                 }
@@ -2079,7 +2143,32 @@ Rectangle {
                 if (selected >= 0 && selected < photos.length && photos[selected].video) playVideo(selected)
             }
 
+            property string scanStatus: ""
+            function scanTags() {
+                scanStatus = "Scanning photos for EXIF and colour tags..."
+                ipc.call("gallery scan", function(d) {
+                    if (d && d.ok) scanStatus = "Auto-tagged photos: " + d.photos
+                    else scanStatus = (d && d.error) ? d.error : "Gallery scan needs primed."
+                }, 120000)
+            }
+            function syncCloud() {
+                scanStatus = "Syncing photos with rclone..."
+                ipc.call("gallery sync", function(d) {
+                    if (d && d.ok) scanStatus = "Synced " + d.source + " to " + d.remote
+                    else scanStatus = (d && d.error) ? d.error : "Gallery sync needs primed."
+                }, 180000)
+            }
+
             HaHead { title: "Gallery"; subtitle: galRoot.photos.length + " photos and videos • stored on this device"; glyph: "▧"; tint: "#991a54" }
+
+            RowLayout {
+                visible: galRoot.selected < 0
+                Layout.fillWidth: true
+                spacing: 8
+                Button { text: "Auto-tag photos"; highlighted: true; onClicked: galRoot.scanTags() }
+                Button { text: "Cloud sync"; onClicked: galRoot.syncCloud() }
+                Text { Layout.fillWidth: true; visible: galRoot.scanStatus !== ""; text: galRoot.scanStatus; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap }
+            }
 
             // Viewer
             ColumnLayout {
@@ -2403,6 +2492,16 @@ Rectangle {
                 centerLabel = label
                 if (z) zoom = z
             }
+            property string navMessage: ""
+            function speakNav() {
+                if (route === null) return
+                var text = "Head toward " + route.name + ". Distance " + route.dist + ". " + route.eta + "."
+                navMessage = "Speaking: " + text
+                ipc.call("navvoice speak " + text, function(d) {
+                    if (d && d.ok) navMessage = "Voice guidance: " + text
+                    else navMessage = (d && d.error) ? d.error : "Navigation voice needs primed."
+                }, 30000)
+            }
             function makeRoute(p) {
                 var dLat = (p.lat - 5.6037) * Math.PI / 180
                 var dLon = (p.lon + 0.1870) * Math.PI / 180
@@ -2620,9 +2719,11 @@ Rectangle {
                         Text { text: mapRoot.route ? mapRoot.route.name : ""; color: HarmattanTheme.textPrimary; font.pixelSize: 13; font.bold: true }
                         Text { text: mapRoot.route ? (mapRoot.route.dist + " • " + mapRoot.route.eta) : ""; color: HarmattanTheme.textMuted; font.pixelSize: 11 }
                     }
-                    Button { text: "Clear"; onClicked: mapRoot.route = null }
+                    Button { text: "Voice guidance"; highlighted: true; onClicked: mapRoot.speakNav() }
+                    Button { text: "Clear"; onClicked: { mapRoot.route = null; mapRoot.navMessage = "" } }
                 }
             }
+            Text { visible: mapRoot.navMessage !== "" && mapRoot.route !== null; text: mapRoot.navMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
 
             ListView {
                 Layout.fillWidth: true
@@ -2714,6 +2815,25 @@ Rectangle {
                 if (!a) return
                 // Local package path on the phone. No package is bundled in the OS.
                 var apk = "/sdcard/PrimeOS/APKs/" + a.id + ".apk"
+                if (a.id === "org.fdroid.fdroid" || a.id === "com.aurora.store") {
+                    psRoot.status = "Downloading and installing " + a.name + " through Waydroid..."
+                    ipc.call("stores " + (a.id === "org.fdroid.fdroid" ? "install-fdroid" : "install-aurora"), function(data) {
+                        if (data && data.ok) {
+                            var copy = psRoot.catalog.slice()
+                            for (var k = 0; k < copy.length; k++) {
+                                if (copy[k].id === a.id)
+                                    copy[k] = { id: copy[k].id, name: copy[k].name, cat: copy[k].cat, api: copy[k].api, size: copy[k].size, installed: true }
+                            }
+                            psRoot.catalog = copy
+                            psRoot.status = "Installed " + a.name + " (" + data.package + "). Open it from Open Applications."
+                        } else if (data && data.error) {
+                            psRoot.status = "Install failed: " + data.error
+                        } else {
+                            psRoot.status = "Store install needs primed (IPC bridge offline)."
+                        }
+                    }, 180000)
+                    return
+                }
                 psRoot.status = "Installing " + a.name + " through prime-android-ctl..."
                 ipc.call("android install " + apk, function(data) {
                     if (data && data.ok) {

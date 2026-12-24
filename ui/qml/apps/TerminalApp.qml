@@ -11,7 +11,7 @@ Rectangle {
 
     property string cwd: "/home/prime"
     property string prompt: "root@prime-os:~# "
-    property string logText: "Prime Harmattan OS 1.0 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
+    property string logText: "Prime Harmattan OS 1.0.2 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
     property var history: []
     property int histIdx: 0
     property var fs: ({
@@ -33,7 +33,7 @@ Rectangle {
     property var fileData: ({
         "/home/prime/notes.txt": "Prime Harmattan OS notes\n- Test Prime Firewall\n- Check battery\n- Try the Web browser\n",
         "/home/prime/todo.md": "# Todo\n- [x] Charge phone\n- [ ] Test swipe-down quit\n- [ ] Enable Google sandbox\n",
-        "/etc/os-release": "NAME=\"Prime Harmattan OS\"\nPRETTY_NAME=\"Prime Harmattan OS 1.0 (Harmattan)\"\nID=prime-os\nVERSION=\"1.0.0\"\n",
+        "/etc/os-release": "NAME=\"Prime Harmattan OS\"\nPRETTY_NAME=\"Prime Harmattan OS 1.0.2 (Harmattan)\"\nID=prime-os\nVERSION=\"1.0.2\"\n",
         "/etc/hostname": "prime-os\n",
         "/proc/version": "Linux version 6.14-prime (root@prime-os) #1 SMP PREEMPT_DYNAMIC\n",
         "/var/log/prime.log": "prime-dnsguard: local Unbound DNS online\nprime-firewall: strict mode active\nprimed: 12 agents standby\n"
@@ -329,7 +329,7 @@ Rectangle {
         }
         if (cmd === "whoami") return "root"
         if (cmd === "hostname") return "prime-os"
-        if (cmd === "uname") return rest.indexOf("-a") !== -1 ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC aarch64 GNU/Linux (Prime Harmattan OS 1.0)" : "Linux"
+        if (cmd === "uname") return rest.indexOf("-a") !== -1 ? "Linux prime-os 6.14-prime #1 SMP PREEMPT_DYNAMIC aarch64 GNU/Linux (Prime Harmattan OS 1.0.2)" : "Linux"
         if (cmd === "date") return Qt.formatDateTime(new Date(), "dddd, d MMMM yyyy hh:mm:ss")
         if (cmd === "uptime") return Qt.formatTime(new Date(), "hh:mm") + " up 0 days, 00:12, 1 user, load average: 0.08, 0.05, 0.01"
         if (cmd === "free") return "               total        used        free      shared  buff/cache   available\nMem:         4096Mi       812Mi      2140Mi        42Mi      1144Mi      3010Mi\nSwap:        2048Mi         0Mi      2048Mi"
@@ -340,8 +340,8 @@ Rectangle {
             for (var hh = 0; hh < history.length; hh++) hrows.push(String(hh + 1) + "  " + history[hh])
             return hrows.join("\n")
         }
-        if (cmd === "env") return "USER=root\nHOME=/home/prime\nSHELL=/bin/sh\nOS=Prime Harmattan OS 1.0\nKERNEL=6.14-prime\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-        if (cmd === "neofetch") return "        /\\        root@prime-os\n       /  \\       ----------------\n      / /\\ \\      OS: Prime Harmattan OS 1.0 (Harmattan 1.2)\n     / ____ \\     Kernel: 6.14-prime\n    /_/    \\_\\    Shell: prime-sh\n                  Firewall: Prime Firewall\n                  Open apps: managed by Open Applications"
+        if (cmd === "env") return "USER=root\nHOME=/home/prime\nSHELL=/bin/sh\nOS=Prime Harmattan OS 1.0.2\nKERNEL=6.14-prime\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+        if (cmd === "neofetch") return "        /\\        root@prime-os\n       /  \\       ----------------\n      / /\\ \\      OS: Prime Harmattan OS 1.0.2 (Harmattan 1.2)\n     / ____ \\     Kernel: 6.14-prime\n    /_/    \\_\\    Shell: prime-sh\n                  Firewall: Prime Firewall\n                  Open apps: managed by Open Applications"
         if (cmd === "prime-firewall") {
             if (rest.length > 1 && rest[0] === "mode") {
                 firewallModeRequested(rest[1])
@@ -381,7 +381,7 @@ Rectangle {
         if (cmd === "lsblk") return "NAME        MAJ:MIN RM  SIZE RO TYPE MOUNTPOINT\nmmcblk0     179:0    0  128G  0 disk\n├─mmcblk0p1 179:1    0  512M  0 part /boot\n└─mmcblk0p2 179:2    0  127.5G 0 part /\nzram0       252:0    0    2G  0 disk [SWAP]"
         if (cmd === "mount") return "/dev/root on / type ext4 (rw,relatime)\ntmpfs on /tmp type tmpfs (rw,nosuid,nodev)\n/dev/zram0 on [SWAP] type swap (rw)"
         if (cmd === "pkg") {
-            if (rest.length === 0 || rest[0] === "list") return "Installed packages:\n  prime-shell 1.0.0\n  prime-firewall 1.0.0\n  prime-ctl 1.0.0\n  unbound 1.19.0\n  nftables 1.0.9\n  qt6-base 6.7.0"
+            if (rest.length === 0 || rest[0] === "list") return "Installed packages:\n  prime-shell 1.0.2\n  prime-firewall 1.0.2\n  prime-ctl 1.0.2\n  unbound 1.19.0\n  nftables 1.0.9\n  qt6-base 6.7.0"
             if (rest[0] === "install") return "pkg: installing " + (rest[1] || "?") + " via Prime Package Manager (sandboxed)."
             if (rest[0] === "remove") return "pkg: removing " + (rest[1] || "?") + "."
             if (rest[0] === "update") return "pkg: package lists updated."
@@ -422,7 +422,7 @@ Rectangle {
         var line = inputField.text
         var p = prompt
         if (line.trim() === "clear") {
-            logText = "Prime Harmattan OS 1.0 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
+            logText = "Prime Harmattan OS 1.0.2 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
             inputField.text = ""
             return
         }
@@ -470,7 +470,7 @@ Rectangle {
             Button {
                 text: "Clear"
                 onClicked: {
-                    logText = "Prime Harmattan OS 1.0 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
+                    logText = "Prime Harmattan OS 1.0.2 (Harmattan 1.2) — Linux 6.14-prime (PREEMPT + BBR + zRAM)\nType 'help' for commands.\n\n"
                     inputField.forceActiveFocus()
                 }
             }

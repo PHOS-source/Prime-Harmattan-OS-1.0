@@ -50,9 +50,9 @@ build_target() {
         TOTAL=$((TOTAL + 1))
         printf '  CC      libprime-%s.so\n' "$n"
         if "${cc[@]}" -fPIC -shared -Wl,-soname,"libprime-$n.so.1" \
-            -o "$dir/lib/libprime-$n.so.1.0.0" "$ROOT/system/lib/$n.c"; then
-            ln -sf "libprime-$n.so.1.0.0" "$dir/lib/libprime-$n.so.1"
-            ln -sf "libprime-$n.so.1.0.0" "$dir/lib/libprime-$n.so"
+            -o "$dir/lib/libprime-$n.so.1.0.2" "$ROOT/system/lib/$n.c"; then
+            ln -sf "libprime-$n.so.1.0.2" "$dir/lib/libprime-$n.so.1"
+            ln -sf "libprime-$n.so.1.0.2" "$dir/lib/libprime-$n.so"
         else
             echo "  FAIL    libprime-$n.so"
             FAILED=$((FAILED + 1))
@@ -90,7 +90,7 @@ build_target aarch64-linux-musl arm64
 echo
 echo "=== Results: $((TOTAL - FAILED)) of $TOTAL builds passed ==="
 echo "Output: $ROOT/out/compiled/arm64"
-for f in "$ROOT"/out/compiled/*/bin/* "$ROOT"/out/compiled/*/lib/*.so.1.0.0; do
+for f in "$ROOT"/out/compiled/*/bin/* "$ROOT"/out/compiled/*/lib/*.so.1.0.2; do
     [ -f "$f" ] || continue
     magic="$(head -c 4 "$f" | od -An -tx1 | tr -d ' \n')"
     printf '  %-52s %8s bytes  %s\n' "${f#$ROOT/}" "$(stat -c %s "$f")" "$([ "$magic" = "7f454c46" ] && echo ELF || echo "not ELF: $magic")"

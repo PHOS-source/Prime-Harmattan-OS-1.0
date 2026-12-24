@@ -74,14 +74,11 @@ ApplicationWindow {
     function effectiveLockWallpaper() {
         return lockWallpaperId !== "" ? lockWallpaperId : wallpaperId
     }
-    // NFC placeholder, screen casting, Kids Mode and first-boot tutorial.
+    // NFC, Kids Mode and first-boot tutorial. Tags come from real nfc-list reads.
     property bool nfcOn: false
     property bool nfcLockPayment: true
     property bool nfcBeam: false
-    property var nfcTags: [
-        { id: "tag001", type: "URL", content: "https://prime-os.local" },
-        { id: "tag002", type: "Contact", content: "Alice • +233 24 123 4567" }
-    ]
+    property var nfcTags: []
     property bool kidsModeEnabled: false
     property bool tutorialOpen: false
     property bool tutorialSeen: false
@@ -173,13 +170,6 @@ ApplicationWindow {
 
     function closeStatusMenu() {
         drawerOpen = false
-    }
-
-    function addNfcTag() {
-        var copy = nfcTags.slice()
-        copy.unshift({ id: "tag" + (copy.length + 1), type: "URL", content: "Tag read near Prime Operator" })
-        if (copy.length > 12) copy.pop()
-        nfcTags = copy
     }
 
     function finishTutorial() {
@@ -532,6 +522,7 @@ ApplicationWindow {
                         if (id === "keyboard") return keyboardComp
                         if (id === "nfc") return nfcComp
                         if (id === "backup") return backupComp
+                        if (id === "chess") return chessComp
                         if (id === "settings") return settingsComp
                         if (id === "sysmon") return sysmonComp
                         if (id === "recorder") return recorderComp
@@ -1341,10 +1332,11 @@ ApplicationWindow {
             onNfcChanged: function(on) { root.nfcOn = on }
             onLockPaymentToggled: function(on) { root.nfcLockPayment = on }
             onBeamChanged: function(on) { root.nfcBeam = on }
-            onScanTagRequested: root.addNfcTag()
+            onTagsUpdated: function(tags) { root.nfcTags = tags }
         }
     }
     Component { id: backupComp; BackupApp {} }
+    Component { id: chessComp; ChessApp {} }
     Component {
         id: dualbootComp
         DualBootApp {
@@ -1419,7 +1411,7 @@ ApplicationWindow {
             onNfcChanged: function(on) { root.nfcOn = on }
             onNfcLockPaymentToggled: function(on) { root.nfcLockPayment = on }
             onNfcBeamToggled: function(on) { root.nfcBeam = on }
-            onNfcTagScanned: root.addNfcTag()
+            onNfcTagScanned: {}
             onKidsModeChanged: function(on) {
                 root.kidsModeEnabled = on
                 if (on) {

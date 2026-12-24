@@ -1,14 +1,14 @@
-# Prime Harmattan OS 1.0 - Comprehensive Analysis
+# Prime Harmattan OS 1.0.2 - Comprehensive Analysis
 
 ## Executive Summary
 
-**Prime Harmattan OS 1.0** is a privacy-focused Linux mobile operating system with a MeeGo Harmattan 1.2-inspired UI and built-in Android app support. This document covers the OS design, apps, settings, AI system, privacy model, hardware needs and what is fixed or still open.
+**Prime Harmattan OS 1.0.2** is a privacy-focused Linux mobile operating system with a MeeGo Harmattan 1.2-inspired UI and built-in Android app support. This document covers the OS design, apps, settings, AI system, privacy model, hardware needs and what is fixed or still open.
 
 ---
 
 ## 1. OS Overview
 
-- **Name**: Prime Harmattan OS 1.0
+- **Name**: Prime Harmattan OS 1.0.2
 - **UI Shell**: MeeGo Harmattan 1.2-inspired "Prime Shell" with 3-pane swipe (Events, Applications, Open Applications)
 - **Kernel**: Latest mainline Linux kernel
 - **Graphics**: Wayland, DRM/KMS, Qt6/QML
@@ -66,7 +66,10 @@
 | Prime Firewall | Works | Packet and DNS filtering, logs |
 | Vault | Works | Encrypted secrets |
 | System Monitor | Works | CPU, RAM, storage, services |
-| NFC | Placeholder | Settings placeholder and tag list only. No hardware driver. |
+| NFC | Real helper | prime-nfc: libnfc tag reads (nfc-list), neard power/polling/beam, real tag list |
+| Chess | Works | Real chess engine. White = Prime Operator, Black = AI engine |
+| Cast screen | Real helper | prime-cast: wpa_supplicant Wi-Fi P2P Miracast scan/connect |
+| Play Store | UI + helper | F-Droid and Aurora Store install through Waydroid (prime-stores) |
 | Kids Mode | UI gate | Child-safe launcher and switcher; parent PIN/password gate |
 
 ### Android runtime
@@ -85,7 +88,7 @@
 - Accent color, theme (Dark, Light, Auto), icon size, font family, bold text, color-blind modes.
 - Night Light, high contrast, reduce motion, font scale, rotation.
 - Always-on display with dim clock, date and notification dots.
-- Cast screen (Miracast) is not included. The old fake switch was removed.
+- Cast screen (Miracast): wpa-supplicant Wi-Fi P2P discovery and connection through `prime-cast` (Settings → Cast screen).
 
 ### Lock screen and security
 - PIN, password, face unlock and fingerprint where hardware supports it.
@@ -98,7 +101,8 @@
 ### Connections
 - Wi-Fi (WPA3, Private DNS 127.0.0.1), Bluetooth (aptX Adaptive), Cellular (5G/4G/3G), hotspot, airplane mode.
 - SIM services: USSD codes sent through `prime-modem` and ModemManager (`mmcli`).
-- NFC placeholder: settings toggle and tag list only. No hardware driver.
+- NFC: real tag reads with libnfc (`nfc-list`) and neard control through `prime-nfc`.
+- USB OTG, F-Droid/Aurora Store, biometrics and call recording are in Settings, Phone and Play Store.
 - Prime VPN (WireGuard) with kill switch and always-on.
 
 ### Sound, keyboard and language
@@ -146,31 +150,42 @@
 |---|---|
 | Separate lock screen wallpaper | Done |
 | Emergency Call without unlock | Done |
-| NFC placeholder UI and tags app | Placeholder only (not fixed) |
+| NFC | Real prime-nfc helper: tag scan (libnfc), power/beam (neard) |
 | Notch visible on all home panes | Done |
 | Keyboard / emoji panel overlap | Done |
 | Maps drag with momentum | Done |
 | First-boot tutorial | Done |
 | Backup and Restore | Real `prime-backup` helper (needs phone test) |
 | SIM services (USSD) | Real `prime-modem` helper via ModemManager (needs phone test) |
-| Cast screen (Miracast) | Not included; fake switch removed |
+| Cast screen (Miracast) | Real prime-cast helper: wpa_supplicant P2P scan/connect/stop |
 | Kids Mode | Real parent PIN/password gate |
 | Freebuff app | Removed from OS and preview |
 | Android app packages bundled | Removed |
 | Windows / PC / QEMU target | Removed; OS targets Pixel and Motorola Signature 27 |
+| Chess app | New QML app with chess engine; White Prime Operator, Black AI |
+| Fingerprint & face unlock | Real prime-biometric (fprintd, howdy) + Settings page |
+| Call recording | Real prime-callrec + Phone Record button |
+| USB OTG | Real prime-otg (lsblk, udisksctl/mount) + Settings page |
+| F-Droid & Aurora Store | Real prime-stores (download + waydroid app install) |
+| Turn-by-turn navigation voice | Real prime-navvoice (offline Piper voice) + Maps Voice button |
+| Camera advanced modes | Portrait, HDR bracket, Night, Video, Slow motion (120 fps) |
+| Gallery auto-tagging & cloud sync | Real prime-gallery (EXIF + colour tags, rclone sync) |
+| OS version | 1.0.2 |
 
-### Still open
-- Real NFC hardware driver (libnfc/neard). NFC is a placeholder only.
-- Cast screen (Miracast). Not implemented.
+### Still open list from the earlier audit
+- Real NFC hardware driver (libnfc/neard).
+- Cast screen (Miracast).
 - Face unlock and fingerprint hardware drivers.
-- Kernel, touchscreen and modem checks on real Pixel and Motorola Signature 27 phones.
-- Phone test of Backup and USSD helpers with primed, openssl and ModemManager.
 - Call recording.
 - USB OTG support.
 - F-Droid and Aurora Store integration.
 - Turn-by-turn navigation voice.
 - Camera advanced modes (portrait, HDR, night, slow motion).
 - Gallery auto-tagging and cloud sync.
+
+**All added to the OS.** (version 1.0.2)
+
+Needs a phone test: kernel, touchscreen and modem on real Pixel and Motorola Signature 27 phones; NFC with a real tag; Miracast with a TV; fprintd/howdy; audio recording; USB drive; Waydroid store install; offline voice playback; camera modes; rclone sync.
 
 ---
 
@@ -216,7 +231,7 @@
 
 ### Input and sensors
 - Touchscreen (10-point), camera (front and rear), GPS, accelerometer, gyroscope, proximity, light sensor, Wi-Fi 2.4/5 GHz, Bluetooth 5.0+, cellular modem, USB-C.
-- NFC and biometrics are UI placeholders where hardware support is missing.
+- NFC uses prime-nfc (libnfc/neard). Fingerprint and face use fprintd and howdy. Test both on real phone hardware.
 
 ---
 
@@ -238,7 +253,7 @@
 
 ## 10. Conclusion
 
-Prime Harmattan OS 1.0 is a functional, privacy-first mobile OS. The critical issues from the first audit are fixed in the QML OS and the preview. The project leads on privacy, Android app support and offline AI. Remaining work is hardware driver support and polish.
+Prime Harmattan OS 1.0.2 is a functional, privacy-first mobile OS. The critical issues from the first audit are fixed, and all features from the earlier still-open list are added to the OS with real code and QML screens. The project leads on privacy, Android app support and offline AI. Remaining work is phone hardware testing and polish.
 
 ## Appendix A: Technology Stack
 - Kernel: Linux 6.x mainline
@@ -252,5 +267,5 @@ Prime Harmattan OS 1.0 is a functional, privacy-first mobile OS. The critical is
 - Bootloader: device boot image / `init_boot.img` (ARM64 phones)
 
 ## Appendix B: Document Info
-- Version: 1.0 (updated December 2026)
+- Version: 1.0.2 (updated December 2026)
 - Method: source review, preview checks, static checks and build scripts

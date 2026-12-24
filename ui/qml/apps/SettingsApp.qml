@@ -29,7 +29,7 @@ Rectangle {
     property string ringtone: "Harmattan Chime"
     property string ringPreviewSource: ""
     property string ringPreviewStatus: ""
-    property string updateStatus: "Prime Harmattan OS 1.0 — Up to date"
+    property string updateStatus: "Prime Harmattan OS 1.0.2 — Up to date"
     property string androidStatusText: "Tap Refresh runtime to read the Waydroid + ART state from primed."
     property string androidMessage: ""
     property bool androidBusy: false
@@ -44,13 +44,13 @@ Rectangle {
                 var info = null
                 try { info = JSON.parse(String(data.body || "")) } catch (e) { info = null }
                 if (info && info.version)
-                    root.updateStatus = info.version === "1.0" ? "Prime Harmattan OS 1.0 — Up to date (signed manifest)" : "Update " + info.version + " is ready on www.ph-os.com"
+                    root.updateStatus = info.version === "1.0.2" ? "Prime Harmattan OS 1.0.2 — Up to date (signed manifest)" : "Update " + info.version + " is ready on www.ph-os.com"
                 else
                     root.updateStatus = "Update server answered. Run scripts/update-server.py --publish to add a signed image."
             } else if (data && data.ok === false) {
-                root.updateStatus = data.offline ? "Device is offline. Build 1.0 is current." : ("Update check failed: " + (data.error || "network error"))
+                root.updateStatus = data.offline ? "Device is offline. Build 1.0.2 is current." : ("Update check failed: " + (data.error || "network error"))
             } else {
-                root.updateStatus = "Update needs primed (IPC bridge offline). Build 1.0 is current."
+                root.updateStatus = "Update needs primed (IPC bridge offline). Build 1.0.2 is current."
             }
         }, 15000)
     }
@@ -121,6 +121,111 @@ Rectangle {
         }, 60000)
     }
 
+    function refreshNfc() {
+        ipc.call("nfc status", function(d) {
+            if (d && d.ok) { root.nfcOn = !!d.enabled; root.nfcLockPayment = !!d.lockPayment; root.nfcBeam = !!d.beam }
+        })
+        ipc.call("nfc tags", function(d) { if (d && d.ok && d.tags) root.nfcTags = d.tags })
+    }
+    function nfcSet(on) {
+        ipc.call("nfc " + (on ? "on" : "off"), function(d) {
+            if (d && d.ok) root.nfcOn = on
+            else root.netMessage = (d && d.error) ? d.error : "NFC needs primed."
+        })
+    }
+    function nfcLock(on) {
+        ipc.call("nfc lockpayment " + (on ? "on" : "off"), function(d) {
+            if (d && d.ok) root.nfcLockPayment = on
+            else root.netMessage = (d && d.error) ? d.error : "NFC needs primed."
+        })
+    }
+    function nfcBeam(on) {
+        ipc.call("nfc beam " + (on ? "on" : "off"), function(d) {
+            if (d && d.ok) root.nfcBeam = on
+            else root.netMessage = (d && d.error) ? d.error : "NFC needs primed."
+        })
+    }
+    function nfcScan() {
+        root.netMessage = "Hold an NFC tag near the phone..."
+        ipc.call("nfc scan", function(d) {
+            if (d && d.ok && d.tag) {
+                root.nfcTags = [d.tag].concat(root.nfcTags)
+                root.netMessage = "Tag read: " + d.tag.id
+            } else root.netMessage = (d && d.error) ? d.error : "NFC scan needs primed."
+        })
+    }
+    function castStatus() {
+        ipc.call("cast status", function(d) {
+            if (d && d.ok) {
+                root.castConnected = !!d.connected
+                root.castPeer = d.peer || ""
+                root.castName = d.name || ""
+                root.castMessage = d.available ? (d.connected ? "Connected to " + root.castName : "Miracast over Wi-Fi P2P is ready") : (d.error || "Wi-Fi P2P is not available")
+            } else root.castMessage = (d && d.error) ? d.error : "Cast needs primed."
+        })
+    }
+    function castScan() {
+        root.castMessage = "Searching for Miracast displays (wpa_cli p2p_find)..."
+        ipc.call("cast scan", function(d) {
+            if (d && d.ok && d.devices) {
+                root.castDevices = d.devices
+                root.castMessage = d.devices.length ? d.devices.length + " display(s) found" : "No Miracast display found"
+            } else root.castMessage = (d && d.error) ? d.error : "Cast scan needs primed."
+        }, 60000)
+    }
+    function castConnect(mac, name) {
+        root.castMessage = "Connecting to " + name + "..."
+        ipc.call("cast connect " + mac, function(d) {
+            if (d && d.ok) { root.castConnected = true; root.castPeer = mac; root.castName = name; root.castMessage = "Connected to " + name }
+            else root.castMessage = (d && d.error) ? d.error : "Cast connect needs primed."
+        })
+    }
+    function castStop() {
+        ipc.call("cast stop", function(d) {
+            if (d && d.ok) { root.castConnected = false; root.castPeer = ""; root.castName = ""; root.castMessage = "Cast stopped" }
+            else root.castMessage = (d && d.error) ? d.error : "Cast needs primed."
+        })
+    }
+    function bioRefresh() {
+        ipc.call("biometric status", function(d) {
+            if (d && d.ok) {
+                root.biometricMessage = ""
+                root.fingerprintAvailable = !!d.fingerprintAvailable
+                root.faceAvailable = !!d.faceAvailable
+                root.fingerprintEnabled = !!d.fingerprintEnabled
+                root.faceEnabled = !!d.faceEnabled
+            } else root.biometricMessage = (d && d.error) ? d.error : "Biometrics need primed."
+        })
+    }
+    function bioRun(cmd) {
+        root.biometricMessage = "Working..."
+        ipc.call("biometric " + cmd, function(d) {
+            if (d && d.ok) root.biometricMessage = "Done: " + cmd
+            else root.biometricMessage = (d && d.error) ? d.error : "Biometrics need primed."
+            root.bioRefresh()
+        }, 60000)
+    }
+    function otgRefresh() {
+        ipc.call("otg status", function(d) {
+            if (d && d.ok) { root.otgDevices = d.devices || []; root.otgMessage = root.otgDevices.length ? "" : "No USB OTG drive found" }
+            else root.otgMessage = (d && d.error) ? d.error : "OTG needs primed."
+        })
+    }
+    function otgRun(cmd, dev) {
+        root.otgMessage = "Working..."
+        ipc.call("otg " + cmd + (dev ? " " + dev : ""), function(d) {
+            if (d && d.ok) root.otgMessage = cmd === "mount" ? "Mounted at " + (d.mount || "") : "Done: " + cmd
+            else root.otgMessage = (d && d.error) ? d.error : "OTG needs primed."
+            root.otgRefresh()
+        }, 60000)
+    }
+    function storeInstall(which) {
+        root.storesMessage = "Downloading and installing through Waydroid..."
+        ipc.call("stores " + which, function(d) {
+            if (d && d.ok) root.storesMessage = "Installed " + d.app + " (" + d.package + ")"
+            else root.storesMessage = (d && d.error) ? d.error : "Store install needs primed."
+        }, 180000)
+    }
     function previewRingtone(name) {
         if (name === "Silent") {
             ringPreview.stop()
@@ -158,6 +263,17 @@ Rectangle {
     property string kidsUnlockInput: ""
     property string ussdCode: "*100#"
     property string ussdResult: ""
+    property string castMessage: ""
+    property var castDevices: []
+    property string castPeer: ""
+    property string castName: ""
+    property bool castConnected: false
+    property string biometricMessage: ""
+    property bool fingerprintAvailable: false
+    property bool faceAvailable: false
+    property string otgMessage: ""
+    property var otgDevices: []
+    property string storesMessage: ""
     property string systemLanguage: "en"   // English default; changeable in Gestures & System
     readonly property var languages: [
         { code: "en", name: "English" }, { code: "tw", name: "Asante Twi" },
@@ -284,6 +400,9 @@ Rectangle {
                 { label: "Bluetooth", sub: "Pair devices, codec and visibility", value: "Open", page: "network" },
                 { label: "Cellular network", sub: "Mobile data, roaming, APN and 5G/4G mode", value: "Open", page: "network" },
                 { label: "NFC", sub: "Tags, tap to pay and beam", value: "Open", page: "nfc" },
+                { label: "Cast screen", sub: "Miracast over Wi-Fi P2P", value: "Open", page: "cast" },
+                { label: "USB OTG", sub: "Mount USB drives and sticks", value: "Open", page: "otg" },
+                { label: "F-Droid & Aurora Store", sub: "Install Android stores through Waydroid", value: "Open", page: "stores" },
                 { label: "Prime VPN (built-in)", sub: "WireGuard • kill switch • always-on", value: "Open", page: "vpn" },
                 { label: "Airplane mode", sub: "Off", value: "OFF", page: "network" },
                 { label: "Private DNS", sub: "127.0.0.1 Unbound", value: "Locked", page: "network" }
@@ -330,7 +449,7 @@ Rectangle {
             title: "DEVICE",
             rows: [
                 { label: "About Phone", sub: "Specs read by Prime-1", value: "Open", page: "about_phone" },
-                { label: "About OS & Updates", sub: "Prime Harmattan OS 1.0", value: "Up to date", page: "about_os" },
+                { label: "About OS & Updates", sub: "Prime Harmattan OS 1.0.2", value: "Up to date", page: "about_os" },
                 { label: "Background apps", sub: "Quit apps not in Open Applications", value: "Auto", page: "about_os" }
             ]
         }
@@ -342,6 +461,10 @@ Rectangle {
         if (p === "gestures") return "Gestures, Region & System"
         if (p === "network") return "Network & Internet"
         if (p === "nfc") return "NFC"
+        if (p === "cast") return "Cast screen (Miracast)"
+        if (p === "otg") return "USB OTG"
+        if (p === "stores") return "F-Droid & Aurora Store"
+        if (p === "biometrics") return "Fingerprint & Face Unlock"
         if (p === "vpn") return "Prime VPN (Built-in)"
         if (p === "sound") return "Sound & Vibration"
         if (p === "accessibility") return "Display & Text"
@@ -438,7 +561,7 @@ Rectangle {
                         Column {
                             Layout.fillWidth: true
                             spacing: 2
-                            Text { text: "Prime Harmattan OS 1.0"; color: HarmattanTheme.textPrimary; font.pixelSize: 17; font.bold: true }
+                            Text { text: "Prime Harmattan OS 1.0.2"; color: HarmattanTheme.textPrimary; font.pixelSize: 17; font.bold: true }
                             Text { text: "Linux 6.14-prime • " + Qt.platform.os; color: HarmattanTheme.textMuted; font.pixelSize: 11 }
                         }
 
@@ -1152,23 +1275,6 @@ Rectangle {
                     Layout.fillWidth: true
                 }
 
-                Text {
-                    visible: root.page === "accessibility"
-                    Layout.topMargin: 8
-                    text: "CAST SCREEN"
-                    color: HarmattanTheme.accentCyan
-                    font.pixelSize: 11
-                    font.bold: true
-                    font.letterSpacing: 0.8
-                }
-                Text {
-                    visible: root.page === "accessibility"
-                    text: "Cast screen (Miracast) is not included in this build. It needs a Miracast stack (MiracleCast or wpa_supplicant P2P plus a sink) and a TV that supports it. Earlier builds showed a fake switch; it was removed."
-                    color: HarmattanTheme.textMuted
-                    font.pixelSize: 11
-                    wrapMode: Text.WordWrap
-                    Layout.fillWidth: true
-                }
 
                 Text {
                     visible: root.page === "security"
@@ -1482,7 +1588,7 @@ Rectangle {
 
                 Text {
                     visible: root.page === "about_os"
-                    text: "Prime Harmattan OS 1.0 (Harmattan 1.2)\nMainline Linux kernel + PREEMPT + BBR + zRAM\nBackground apps: quit when not in Open Applications\nEncryption: LUKS2 • AES-256-XTS • Argon2id\nStatus: " + root.updateStatus
+                    text: "Prime Harmattan OS 1.0.2 (Harmattan 1.2)\nMainline Linux kernel + PREEMPT + BBR + zRAM\nBackground apps: quit when not in Open Applications\nEncryption: LUKS2 • AES-256-XTS • Argon2id\nStatus: " + root.updateStatus
                     color: HarmattanTheme.accentShield
                     font.pixelSize: 13
                     lineHeight: 1.5
@@ -1503,38 +1609,126 @@ Rectangle {
                     onClicked: root.powerOffRequested()
                 }
 
-                // ---- NFC placeholder page ----
+                // ---- Real NFC, Cast, Biometrics, OTG and Stores pages ----
                 ColumnLayout {
                     visible: root.page === "nfc"
                     Layout.fillWidth: true
                     spacing: 10
                     Text { text: "NFC"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
-                    Text { text: "NFC is a placeholder in this build. Turn it on to read tags and prepare tap to pay. Real contactless payment needs the libnfc hardware driver."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                    Button { text: root.nfcOn ? "NFC: ON" : "NFC: OFF"; highlighted: root.nfcOn; onClicked: { root.nfcOn = !root.nfcOn; root.nfcChanged(root.nfcOn) } }
+                    Text { text: "Real NFC through neard and libnfc (nfc-list). Turn on NFC to read tags. Beam uses the neard peer-to-peer poll loop."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Button { text: root.nfcOn ? "NFC: ON" : "NFC: OFF"; highlighted: root.nfcOn; onClicked: { root.nfcOn = !root.nfcOn; root.nfcChanged(root.nfcOn); root.nfcSet(root.nfcOn) } }
                     RowLayout {
                         spacing: 8
-                        Button { text: "Lock screen payment: " + (root.nfcLockPayment ? "ON" : "OFF"); highlighted: root.nfcLockPayment; enabled: root.nfcOn; onClicked: { root.nfcLockPayment = !root.nfcLockPayment; root.nfcLockPaymentToggled(root.nfcLockPayment) } }
-                        Button { text: "Beam: " + (root.nfcBeam ? "ON" : "OFF"); highlighted: root.nfcBeam; enabled: root.nfcOn; onClicked: { root.nfcBeam = !root.nfcBeam; root.nfcBeamToggled(root.nfcBeam) } }
-                        Button { text: "Scan tag"; highlighted: true; enabled: root.nfcOn; onClicked: root.nfcTagScanned() }
+                        Button { text: "Lock screen payment: " + (root.nfcLockPayment ? "ON" : "OFF"); highlighted: root.nfcLockPayment; enabled: root.nfcOn; onClicked: { root.nfcLockPayment = !root.nfcLockPayment; root.nfcLockPaymentToggled(root.nfcLockPayment); root.nfcLock(root.nfcLockPayment) } }
+                        Button { text: "Beam: " + (root.nfcBeam ? "ON" : "OFF"); highlighted: root.nfcBeam; enabled: root.nfcOn; onClicked: { root.nfcBeam = !root.nfcBeam; root.nfcBeamToggled(root.nfcBeam); root.nfcBeam(root.nfcBeam) } }
+                        Button { text: "Scan tag"; highlighted: true; enabled: root.nfcOn; onClicked: root.nfcScan() }
                     }
-                    Text { text: "RECENT TAGS"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { visible: root.netMessage !== ""; text: root.netMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { text: "NFC TAGS"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
                     Repeater {
                         model: root.nfcTags
                         Rectangle {
-                            Layout.fillWidth: true
-                            height: 46
-                            radius: 10
-                            color: HarmattanTheme.bgCard
-                            border.color: HarmattanTheme.borderSubtle
+                            Layout.fillWidth: true; height: 46; radius: 10
+                            color: HarmattanTheme.bgCard; border.color: HarmattanTheme.borderSubtle
                             RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 10
-                                Text { text: modelData.type; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 64 }
+                                anchors.fill: parent; anchors.margins: 10; spacing: 10
+                                Text { text: modelData.type; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.preferredWidth: 84 }
                                 Text { Layout.fillWidth: true; text: modelData.content; color: HarmattanTheme.textPrimary; font.pixelSize: 12; elide: Text.ElideRight }
                             }
                         }
                     }
+                    Component.onCompleted: root.refreshNfc()
+                }
+
+                ColumnLayout {
+                    visible: root.page === "cast"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "CAST SCREEN (MIRACAST)"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "Discovers and connects to Miracast displays over Wi-Fi P2P with wpa_supplicant (wpa_cli). The display must support Miracast / Wi-Fi Display."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    RowLayout {
+                        spacing: 8
+                        Button { text: "Scan displays"; highlighted: true; onClicked: { root.castScan(); root.castStatus() } }
+                        Button { text: "Stop casting"; enabled: root.castConnected; onClicked: root.castStop() }
+                    }
+                    Text { visible: root.castMessage !== ""; text: root.castMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { visible: root.castConnected; text: "Connected to " + root.castName + " (" + root.castPeer + ")"; color: HarmattanTheme.accentShield; font.pixelSize: 12; font.bold: true }
+                    Repeater {
+                        model: root.castDevices
+                        Rectangle {
+                            Layout.fillWidth: true; height: 52; radius: 12
+                            color: HarmattanTheme.bgCard; border.color: HarmattanTheme.borderSubtle
+                            RowLayout {
+                                anchors.fill: parent; anchors.margins: 10; spacing: 10
+                                Column { Layout.fillWidth: true; spacing: 1
+                                    Text { text: modelData.name; color: HarmattanTheme.textPrimary; font.pixelSize: 13; font.bold: true; elide: Text.ElideRight; width: parent.width }
+                                    Text { text: modelData.mac; color: HarmattanTheme.textMuted; font.pixelSize: 10 }
+                                }
+                                Button { text: "Connect"; highlighted: true; onClicked: root.castConnect(modelData.mac, modelData.name) }
+                            }
+                        }
+                    }
+                    Component.onCompleted: root.castStatus()
+                }
+
+                ColumnLayout {
+                    visible: root.page === "biometrics"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "FINGERPRINT & FACE UNLOCK"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "Fingerprint uses fprintd. Face unlock uses howdy with the front camera. Enrollment and verify run the real tools on the phone."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { text: "Fingerprint: " + (root.fingerprintAvailable ? "fprintd ready" : "fprintd not installed") + (root.fingerprintEnabled ? " • enrolled" : ""); color: HarmattanTheme.textPrimary; font.pixelSize: 12 }
+                    RowLayout { spacing: 8
+                        Button { text: "Enroll fingerprint"; highlighted: true; enabled: root.fingerprintAvailable; onClicked: root.bioRun("enroll-fingerprint") }
+                        Button { text: "Verify fingerprint"; enabled: root.fingerprintAvailable; onClicked: root.bioRun("verify-fingerprint") }
+                    }
+                    Text { text: "Face: " + (root.faceAvailable ? "howdy ready" : "howdy not installed") + (root.faceEnabled ? " • enrolled" : ""); color: HarmattanTheme.textPrimary; font.pixelSize: 12 }
+                    RowLayout { spacing: 8
+                        Button { text: "Enroll face"; highlighted: true; enabled: root.faceAvailable; onClicked: root.bioRun("enroll-face") }
+                        Button { text: "Verify face"; enabled: root.faceAvailable; onClicked: root.bioRun("verify-face") }
+                    }
+                    Text { visible: root.biometricMessage !== ""; text: root.biometricMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Component.onCompleted: root.bioRefresh()
+                }
+
+                ColumnLayout {
+                    visible: root.page === "otg"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "USB OTG"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "Lists USB storage (lsblk) and mounts it with udisksctl or mount. Use a USB-C OTG adapter."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Button { text: "Find USB drives"; highlighted: true; onClicked: root.otgRefresh() }
+                    Text { visible: root.otgMessage !== ""; text: root.otgMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Repeater {
+                        model: root.otgDevices
+                        Rectangle {
+                            Layout.fillWidth: true; height: 52; radius: 12
+                            color: HarmattanTheme.bgCard; border.color: HarmattanTheme.borderSubtle
+                            RowLayout {
+                                anchors.fill: parent; anchors.margins: 10; spacing: 10
+                                Column { Layout.fillWidth: true; spacing: 1
+                                    Text { text: modelData.device + " • " + modelData.size; color: HarmattanTheme.textPrimary; font.pixelSize: 13; font.bold: true }
+                                    Text { text: modelData.mount !== "" ? "Mounted at " + modelData.mount : "Not mounted"; color: HarmattanTheme.textMuted; font.pixelSize: 10 }
+                                }
+                                Button { visible: modelData.mount === ""; text: "Mount"; highlighted: true; onClicked: root.otgRun("mount", modelData.device) }
+                                Button { visible: modelData.mount !== ""; text: "Unmount"; onClicked: root.otgRun("unmount", modelData.device) }
+                            }
+                        }
+                    }
+                    Component.onCompleted: root.otgRefresh()
+                }
+
+                ColumnLayout {
+                    visible: root.page === "stores"
+                    Layout.fillWidth: true
+                    spacing: 10
+                    Text { text: "F-DROID & AURORA STORE"; color: HarmattanTheme.accentCyan; font.pixelSize: 11; font.bold: true }
+                    Text { text: "Downloads the official F-Droid package and Aurora Store from the F-Droid repository, then installs them through Waydroid (waydroid app install). Turn on the Android layer first."; color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    RowLayout { spacing: 8
+                        Button { text: "Install F-Droid"; highlighted: true; onClicked: root.storeInstall("install-fdroid") }
+                        Button { text: "Install Aurora Store"; highlighted: true; onClicked: root.storeInstall("install-aurora") }
+                    }
+                    Text { visible: root.storesMessage !== ""; text: root.storesMessage; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 }
             }
         }

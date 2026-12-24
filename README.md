@@ -14,6 +14,19 @@
 
 The OS does **not** run on Windows or on a PC desktop. Build it on a Linux host and install it on a supported phone.
 
+## New in v1.0.2
+- **Chess:** new Chess app with a real engine. White is the Prime Operator (human); Black plays on its own (2-ply alpha-beta search).
+- **NFC:** real tag reading with libnfc (`nfc-list`) and neard control through `prime-nfc`.
+- **Cast screen (Miracast):** real Wi-Fi P2P discovery and connection through `prime-cast` (wpa_supplicant).
+- **Biometrics:** fingerprint (fprintd) and face (howdy) through `prime-biometric`.
+- **Call recording:** `prime-callrec` with a Record call button in Phone.
+- **USB OTG:** `prime-otg` with mount/unmount in Settings.
+- **F-Droid and Aurora Store:** `prime-stores` downloads and installs through Waydroid.
+- **Turn-by-turn navigation voice:** `prime-navvoice` with the offline Piper voice in Maps.
+- **Camera modes:** Portrait, HDR bracket, Night, Video and Slow motion (120 fps).
+- **Gallery:** auto-tagging (EXIF + colour, `prime-gallery`) and rclone cloud sync.
+- All former "Still open" features are added to the OS. **All added to the OS.** Phone hardware tests are still needed.
+
 ---
 
 ## Folder Structure
@@ -70,6 +83,7 @@ make test-system     # build and test the primed protocol (needs cc)
 - `primed` is the platform daemon. It serves system state, events and helpers on `/run/prime/primed.sock`.
 - `prime-backup` creates real `tar.gz` backups in `/sdcard/PrimeOS/backups`, encrypts them with AES-256 (openssl), restores them and sets the systemd timer.
 - `prime-modem` sends USSD codes through ModemManager (`mmcli`) on the phone.
+- `prime-nfc`, `prime-cast`, `prime-biometric`, `prime-otg`, `prime-stores`, `prime-callrec`, `prime-navvoice` and `prime-gallery` are the real helpers for NFC, Miracast, biometrics, USB OTG, Android stores, call recording, navigation voice and gallery tagging/sync.
 - `prime-drivers list | check` reports file systems and drivers.
 - Offline voices: English (Male, Piper) and Asante Twi (sherpa-onnx) in `system/share/prime/voices`.
 - Run `bash scripts/check-errors.sh` for static checks.
