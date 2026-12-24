@@ -23,6 +23,7 @@ Rectangle {
 
     // Security credentials from Settings. After each boot the OS asks for one
     // of them only when the Prime Operator set it up and the device supports it.
+    // The unlock panel shows only when a PIN or password is set up.
     property bool requireCredential: false
     property bool pinEnabled: false
     property string pinCode: ""
@@ -34,8 +35,7 @@ Rectangle {
     property string bioStatus: ""
     readonly property bool credentialRequired: requireCredential &&
         ((pinEnabled && pinCode.length > 0) ||
-         (passwordEnabled && passwordValue.length > 0) ||
-         faceEnabled || fingerprintEnabled)
+         (passwordEnabled && passwordValue.length > 0))
 
     function tryCredential(value) {
         var v = value !== undefined ? String(value) : ""
@@ -117,8 +117,8 @@ Rectangle {
         anchors.leftMargin: 28
         anchors.rightMargin: 28
         anchors.topMargin: 28
-        // Reserve room for the Emergency Call button when no unlock panel is shown.
-        anchors.bottomMargin: root.credentialRequired ? 28 : 84
+        // Reserve room for the unlock panel or the Emergency Call button.
+        anchors.bottomMargin: root.credentialRequired ? 246 : 84
         spacing: 6
 
         Item { Layout.fillHeight: true }
@@ -315,18 +315,17 @@ Rectangle {
     // can be dialed without unlocking the device.
     Rectangle {
         id: credPanel
-        visible: !root.aodOn
+        // The unlock panel shows only when a PIN or password is set up.
+        visible: !root.aodOn && root.credentialRequired
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.credentialRequired ? 78 : 18
-        width: root.credentialRequired ? Math.min(parent.width - 40, 380) : Math.min(parent.width - 40, 280)
-        // Always include the top and bottom 16 px margins so the Emergency Call
-        // button is never cut off when no PIN, password or biometric is set.
+        anchors.bottomMargin: 22
+        width: Math.min(parent.width - 40, 380)
         height: credCol.implicitHeight + 32
         radius: 20
-        color: root.credentialRequired ? "#e60a1622" : "transparent"
-        border.color: root.credentialRequired ? "#234158" : "transparent"
-        border.width: root.credentialRequired ? 1 : 0
+        color: "#e60a1622"
+        border.color: "#234158"
+        border.width: 1
         z: 10
         clip: false
 
@@ -338,7 +337,6 @@ Rectangle {
 
             Text {
                 Layout.fillWidth: true
-                visible: root.credentialRequired
                 text: "Prime Operator unlock"
                 color: HarmattanTheme.textPrimary
                 font.pixelSize: 15
@@ -347,7 +345,6 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                visible: root.credentialRequired
                 text: (root.pinEnabled && root.passwordEnabled) ? "Enter your PIN or password to unlock" : (root.pinEnabled ? "Enter your PIN to unlock" : (root.passwordEnabled ? "Enter your password to unlock" : "Use face unlock or fingerprint to unlock"))
                 color: HarmattanTheme.textMuted
                 font.pixelSize: 11
@@ -356,7 +353,7 @@ Rectangle {
             }
             TextField {
                 id: credInput
-                visible: root.credentialRequired && (root.pinEnabled || root.passwordEnabled)
+                visible: root.pinEnabled || root.passwordEnabled
                 Layout.fillWidth: true
                 placeholderText: root.pinEnabled ? "PIN" : "Password"
                 echoMode: TextInput.Password
@@ -364,14 +361,14 @@ Rectangle {
                 onAccepted: { root.tryCredential(text); credInput.text = "" }
             }
             Button {
-                visible: root.credentialRequired && (root.pinEnabled || root.passwordEnabled)
+                visible: root.pinEnabled || root.passwordEnabled
                 Layout.fillWidth: true
                 text: "Unlock"
                 highlighted: true
                 onClicked: { root.tryCredential(credInput.text); credInput.text = "" }
             }
             RowLayout {
-                visible: root.credentialRequired && (root.faceEnabled || root.fingerprintEnabled)
+                visible: root.faceEnabled || root.fingerprintEnabled
                 Layout.fillWidth: true
                 spacing: 8
                 Button {
@@ -389,7 +386,7 @@ Rectangle {
             }
             Text {
                 Layout.fillWidth: true
-                visible: root.credentialRequired && (root.bioStatus.length > 0 || root.credError.length > 0)
+                visible: root.bioStatus.length > 0 || root.credError.length > 0
                 text: root.credError.length > 0 ? root.credError : root.bioStatus
                 color: root.credError.length > 0 ? "#ff8a8a" : HarmattanTheme.accentCyan
                 font.pixelSize: 11
@@ -415,6 +412,34 @@ Rectangle {
                     verticalAlignment: Text.AlignVCenter
                 }
             }
+        }
+    }
+
+    // Standalone Emergency Call button. It shows on the lock screen even when
+    // the Operator did not set a PIN or password, so the unlock panel stays hidden.
+    Button {
+        visible: !root.aodOn && !root.credentialRequired
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 18
+        z: 10
+        text: "🚨 Emergency Call"
+        onClicked: root.emergencyCallRequested()
+        background: Rectangle {
+            radius: 999
+            color: parent.down ? "#4d2024" : "#2e1418"
+            border.color: "#d05757"
+            border.width: 1
+        }
+        contentItem: Text {
+            text: parent.text
+            color: "#ffb3b3"
+            font.pixelSize: 13
+            font.bold: true
+            leftPadding: 22
+            rightPadding: 22
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
         }
     }
 

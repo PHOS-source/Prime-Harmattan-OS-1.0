@@ -56,6 +56,8 @@ ApplicationWindow {
     property int blockedPacketsCount: 142
     property int blockedDnsCount: 38
     property bool locked: true
+    // Portrait lock keeps the screen upright and stops automatic rotation.
+    property bool portraitLock: false
     property bool encryptionOn: true
     property bool playSandboxEnabled: true
     property bool screenTimeAlerts: true
@@ -152,11 +154,10 @@ ApplicationWindow {
     property bool securityLockOnBoot: true
     readonly property bool deviceFaceSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
     readonly property bool deviceFingerprintSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    // The unlock panel needs a PIN or password. Biometrics alone do not show it.
     function credentialActive() {
         return (securityPinEnabled && securityPin.length > 0) ||
-               (securityPasswordEnabled && securityPassword.length > 0) ||
-               (securityFaceEnabled && deviceFaceSupported) ||
-               (securityFingerprintEnabled && deviceFingerprintSupported)
+               (securityPasswordEnabled && securityPassword.length > 0)
     }
     property var firewallRequests: [
         { id: "fr1", app: "Web", host: "kernel.org", kind: "DNS", policy: "App network packet", status: "pending", time: "Now" }
@@ -713,7 +714,7 @@ ApplicationWindow {
                     ListElement { label: "Airplane"; glyph: "AIR"; active: false }
                     ListElement { label: "Bluetooth"; glyph: "BT"; active: false }
                     ListElement { label: "Hotspot"; glyph: "HS"; active: false }
-                    ListElement { label: "Rotate lock"; glyph: "ROT"; active: false }
+                    ListElement { label: "Portrait lock"; glyph: "PLK"; active: false }
                     ListElement { label: "Battery saver"; glyph: "BAT"; active: false }
                 }
 
@@ -795,6 +796,7 @@ ApplicationWindow {
                                     onClicked: {
                                         quickTiles.setProperty(index, "active", !model.active)
                                         if (model.label === "Wi-Fi") root.wifiOn = !root.wifiOn
+                                        if (model.label === "Portrait lock") root.portraitLock = !root.portraitLock
                                     }
                                 }
                             }
@@ -910,51 +912,81 @@ ApplicationWindow {
                         Layout.fillWidth: true
                     }
 
-                    Item {
-                        Layout.fillWidth: true
-                        height: 28
-                        visible: root.eventFeed.length > 0
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: 8
-                            color: "#0f3d27"
-                            border.color: "#1f7a52"
-                            border.width: 1
-                            visible: latestSwipe.dragX > 2
-                            Text {
-                                anchors.right: parent.right
-                                anchors.rightMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: "Clear"
-                                color: "#9fffca"
-                                font.pixelSize: 11
-                                font.bold: true
-                            }
-                        }
-                        Text {
-                            x: latestSwipe.dragX
-                            width: parent.width
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.eventFeed.length > 0 ? (root.eventFeed[0].title + " — " + root.eventFeed[0].body) : "No events yet."
-                            color: HarmattanTheme.textMuted
-                            font.pixelSize: 11
-                            elide: Text.ElideRight
-                        }
-                        MouseArea {
-                            id: latestSwipe
-                            anchors.fill: parent
-                            property real startX: 0
+                    // Recent notifications. Swipe one left to right to clear it,
+                    // the same gesture as the lock screen and the Events pane.
+                    Repeater {
+                        model: Math.min(root.eventFeed.length, 3)
+
+                        Item {
+                            id: drawerNoteRow
+                            Layout.fillWidth: true
+                            height: 34
                             property real dragX: 0
-                            onPressed: function(mouse) { startX = mouse.x; dragX = 0 }
-                            onPositionChanged: function(mouse) {
-                                if (pressed) dragX = Math.max(0, mouse.x - startX)
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 8
+                                color: "#0f3d27"
+                                border.color: "#1f7a52"
+                                border.width: 1
+                                visible: drawerNoteRow.dragX > 2
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Clear"
+                                    color: "#9fffca"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                }
                             }
-                            onReleased: function(mouse) {
-                                if (dragX > 80) root.dismissEvent(0)
-                                dragX = 0
+                            Rectangle {
+                                width: parent.width
+                                height: parent.height
+                                x: drawerNoteRow.dragX
+                                radius: 8
+                                color: "#0e151e"
+                                border.color: HarmattanTheme.borderSubtle
+                                border.width: 1
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: root.eventFeed[index] ? (root.eventFeed[index].title + " — " + root.eventFeed[index].body) : ""
+                                    color: HarmattanTheme.textMuted
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
                             }
-                            onCanceled: dragX = 0
+                            MouseArea {
+                                anchors.fill: parent
+                                property real startX: 0
+                                property real startY: 0
+                                onPressed: function(mouse) { startX = mouse.x; startY = mouse.y; drawerNoteRow.dragX = 0 }
+                                onPositionChanged: function(mouse) {
+                                    if (!pressed) return
+                                    var dx = mouse.x - startX
+                                    var dy = mouse.y - startY
+                                    if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 0.6)
+                                        drawerNoteRow.dragX = Math.max(0, dx)
+                                }
+                                onReleased: function(mouse) {
+                                    if (drawerNoteRow.dragX > 72) root.dismissEvent(index)
+                                    drawerNoteRow.dragX = 0
+                                }
+                                onCanceled: drawerNoteRow.dragX = 0
+                            }
                         }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: root.eventFeed.length === 0
+                        text: "No events yet."
+                        color: HarmattanTheme.textMuted
+                        font.pixelSize: 11
                     }
                 }
 

@@ -875,11 +875,11 @@ Assert-Check "Animated avatars, Spectrum wallpaper and Emergency Call are comple
     ($avatar -match 'Canvas') -and ($avatar -match 'function paintAvatar') -and ($avatar -match 'lipLevel') -and ($avatar -match 'expression') -and ($avatar -match 'female') -and
     ($popup -match 'PrimeAvatar') -and ($popup -match 'avatarVariant') -and (-not ($popup -match '(?i)cyberface')) -and
     ($aos -match 'PrimeAvatar') -and ($aos -match 'variant: root.voiceLang === "tw" \? "female" : "male"') -and
-    ($lock.Contains('height: credCol.implicitHeight + 32')) -and ($lock.Contains('Emergency Call')) -and ($lock.Contains('bottomMargin: root.credentialRequired ? 78 : 18')) -and
+    ($lock.Contains('height: credCol.implicitHeight + 32')) -and ($lock.Contains('Emergency Call')) -and ($lock.Contains('visible: !root.aodOn && root.credentialRequired')) -and ($lock.Contains('!root.credentialRequired')) -and
     ($main.Contains('if (id === "spectrum") return "#0a2f78"')) -and ($settings -match 'name: "Spectrum"') -and
     ($conf -match 'PRIME_E_AVATAR_RENDERER') -and ($models -match '"avatar": "male"') -and ($models -match '"avatar": "female"') -and (-not ($models -match '(?i)cyberface')) -and
     ($html.Contains('id="primeAvatarCanvas"')) -and ($html -match 'function drawPrimeAvatar') -and ($html -match 'const female =') -and (-not ($html -match '(?i)cyberface')) -and
-    ($html.Contains('.lock-cred .emergency-call-btn { display: block !important')) -and ($html.Contains('.lock-screen.open:not(.aod) .lock-cred { display: flex; }')) -and
+    ($html.Contains('.lock-cred .emergency-call-btn { display: block !important')) -and ($html.Contains('.lock-screen.open.need-cred:not(.aod) .lock-cred { display: flex; }')) -and ($html.Contains('const WALLPAPER_DATA =')) -and ($html.Contains('function setupAssistantLogSwipe')) -and ($html.Contains('function togglePortraitLock')) -and ($popup.Contains('popKeyboardHolder')) -and
     ($site -match 'os-avatar\.jpg') -and ($site -match 'os-spectrum\.jpg') -and ($site -match 'Spectrum') -and (-not ($site -match '(?i)cyberface')) -and
     ($preview -match 'function drawPrimeAvatar') -and ($preview -match 'primeAvatarCanvas') -and
     $noOld -and $docsClean

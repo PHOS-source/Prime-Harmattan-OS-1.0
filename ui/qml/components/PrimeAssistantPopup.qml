@@ -340,19 +340,18 @@ Item {
         repeat: true
         running: popup.visible
         onTriggered: {
-            popup.breathPhase = (popup.breathPhase + 0.08) % (Math.PI * 2)
+            popup.breathPhase = (popup.breathPhase + 0.055) % (Math.PI * 2)
             if (popup.speaking) {
-                popup.targetLip = 0.28 + Math.abs(Math.sin(popup.breathPhase * 3.8)) * 0.55 + Math.abs(Math.cos(popup.breathPhase * 6.2)) * 0.17
+                // Gentle speech shapes: slow syllable rhythm, small mouth opening.
+                popup.targetLip = 0.14 + Math.abs(Math.sin(popup.breathPhase * 1.7)) * 0.30 + Math.abs(Math.cos(popup.breathPhase * 2.9)) * 0.08
             } else if (popup.listening) {
-                popup.targetLip = 0.12 + Math.abs(Math.sin(popup.breathPhase * 2.1)) * 0.24
+                popup.targetLip = 0.06 + Math.abs(Math.sin(popup.breathPhase * 0.9)) * 0.10
             } else {
                 popup.targetLip = 0.0
             }
-            // Smooth lips: fast open, slower close, like real speech.
-            if (popup.targetLip > popup.lipLevel)
-                popup.lipLevel += (popup.targetLip - popup.lipLevel) * 0.72
-            else
-                popup.lipLevel += (popup.targetLip - popup.lipLevel) * 0.34
+            // Ease the lips toward the target so the mouth never jumps.
+            var ease = popup.targetLip > popup.lipLevel ? 0.16 : 0.10
+            popup.lipLevel += (popup.targetLip - popup.lipLevel) * ease
         }
     }
 
@@ -409,12 +408,15 @@ Item {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
         width: Math.min(parent.width - 24, 560)
-        height: Math.min(parent.height - 42, 680)
+        height: Math.min(parent.height - 32, 680)
         radius: 26
         color: "#08121b"
         border.color: popup.haloColor
         border.width: 1.5
         clip: true
+        // Height of the inline Prime Keyboard overlay. The content area shrinks
+        // by the same amount, so no button can fall outside the card.
+        readonly property real keyboardHeight: popup.kbOpen ? Math.min(250, height * 0.46) : 0
         Behavior on border.color { ColorAnimation { duration: 220 } }
 
         // Swipe left or right on the card to dismiss
@@ -433,7 +435,10 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.leftMargin: 16
+            anchors.rightMargin: 16
+            anchors.topMargin: 16
+            anchors.bottomMargin: card.keyboardHeight > 0 ? card.keyboardHeight + 12 : 16
             spacing: 10
             z: 1
 
@@ -472,7 +477,11 @@ Item {
             Item {
                 id: avatarStage
                 Layout.fillWidth: true
-                Layout.preferredHeight: 230
+                // The keyboard takes the stage area, so every chat control stays
+                // inside the card while the Operator types.
+                visible: !popup.kbOpen
+                Layout.preferredHeight: popup.kbOpen ? 0 : Math.min(210, Math.max(120, card.height * 0.32))
+                Layout.minimumHeight: popup.kbOpen ? 0 : 110
 
                 // Track pointer gaze over the avatar.
                 HoverHandler {
@@ -584,23 +593,67 @@ Item {
                 id: chatList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumHeight: 36
                 model: popChat
                 spacing: 6
                 clip: true
-                delegate: Rectangle {
+                // Swipe a message left to right to clear it, like the lock screen list.
+                delegate: Item {
+                    id: chatItem
                     width: ListView.view.width
                     height: Math.max(32, msgTxt.implicitHeight + 14)
-                    radius: 12
-                    color: model.me ? "#0f3526" : "#11202d"
-                    border.color: model.me ? "#1f6b4c" : "#22384c"
-                    Text {
-                        id: msgTxt
+                    property real dragX: 0
+
+                    Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 8
-                        text: model.body
-                        color: "#f2f7fc"
-                        font.pixelSize: 12
-                        wrapMode: Text.WordWrap
+                        radius: 12
+                        color: "#0f3d27"
+                        border.color: "#1f7a52"
+                        visible: chatItem.dragX > 2
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Clear"
+                            color: "#9fffca"
+                            font.pixelSize: 11
+                            font.bold: true
+                        }
+                    }
+                    Rectangle {
+                        width: parent.width
+                        height: parent.height
+                        x: chatItem.dragX
+                        radius: 12
+                        color: model.me ? "#0f3526" : "#11202d"
+                        border.color: model.me ? "#1f6b4c" : "#22384c"
+                        Text {
+                            id: msgTxt
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            text: model.body
+                            color: "#f2f7fc"
+                            font.pixelSize: 12
+                            wrapMode: Text.WordWrap
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        property real startX: 0
+                        property real startY: 0
+                        onPressed: function(mouse) { startX = mouse.x; startY = mouse.y; chatItem.dragX = 0 }
+                        onPositionChanged: function(mouse) {
+                            if (!pressed) return
+                            var dx = mouse.x - startX
+                            var dy = mouse.y - startY
+                            if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 0.6)
+                                chatItem.dragX = Math.max(0, dx)
+                        }
+                        onReleased: function(mouse) {
+                            if (chatItem.dragX > 72) popChat.remove(index)
+                            chatItem.dragX = 0
+                        }
+                        onCanceled: chatItem.dragX = 0
                     }
                 }
             }
@@ -663,13 +716,37 @@ Item {
                 }
             }
 
-            // Inline Prime Keyboard (Gboard-style) so the popup input is usable
-            // without leaving the assistant. Toggled by the ⌨ button above.
+            Text {
+                Layout.fillWidth: true
+                visible: !popup.kbOpen
+                horizontalAlignment: Text.AlignHCenter
+                text: "Tap 🎤 Listen and speak • ⌨ opens Prime Keyboard • Swipe a message right to clear it"
+                color: "#6b7f93"
+                font.pixelSize: 10
+            }
+        }
+
+        // Inline Prime Keyboard overlay, pinned inside the card so all keys stay
+        // reachable. Toggled by the ⌨ button above.
+        Rectangle {
+            id: popKeyboardHolder
+            visible: popup.kbOpen
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 6
+            height: card.keyboardHeight
+            radius: 20
+            color: "#181a1f"
+            border.color: "#2a2d34"
+            border.width: 1
+            z: 20
+            clip: true
+
             PrimeKeyboard {
                 id: popKeyboard
-                Layout.fillWidth: true
-                Layout.preferredHeight: popup.kbOpen ? 252 : 0
-                visible: popup.kbOpen
+                anchors.fill: parent
+                anchors.margins: 2
                 language: popup.voiceLang
                 operatorName: popup.operatorName
                 context: popInput.text
@@ -681,14 +758,6 @@ Item {
                 onEnterPressed: { popup.send(popInput.text); popup.kbOpen = false }
                 onCopyRequested: popInput.copy()
                 onPasteRequested: popInput.paste()
-            }
-
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: "Tap 🎤 Listen and speak • ⌨ opens Prime Keyboard • Swipe left or right to dismiss"
-                color: "#6b7f93"
-                font.pixelSize: 10
             }
         }
     }
