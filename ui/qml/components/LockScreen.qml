@@ -21,9 +21,8 @@ Rectangle {
     property string ownerMessage: ""
     property string clockStyle: "Minimal"
 
-    // Security credentials from Settings. After each boot the OS asks for one
-    // of them only when the Prime Operator set it up and the device supports it.
-    // The unlock panel shows only when a PIN or password is set up.
+    // Security credentials from Settings. The unlock pane appears any time the
+    // Prime Operator opens the lockscreen, only when a PIN, password, face, or fingerprint is set.
     property bool requireCredential: false
     property bool pinEnabled: false
     property string pinCode: ""
@@ -35,7 +34,9 @@ Rectangle {
     property string bioStatus: ""
     readonly property bool credentialRequired: requireCredential &&
         ((pinEnabled && pinCode.length > 0) ||
-         (passwordEnabled && passwordValue.length > 0))
+         (passwordEnabled && passwordValue.length > 0) ||
+         faceEnabled ||
+         fingerprintEnabled)
 
     function tryCredential(value) {
         var v = value !== undefined ? String(value) : ""

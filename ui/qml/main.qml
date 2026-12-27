@@ -155,10 +155,12 @@ ApplicationWindow {
     property bool securityLockOnBoot: true
     readonly property bool deviceFaceSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
     readonly property bool deviceFingerprintSupported: Qt.platform.os === "android" || Qt.platform.os === "ios"
-    // The unlock panel needs a PIN or password. Biometrics alone do not show it.
+    // The unlock panel appears any time the lockscreen is opened, only when a PIN, password, face, or fingerprint is set.
     function credentialActive() {
         return (securityPinEnabled && securityPin.length > 0) ||
-               (securityPasswordEnabled && securityPassword.length > 0)
+               (securityPasswordEnabled && securityPassword.length > 0) ||
+               (securityFaceEnabled && deviceFaceSupported) ||
+               (securityFingerprintEnabled && deviceFingerprintSupported)
     }
     property var firewallRequests: [
         { id: "fr1", app: "Web", host: "kernel.org", kind: "DNS", policy: "App network packet", status: "pending", time: "Now" }
@@ -1017,7 +1019,7 @@ ApplicationWindow {
         visible: root.locked
         aodOn: root.aodActive
         notifications: root.eventFeed
-        requireCredential: root.securityLockOnBoot && root.credentialActive()
+        requireCredential: root.locked && root.credentialActive()
         pinEnabled: root.securityPinEnabled && root.securityPin.length > 0
         pinCode: root.securityPin
         passwordEnabled: root.securityPasswordEnabled && root.securityPassword.length > 0
@@ -1112,6 +1114,7 @@ ApplicationWindow {
             root.locked = true
             root.aodActive = false
             bootAnim.start()
+            Qt.callLater(function() { bootAnim.markOsReady() })
         }
     }
 
@@ -1183,7 +1186,10 @@ ApplicationWindow {
         }
     }
 
-    Component.onCompleted: bootAnim.start()
+    Component.onCompleted: {
+        bootAnim.start()
+        Qt.callLater(function() { bootAnim.markOsReady() })
+    }
 
     Component {
         id: firewallComp
@@ -1231,6 +1237,7 @@ ApplicationWindow {
             onRebootRequested: {
                 root.locked = true
                 bootAnim.start()
+                Qt.callLater(function() { bootAnim.markOsReady() })
             }
             onPowerOffRequested: root.shutdownNow()
             onCloseRequested: root.closeOpenApp("terminal")

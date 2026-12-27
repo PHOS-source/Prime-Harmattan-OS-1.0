@@ -9,11 +9,13 @@ Rectangle {
     id: root
     color: "#202124"
 
-    property var tabs: [{ id: 1, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "" }]
+    property var tabs: [{ id: 1, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "", priv: false }]
     property int activeId: 1
     property int nextId: 2
     property bool menuOpen: false
     property bool showHistory: false
+    property bool readerMode: false
+    property int pageZoom: 100
     property var history: []
     property var bookmarks: [
         { name: "kernel.org", url: "https://kernel.org" },
@@ -24,6 +26,7 @@ Rectangle {
     property string pageHost: ""
     property string pageTitle: "New Tab"
     property bool pageOk: true
+    property bool pagePrivate: false
     property string pageMsg: ""
     property string pageBody: ""
 
@@ -87,6 +90,8 @@ Rectangle {
     function normalize(url) {
         var u = String(url || "").trim()
         if (u === "") return ""
+        if ((u.indexOf(" ") >= 0 || (u.indexOf(".") < 0 && u !== "localhost")) && !/^[a-z]+:\/\//i.test(u))
+            return "https://duckduckgo.com/html/?q=" + encodeURIComponent(u)
         if (!/^[a-z]+:\/\//i.test(u)) u = "https://" + u
         return u
     }
@@ -126,6 +131,7 @@ Rectangle {
         pageHost = tab.url ? hostOf(tab.url) : ""
         pageTitle = tab.title || "New Tab"
         pageOk = tab.ok !== false
+        pagePrivate = !!tab.priv
         pageMsg = tab.msg || ""
         pageBody = tab.bodyText || ""
     }
@@ -140,9 +146,9 @@ Rectangle {
         return tab !== null && tab.idx < tab.hist.length - 1
     }
 
-    function newTab(url) {
+    function newTab(url, priv) {
         var copy = tabs.slice()
-        var tab = { id: nextId, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "" }
+        var tab = { id: nextId, title: priv ? "Private Tab" : "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "", priv: !!priv }
         nextId = nextId + 1
         copy.push(tab)
         tabs = copy
@@ -155,7 +161,7 @@ Rectangle {
 
     function closeTab(id) {
         if (tabs.length <= 1) {
-            tabs = [{ id: nextId, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "" }]
+            tabs = [{ id: nextId, title: "New Tab", url: "", hist: [], idx: -1, ok: true, msg: "", priv: false }]
             nextId = nextId + 1
             activeId = tabs[0].id
         } else {
@@ -202,10 +208,12 @@ Rectangle {
                 loadPage(tab, full)
             }
         }
-        var hcopy = history.slice()
-        hcopy.unshift({ url: full, host: host, ok: r.ok, title: r.ok ? "Loaded via local Unbound" : "Blocked by Prime Firewall", time: Qt.formatTime(new Date(), "hh:mm") })
-        if (hcopy.length > 25) hcopy.pop()
-        history = hcopy
+        if (!tab || !tab.priv) {
+            var hcopy = history.slice()
+            hcopy.unshift({ url: full, host: host, ok: r.ok, title: r.ok ? "Loaded via local Unbound" : "Blocked by Prime Firewall", time: Qt.formatTime(new Date(), "hh:mm") })
+            if (hcopy.length > 25) hcopy.pop()
+            history = hcopy
+        }
         menuOpen = false
         showHistory = false
         syncPage()
@@ -259,13 +267,23 @@ Rectangle {
         syncPage()
     }
 
+    function isBookmarked(url) {
+        if (!url) return false
+        for (var i = 0; i < bookmarks.length; i++) {
+            if (bookmarks[i].url === url) return true
+        }
+        return false
+    }
+
     function bookmarkCurrent() {
         if (pageUrl === "") return
+        var copy = []
+        var removed = false
         for (var i = 0; i < bookmarks.length; i++) {
-            if (bookmarks[i].url === pageUrl) return
+            if (bookmarks[i].url === pageUrl) { removed = true; continue }
+            copy.push(bookmarks[i])
         }
-        var copy = bookmarks.slice()
-        copy.push({ name: pageHost, url: pageUrl })
+        if (!removed) copy.push({ name: pageHost, url: pageUrl })
         bookmarks = copy
     }
 
@@ -303,8 +321,8 @@ Rectangle {
                         width: Math.min(180, Math.max(110, tabText.implicitWidth + 54))
                         height: 32
                         radius: 8
-                        color: modelData.id === root.activeId ? "#35363a" : "#2b2c2f"
-                        border.color: modelData.id === root.activeId ? "#4a4d52" : "transparent"
+                        color: modelData.id === root.activeId ? (modelData.priv ? "#2d2342" : "#35363a") : (modelData.priv ? "#211a30" : "#2b2c2f")
+                        border.color: modelData.id === root.activeId ? (modelData.priv ? "#8e6bff" : "#4a4d52") : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -313,8 +331,8 @@ Rectangle {
                             spacing: 4
 
                             Text {
-                                text: modelData.url ? (modelData.ok === false ? "⚠" : "🌐") : "◎"
-                                color: "#9aa0a6"
+                                text: modelData.priv ? "🕶" : (modelData.url ? (modelData.ok === false ? "⚠" : "🌐") : "◎")
+                                color: modelData.priv ? "#c4a8ff" : "#9aa0a6"
                                 font.pixelSize: 10
                             }
                             Text {
@@ -424,7 +442,7 @@ Rectangle {
                     }
                 }
 
-                Button { text: "☆"; onClicked: root.bookmarkCurrent() }
+                Button { text: root.isBookmarked(root.pageUrl) ? "★" : "☆"; onClicked: root.bookmarkCurrent() }
                 Button { text: "⋮"; onClicked: root.menuOpen = !root.menuOpen }
             }
         }
@@ -529,15 +547,15 @@ Rectangle {
 
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Web"
-                    color: "#e8eaed"
+                    text: root.pagePrivate ? "Private Tab" : "Web"
+                    color: root.pagePrivate ? "#d0bcff" : "#e8eaed"
                     font.pixelSize: 34
                     font.weight: Font.Light
                 }
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Chrome-style browser • Zero telemetry • Local Unbound DNS"
-                    color: "#9aa0a6"
+                    text: root.pagePrivate ? "🕶 History is not saved • Zero telemetry • Local Unbound DNS" : "🛡 Prime Shield active • Zero telemetry • Local Unbound DNS"
+                    color: root.pagePrivate ? "#b69df8" : "#9aa0a6"
                     font.pixelSize: 11
                 }
 
@@ -669,19 +687,39 @@ Rectangle {
                     highlighted: true
                     onClicked: root.reload()
                 }
-                Text {
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: root.pageOk
+                    Button { text: "A−"; onClicked: root.pageZoom = Math.max(70, root.pageZoom - 10) }
+                    Button { text: "A+"; onClicked: root.pageZoom = Math.min(170, root.pageZoom + 10) }
+                    Text { text: root.pageZoom + "%"; color: "#9aa0a6"; font.pixelSize: 11; Layout.alignment: Qt.AlignVCenter }
+                    Button { text: root.readerMode ? "Standard" : "Reader"; onClicked: root.readerMode = !root.readerMode }
+                    Item { Layout.fillWidth: true }
+                }
+
+                Flickable {
                     visible: root.pageOk
                     Layout.fillWidth: true
-                    text: root.pageBody !== "" ? root.pageBody
-                          : (root.pageHost === "kernel.org"
-                          ? "The Linux Kernel Archives\n\nLinux mainline kernel in Prime Harmattan OS includes nftables, BBR, zRAM, Landlock and Android binderfs support."
-                          : (root.pageHost === "docs.prime.local" || root.pageHost === "prime.local"
-                             ? "Prime Harmattan OS\n\nWelcome, Prime Operator. This page is served from the local device. Prime Firewall keeps third-party trackers blocked."
-                             : root.pageHost + "\n\nPage loaded through local Unbound root DNS. Prime Firewall allowed this request."))
-                    color: "#c4c7c5"
-                    font.pixelSize: 12
-                    lineHeight: 1.5
-                    wrapMode: Text.WordWrap
+                    Layout.fillHeight: true
+                    contentWidth: width
+                    contentHeight: pageBodyText.implicitHeight + 12
+                    clip: true
+
+                    Text {
+                        id: pageBodyText
+                        width: parent.width
+                        text: root.pageBody !== "" ? root.pageBody
+                              : (root.pageHost === "kernel.org"
+                              ? "The Linux Kernel Archives\n\nLinux mainline kernel in Prime Harmattan OS includes nftables, BBR, zRAM, Landlock and Android binderfs support."
+                              : (root.pageHost === "docs.prime.local" || root.pageHost === "prime.local"
+                                 ? "Prime Harmattan OS\n\nWelcome, Prime Operator. This page is served from the local device. Prime Firewall keeps third-party trackers blocked."
+                                 : root.pageHost + "\n\nPage loaded through local Unbound root DNS. Prime Firewall allowed this request."))
+                        color: root.readerMode ? "#f1efe9" : "#c4c7c5"
+                        font.pixelSize: Math.round(12 * root.pageZoom / 100)
+                        lineHeight: root.readerMode ? 1.68 : 1.5
+                        wrapMode: Text.WordWrap
+                    }
                 }
                 Text {
                     visible: root.pageOk
@@ -691,7 +729,7 @@ Rectangle {
                     font.pixelSize: 10
                     wrapMode: Text.WordWrap
                 }
-                Item { Layout.fillHeight: true }
+                Item { visible: !root.pageOk; Layout.fillHeight: true }
             }
 
             // Menu
@@ -713,9 +751,10 @@ Rectangle {
                     anchors.margins: 6
                     spacing: 2
 
-                    Button { Layout.fillWidth: true; text: "＋ New tab"; onClicked: { root.menuOpen = false; root.newTab("") } }
+                    Button { Layout.fillWidth: true; text: "＋ New tab"; onClicked: { root.menuOpen = false; root.newTab("", false) } }
+                    Button { Layout.fillWidth: true; text: "🕶 New private tab"; onClicked: { root.menuOpen = false; root.newTab("", true) } }
                     Button { Layout.fillWidth: true; text: "🕘 History"; onClicked: { root.menuOpen = false; root.showHistory = true } }
-                    Button { Layout.fillWidth: true; text: "★ Bookmark this page"; onClicked: { root.menuOpen = false; root.bookmarkCurrent() } }
+                    Button { Layout.fillWidth: true; text: root.isBookmarked(root.pageUrl) ? "★ Remove bookmark" : "★ Bookmark this page"; onClicked: { root.menuOpen = false; root.bookmarkCurrent() } }
                     Button { Layout.fillWidth: true; text: "🗑 Clear history"; onClicked: { root.menuOpen = false; root.clearHistory() } }
                     Button { Layout.fillWidth: true; text: "✕ Close menu"; onClicked: root.menuOpen = false }
                 }

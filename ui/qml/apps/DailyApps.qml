@@ -2405,11 +2405,13 @@ Rectangle {
             spacing: 10
             property string query: ""
             property string category: "All"
+            property string mapLayer: "map" // "map" | "satellite" | "terrain"
             property real centerLat: 5.6037
             property real centerLon: -0.1870
             property int zoom: 13
             property string centerLabel: "Accra, Ghana"
             property var route: null
+            property var droppedPins: []
             property var places: [
                 { name: "Home", kind: "Offline map", dist: "0.4 km", eta: "6 min", lat: 5.6037, lon: -0.1870 },
                 { name: "Work", kind: "Offline map", dist: "6.8 km", eta: "18 min", lat: 5.6500, lon: -0.1660 },
@@ -2537,6 +2539,15 @@ Rectangle {
                 })
             }
             function removePlace(p) {
+                if (p.kind === "Dropped pin") {
+                    var pins = []
+                    for (var k = 0; k < droppedPins.length; k++) {
+                        if (droppedPins[k].name !== p.name) pins.push(droppedPins[k])
+                    }
+                    droppedPins = pins
+                    status = "Removed " + p.name
+                    return
+                }
                 var nm = String(p.name).replace(/\|/g, " ").slice(0, 80)
                 ipc.call("maps remove " + nm, function(data) {
                     if (data && data.ok) {
@@ -2569,20 +2580,28 @@ Rectangle {
                     else navMessage = (d && d.error) ? d.error : "Navigation voice needs primed."
                 }, 30000)
             }
+            function dropPinCenter() {
+                var copy = droppedPins.slice()
+                var num = copy.length + 1
+                copy.unshift({ name: "Pin #" + num + " (" + centerLat.toFixed(4) + ", " + centerLon.toFixed(4) + ")", kind: "Dropped pin", dist: "", eta: "", lat: centerLat, lon: centerLon })
+                droppedPins = copy
+                status = "Dropped pin at " + centerLat.toFixed(4) + ", " + centerLon.toFixed(4)
+            }
             function makeRoute(p) {
                 var dLat = (p.lat - 5.6037) * Math.PI / 180
                 var dLon = (p.lon + 0.1870) * Math.PI / 180
                 var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(5.6037 * Math.PI / 180) * Math.cos(p.lat * Math.PI / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
                 var km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
                 var distTxt = km < 1 ? Math.round(km * 1000) + " m" : km.toFixed(1) + " km"
-                route = { name: p.name, dist: distTxt, eta: Math.max(1, Math.round(km / 28 * 60)) + " min drive • " + Math.max(1, Math.round(km / 5 * 60)) + " min walk" }
+                route = { name: p.name, dist: distTxt, eta: Math.max(1, Math.round(km / 28 * 60)) + " min drive • " + Math.max(1, Math.round(km / 14 * 60)) + " min bike • " + Math.max(1, Math.round(km / 5 * 60)) + " min walk" }
                 panTo(p.lat, p.lon, p.name, 15)
             }
             function filtered() {
                 var out = []
                 var q = query.toLowerCase().trim()
-                var base = (q !== "" && results.length > 0) ? results : places
+                var base = (q !== "" && results.length > 0) ? results : droppedPins.concat(places)
                 for (var i = 0; i < base.length; i++) {
+                    if (category === "Saved" && base[i].kind !== "Saved place" && base[i].kind !== "Offline map" && base[i].kind !== "Dropped pin") continue
                     if (q === "" || base[i].name.toLowerCase().indexOf(q) >= 0) out.push(base[i])
                 }
                 return out
@@ -2639,12 +2658,28 @@ Rectangle {
                             mapRoot.results = []
                             if (modelData !== "All" && modelData !== "Saved") {
                                 mapRoot.query = modelData
+                                mapRoot.search()
                             } else if (modelData === "All" || modelData === "Saved") {
                                 mapRoot.query = ""
                             }
                         }
                     }
                 }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: [{ id: "map", label: "🗺 Street" }, { id: "satellite", label: "🛰 Satellite" }, { id: "terrain", label: "⛰ Terrain" }]
+                    Button {
+                        text: modelData.label
+                        highlighted: mapRoot.mapLayer === modelData.id
+                        onClicked: mapRoot.mapLayer = modelData.id
+                    }
+                }
+                Button { text: "📍 Drop pin"; onClicked: mapRoot.dropPinCenter() }
+                Item { Layout.fillWidth: true }
             }
 
                 Rectangle {
@@ -2676,6 +2711,10 @@ Rectangle {
                             var tx = Math.floor((mapRoot.centerLon + 180) / 360 * n)
                             var latRad = mapRoot.centerLat * Math.PI / 180
                             var ty = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n)
+                            if (mapRoot.mapLayer === "satellite")
+                                return "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" + mapRoot.zoom + "/" + ty + "/" + tx
+                            if (mapRoot.mapLayer === "terrain")
+                                return "https://tile.opentopomap.org/" + mapRoot.zoom + "/" + tx + "/" + ty + ".png"
                             return "https://tile.openstreetmap.org/" + mapRoot.zoom + "/" + tx + "/" + ty + ".png"
                         }
                     }
@@ -2720,7 +2759,7 @@ Rectangle {
                     height: 22
                     radius: 6
                     color: "#03080eb8"
-                    Text { id: mapTag; anchors.centerIn: parent; text: "© OpenStreetMap • " + mapRoot.centerLabel + " • z" + mapRoot.zoom; color: "#d6e9f8"; font.pixelSize: 10 }
+                    Text { id: mapTag; anchors.centerIn: parent; text: (mapRoot.mapLayer === "satellite" ? "🛰 Satellite" : mapRoot.mapLayer === "terrain" ? "⛰ Terrain" : "© OpenStreetMap") + " • " + mapRoot.centerLabel + " (" + mapRoot.centerLat.toFixed(4) + ", " + mapRoot.centerLon.toFixed(4) + ") • z" + mapRoot.zoom; color: "#d6e9f8"; font.pixelSize: 10 }
                 }
                 Column {
                     anchors.right: parent.right
@@ -2818,7 +2857,7 @@ Rectangle {
                         Button { text: "Go"; onClicked: mapRoot.panTo(modelData.lat, modelData.lon, modelData.name, 15) }
                         Button { text: "Route"; highlighted: true; onClicked: mapRoot.makeRoute(modelData) }
                         Button { text: "Save"; visible: modelData.kind.indexOf("OpenStreetMap") === 0; onClicked: mapRoot.savePlace(modelData) }
-                        Button { text: "Remove"; visible: modelData.kind === "Saved place"; onClicked: mapRoot.removePlace(modelData) }
+                        Button { text: "Remove"; visible: modelData.kind === "Saved place" || modelData.kind === "Dropped pin"; onClicked: mapRoot.removePlace(modelData) }
                         Button { text: "OS Maps"; onClicked: Qt.openUrlExternally("geo:" + modelData.lat + "," + modelData.lon + "?q=" + encodeURIComponent(modelData.name)) }
                     }
                 }
