@@ -252,7 +252,7 @@ Rectangle {
     property string lockClockStyle: "Minimal"
     property string notifPrivacy: "Show all"
     property int autoLockSec: 120
-    property string wallpaperId: "harmattan-bokeh"
+    property string wallpaperId: "dark-harmattan"
     property string lockWallpaperId: "aurora-night"
     property bool nfcOn: false
     property bool nfcLockPayment: true
@@ -986,6 +986,7 @@ Rectangle {
                         Layout.fillWidth: true; spacing: 8
                         Repeater {
                             model: [
+                                { id: "dark-harmattan", name: "Dark Harmattan", img: "dark-harmattan" },
                                 { id: "harmattan-bokeh", name: "Harmattan Bokeh", img: "harmattan-bokeh" },
                                 { id: "midnight-ocean", name: "Midnight Ocean", img: "midnight-ocean" },
                                 { id: "aurora-night", name: "Aurora Night", img: "aurora-night" },
@@ -1096,6 +1097,7 @@ Rectangle {
                         Repeater {
                             model: [
                                 { id: "", name: "Same as Home" },
+                                { id: "dark-harmattan", name: "Dark Harmattan" },
                                 { id: "harmattan-bokeh", name: "Harmattan Bokeh" },
                                 { id: "midnight-ocean", name: "Midnight Ocean" },
                                 { id: "forest-dusk", name: "Forest Dusk" },
@@ -1176,7 +1178,7 @@ Rectangle {
                             }
                         }
                     }
-                    Text { text: "Gesture Guide:\n• Swipe left/right inside an app → Open Applications\n• Swipe left/right on bottom bar → Switch open apps\n• Touch & hold green neon notch → Prime Assistant (speaks aloud)\n• Swipe down from top edge → Harmattan Status Menu\n• Swipe down to close Harmattan Status Menu when it is open"; color: HarmattanTheme.textSecondary; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                    Text { text: "Gesture Guide:\n• Swipe left/right inside an app → Open Applications\n• Swipe left/right on bottom bar → Switch open apps\n• Touch & hold green neon notch → Prime Assistant (speaks aloud)\n• Swipe down from top edge → Harmattan Status Menu\n• Swipe left/right at any edge of the screen → Switch panes"; color: HarmattanTheme.textSecondary; font.pixelSize: 12; lineHeight: 1.5; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                     Button { text: "Show first-boot tutorial again"; onClicked: root.tutorialRequested() }
                 }
 

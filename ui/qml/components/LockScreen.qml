@@ -64,7 +64,6 @@ Rectangle {
     signal unlocked()
     signal aodChanged(bool on)
     signal notificationDismissed(int index)
-    signal emergencyCallRequested()
 
     Timer { id: bioTimer; interval: 900; repeat: false; onTriggered: { root.bioStatus = ""; root.unlocked() } }
 
@@ -79,16 +78,11 @@ Rectangle {
         }
     }
 
-    // Lock screen background: selected wallpaper or the Harmattan night gradient.
+    // Lock screen background: selected wallpaper or the Harmattan color fallback.
     Rectangle {
         anchors.fill: parent
         visible: !root.aodOn
         color: root.wallpaperColor
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#0b2239" }
-            GradientStop { position: 0.55; color: "#05101c" }
-            GradientStop { position: 1.0; color: "#010306" }
-        }
         Image {
             anchors.fill: parent
             source: root.wallpaperSource
@@ -96,15 +90,15 @@ Rectangle {
             smooth: true
             mipmap: true
             asynchronous: true
-            visible: status === Image.Ready
+            visible: root.wallpaperSource !== "" && status === Image.Ready
         }
         // Subtle Prime Harmattan brand glow over the wallpaper.
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: "#1f00ff66" }
+                GradientStop { position: 0.0; color: "#1400ff66" }
                 GradientStop { position: 0.45; color: "#00000000" }
-                GradientStop { position: 1.0; color: "#1f00aaff" }
+                GradientStop { position: 1.0; color: "#1400aaff" }
             }
         }
     }
@@ -117,7 +111,7 @@ Rectangle {
         anchors.leftMargin: 28
         anchors.rightMargin: 28
         anchors.topMargin: 28
-        // Reserve room for the unlock panel or the Emergency Call button.
+        // Reserve room for the unlock panel.
         anchors.bottomMargin: root.credentialRequired ? 246 : 84
         spacing: 6
 
@@ -311,7 +305,7 @@ Rectangle {
     }
 
     // ---- Lock credential panel: PIN, password, face unlock, fingerprint ----
-    // The Emergency Call button sits in this panel too, so an emergency number
+    // An emergency number
     // can be dialed without unlocking the device.
     Rectangle {
         id: credPanel
@@ -393,55 +387,10 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
-            Button {
-                Layout.fillWidth: true
-                text: "🚨 Emergency Call"
-                onClicked: root.emergencyCallRequested()
-                background: Rectangle {
-                    radius: 12
-                    color: parent.down ? "#4d2024" : "#2e1418"
-                    border.color: "#d05757"
-                    border.width: 1
-                }
-                contentItem: Text {
-                    text: parent.text
-                    color: "#ffb3b3"
-                    font.pixelSize: 13
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-            }
         }
     }
 
-    // Standalone Emergency Call button. It shows on the lock screen even when
-    // the Operator did not set a PIN or password, so the unlock panel stays hidden.
-    Button {
-        visible: !root.aodOn && !root.credentialRequired
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 18
-        z: 10
-        text: "🚨 Emergency Call"
-        onClicked: root.emergencyCallRequested()
-        background: Rectangle {
-            radius: 999
-            color: parent.down ? "#4d2024" : "#2e1418"
-            border.color: "#d05757"
-            border.width: 1
-        }
-        contentItem: Text {
-            text: parent.text
-            color: "#ffb3b3"
-            font.pixelSize: 13
-            font.bold: true
-            leftPadding: 22
-            rightPadding: 22
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-    }
+
 
     // ---- AOD view: dim clock, date and notification dots ----
     Column {
@@ -478,23 +427,35 @@ Rectangle {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: "AOD • tap to wake"
+            text: "AOD • double-tap to wake"
             color: "#3d5064"
             font.pixelSize: 11
         }
     }
 
-    // Swipe up, left or right to unlock in lock mode. Tap to wake from AOD.
+    // Swipe up, left or right to unlock in lock mode. Double-tap to wake from AOD.
     MouseArea {
         anchors.fill: parent
-        z: -1
+        z: root.aodOn ? 50 : -1
         property real startX: 0
         property real startY: 0
+        property real lastTapTime: 0
+        property real lastTapX: 0
+        property real lastTapY: 0
         onPressed: function(mouse) { startX = mouse.x; startY = mouse.y }
         onReleased: function(mouse) {
             if (root.aodOn) {
-                root.aodOn = false
-                root.aodChanged(false)
+                var now = Date.now()
+                var dist = Math.hypot(mouse.x - lastTapX, mouse.y - lastTapY)
+                if (now - lastTapTime <= 380 && dist < 36) {
+                    lastTapTime = 0
+                    root.aodOn = false
+                    root.aodChanged(false)
+                } else {
+                    lastTapTime = now
+                    lastTapX = mouse.x
+                    lastTapY = mouse.y
+                }
                 return
             }
             if (root.credentialRequired) return

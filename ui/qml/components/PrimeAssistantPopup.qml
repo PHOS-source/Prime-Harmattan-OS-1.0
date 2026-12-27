@@ -438,7 +438,7 @@ Item {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
             anchors.topMargin: 16
-            anchors.bottomMargin: card.keyboardHeight > 0 ? card.keyboardHeight + 12 : 16
+            anchors.bottomMargin: card.keyboardHeight > 0 ? card.keyboardHeight + 40 : 16
             spacing: 10
             z: 1
 
@@ -694,7 +694,8 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
                 Button {
-                    text: "⌨"
+                    id: popPrimeKbBtn
+                    text: popup.kbOpen ? "⌨ Hide Keyboard" : "⌨ Prime Keyboard"
                     highlighted: popup.kbOpen
                     onClicked: {
                         popup.kbOpen = !popup.kbOpen

@@ -1633,150 +1633,196 @@ Rectangle {
                 onTriggered: camRoot.recSec += 1
             }
 
-            ColumnLayout {
+            // Android 17 (Material 3 Expressive) Camera UI
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                radius: 26
+                color: "#111318"
+                border.color: "#252932"
+                border.width: 1
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 250
-                    radius: 20
-                    color: "#04070b"
-                    border.color: "#263a4f"
-                    clip: true
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: 1
-                        radius: 19
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: camRoot.front ? "#2563eb" : (camRoot.shots % 2 === 0 ? "#0b4f8a" : "#0f766e") }
-                            GradientStop { position: 1.0; color: "#06182c" }
-                        }
-                    }
-                    VideoOutput {
-                        id: camVideoOut
-                        anchors.fill: parent
-                        fillMode: VideoOutput.PreserveAspectCrop
-                        visible: camDevs.videoInputs.length > 0
-                    }
-                    Rectangle { visible: camRoot.grid; x: parent.width / 3; y: 0; width: 1; height: parent.height; color: "#ffffff30" }
-                    Rectangle { visible: camRoot.grid; x: parent.width * 2 / 3; y: 0; width: 1; height: parent.height; color: "#ffffff30" }
-                    Rectangle { visible: camRoot.grid; y: parent.height / 3; x: 0; height: 1; width: parent.width; color: "#ffffff30" }
-                    Rectangle { visible: camRoot.grid; y: parent.height * 2 / 3; x: 0; height: 1; width: parent.width; color: "#ffffff30" }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.margins: 10
-                        width: topLabel.implicitWidth + 16
-                        height: 22
-                        radius: 11
-                        color: "#00000070"
-                        Text { id: topLabel; anchors.centerIn: parent; text: (camRoot.front ? "FRONT" : "BACK") + " CAMERA • " + camRoot.mode.toUpperCase(); color: "#ffffff"; font.pixelSize: 10; font.bold: true }
-                    }
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 10
-                        width: topRight.implicitWidth + 16
-                        height: 22
-                        radius: 11
-                        color: "#00000070"
-                        Text { id: topRight; anchors.centerIn: parent; text: camRoot.cameraMP + "MP • " + (camRoot.isVideoMode() ? "REC • " + ("0" + Math.floor(camRoot.recSec / 60)).slice(-2) + ":" + ("0" + (camRoot.recSec % 60)).slice(-2) : "Zero EXIF") + (camRoot.flash ? " • FLASH" : ""); color: camRoot.recording ? "#ff5252" : "#e6eef7"; font.pixelSize: 10 }
-                    }
-                    Rectangle {
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 10
-                        width: bottomLabel.implicitWidth + 16
-                        height: 22
-                        radius: 11
-                        color: "#00000070"
-                        Text { id: bottomLabel; anchors.centerIn: parent; text: Qt.formatTime(new Date(), "hh:mm") + " • " + camRoot.cameraMP + "MP " + camRoot.mode + " • " + camRoot.shots + " media"; color: "#e6eef7"; font.pixelSize: 10 }
-                    }
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 46
-                        height: 46
-                        radius: 23
-                        color: "transparent"
-                        border.color: "#ffffff88"
-                        border.width: 2
-                    }
-                }
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 10
 
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 6
-                    Repeater {
-                        model: ["Photo", "Portrait", "Night", "HDR", "Video", "Slow motion"]
-                        Rectangle {
-                            width: 78; height: 36; radius: 18
-                            color: camRoot.mode === modelData ? "#ffffff" : "#00000000"
-                            Text { anchors.centerIn: parent; text: modelData.toUpperCase(); color: camRoot.mode === modelData ? "#0b1220" : "#c4c7c5"; font.pixelSize: 9; font.bold: true }
-                            MouseArea { anchors.fill: parent; onClicked: camRoot.applyMode(modelData) }
-                        }
-                    }
-                }
-
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: 14
+                    // Top Material 3 quick-settings pill bar
                     Rectangle {
-                        width: 44
+                        Layout.fillWidth: true
                         height: 44
                         radius: 22
-                        color: camRoot.flash ? "#0b2a3d" : "#101a25"
-                        border.color: camRoot.flash ? HarmattanTheme.accentCyan : "#2a3d52"
-                        Text { anchors.centerIn: parent; text: "⚡"; color: HarmattanTheme.textPrimary; font.pixelSize: 16 }
-                        MouseArea { anchors.fill: parent; onClicked: camRoot.flash = !camRoot.flash }
-                    }
-                    Rectangle {
-                        width: 44
-                        height: 44
-                        radius: 22
-                        color: camRoot.front ? "#0b2a3d" : "#101a25"
-                        border.color: camRoot.front ? HarmattanTheme.accentCyan : "#2a3d52"
-                        Text { anchors.centerIn: parent; text: "⇄"; color: HarmattanTheme.textPrimary; font.pixelSize: 16 }
-                        MouseArea { anchors.fill: parent; onClicked: camRoot.front = !camRoot.front }
-                    }
-                    Rectangle {
-                        width: 76
-                        height: 76
-                        radius: 38
-                        color: "transparent"
-                        border.color: camRoot.recording ? "#ff5252" : "#ffffff"
-                        border.width: 4
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: camRoot.recording ? 30 : 60
-                            height: camRoot.recording ? 30 : 60
-                            radius: camRoot.recording ? 8 : 30
-                            color: camRoot.isVideoMode() ? "#ff5252" : "#ffffff"
-                        }
-                        MouseArea {
+                        color: "#1d2026"
+                        RowLayout {
                             anchors.fill: parent
-                            onClicked: camRoot.shutter()
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            Rectangle {
+                                width: 32; height: 32; radius: 16
+                                color: camRoot.flash ? "#004a77" : "#282b33"
+                                Text { anchors.centerIn: parent; text: "⚡"; color: camRoot.flash ? "#c2e7ff" : "#e2e2e6"; font.pixelSize: 14 }
+                                MouseArea { anchors.fill: parent; onClicked: camRoot.flash = !camRoot.flash }
+                            }
+                            Rectangle {
+                                width: 52; height: 32; radius: 16
+                                color: camRoot.timerSec > 0 ? "#004a77" : "#282b33"
+                                Text { anchors.centerIn: parent; text: camRoot.timerSec === 0 ? "⏱ Off" : ("⏱ " + camRoot.timerSec + "s"); color: camRoot.timerSec > 0 ? "#c2e7ff" : "#e2e2e6"; font.pixelSize: 11; font.bold: true }
+                                MouseArea { anchors.fill: parent; onClicked: camRoot.timerSec = camRoot.timerSec === 0 ? 3 : (camRoot.timerSec === 3 ? 10 : 0) }
+                            }
+                            Rectangle {
+                                width: 44; height: 32; radius: 16
+                                color: "#282b33"
+                                Text { anchors.centerIn: parent; text: camRoot.aspectRatio; color: "#e2e2e6"; font.pixelSize: 11; font.bold: true }
+                                MouseArea { anchors.fill: parent; onClicked: camRoot.aspectRatio = camRoot.aspectRatio === "4:3" ? "16:9" : (camRoot.aspectRatio === "16:9" ? "1:1" : "4:3") }
+                            }
+                            Rectangle {
+                                width: 32; height: 32; radius: 16
+                                color: camRoot.grid ? "#004a77" : "#282b33"
+                                Text { anchors.centerIn: parent; text: "▦"; color: camRoot.grid ? "#c2e7ff" : "#e2e2e6"; font.pixelSize: 14 }
+                                MouseArea { anchors.fill: parent; onClicked: camRoot.grid = !camRoot.grid }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                implicitWidth: camTopStatus.implicitWidth + 18; height: 28; radius: 14
+                                color: camRoot.recording ? "#601410" : "#282b33"
+                                Text {
+                                    id: camTopStatus
+                                    anchors.centerIn: parent
+                                    text: camRoot.cameraMP + "MP • " + (camRoot.isVideoMode() ? (camRoot.recording ? "REC " + ("0" + Math.floor(camRoot.recSec / 60)).slice(-2) + ":" + ("0" + (camRoot.recSec % 60)).slice(-2) : "VIDEO") : "ZERO EXIF")
+                                    color: camRoot.recording ? "#f9dedc" : "#a8c7fa"
+                                    font.pixelSize: 10
+                                    font.bold: true
+                                }
+                            }
                         }
                     }
+
+                    // Expressive rounded viewfinder
                     Rectangle {
-                        width: 44
-                        height: 44
-                        radius: 22
-                        color: camRoot.grid ? "#0b2a3d" : "#101a25"
-                        border.color: camRoot.grid ? HarmattanTheme.accentCyan : "#2a3d52"
-                        Text { anchors.centerIn: parent; text: "▦"; color: HarmattanTheme.textPrimary; font.pixelSize: 16 }
-                        MouseArea { anchors.fill: parent; onClicked: camRoot.grid = !camRoot.grid }
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: 220
+                        radius: 28
+                        color: "#04070b"
+                        border.color: "#2a2f3a"
+                        clip: true
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            radius: 27
+                            gradient: Gradient {
+                                GradientStop { position: 0.0; color: camRoot.front ? "#1b3a6e" : (camRoot.shots % 2 === 0 ? "#093052" : "#0b4640") }
+                                GradientStop { position: 1.0; color: "#050c16" }
+                            }
+                        }
+                        VideoOutput {
+                            id: camVideoOut
+                            anchors.fill: parent
+                            fillMode: VideoOutput.PreserveAspectCrop
+                            visible: camDevs.videoInputs.length > 0
+                        }
+                        Rectangle { visible: camRoot.grid; x: parent.width / 3; y: 0; width: 1; height: parent.height; color: "#ffffff26" }
+                        Rectangle { visible: camRoot.grid; x: parent.width * 2 / 3; y: 0; width: 1; height: parent.height; color: "#ffffff26" }
+                        Rectangle { visible: camRoot.grid; y: parent.height / 3; x: 0; height: 1; width: parent.width; color: "#ffffff26" }
+                        Rectangle { visible: camRoot.grid; y: parent.height * 2 / 3; x: 0; height: 1; width: parent.width; color: "#ffffff26" }
+                        Rectangle {
+                            anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 12
+                            width: topLabel.implicitWidth + 16; height: 24; radius: 12; color: "#88111318"
+                            Text { id: topLabel; anchors.centerIn: parent; text: (camRoot.front ? "FRONT" : "BACK") + " • " + camRoot.mode.toUpperCase(); color: "#e2e2e6"; font.pixelSize: 10; font.bold: true }
+                        }
+                        Rectangle {
+                            anchors.centerIn: parent; width: 52; height: 52; radius: 26
+                            color: "transparent"; border.color: "#a8c7fa88"; border.width: 2
+                        }
+                        // Floating Android 17 lens zoom pill
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 12
+                            width: zoomRow.implicitWidth + 12
+                            height: 32
+                            radius: 16
+                            color: "#cc1d2026"
+                            Row {
+                                id: zoomRow
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Repeater {
+                                    model: [1.0, 1.5, 2.0]
+                                    Rectangle {
+                                        width: 38; height: 24; radius: 12
+                                        color: Math.abs(camRoot.zoomLevel - modelData) < 0.05 ? "#a8c7fa" : "transparent"
+                                        Text { anchors.centerIn: parent; text: modelData.toFixed(1) + "×"; color: Math.abs(camRoot.zoomLevel - modelData) < 0.05 ? "#062e6f" : "#e2e2e6"; font.pixelSize: 11; font.bold: true }
+                                        MouseArea { anchors.fill: parent; onClicked: camRoot.zoomLevel = modelData }
+                                    }
+                                }
+                            }
+                        }
                     }
-                    Button { text: "Zoom " + camRoot.zoomLevel.toFixed(1) + "×"; onClicked: camRoot.zoomLevel = camRoot.zoomLevel >= 2.0 ? 1.0 : camRoot.zoomLevel + 0.5 }
-                    Button { text: camRoot.aspectRatio; onClicked: camRoot.aspectRatio = camRoot.aspectRatio === "4:3" ? "16:9" : (camRoot.aspectRatio === "16:9" ? "1:1" : "4:3") }
-                    Button { text: "Timer " + (camRoot.timerSec === 0 ? "Off" : camRoot.timerSec + "s"); onClicked: camRoot.timerSec = camRoot.timerSec === 0 ? 3 : (camRoot.timerSec === 3 ? 10 : 0) }
-                }
-                Text {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: (camRoot.isVideoMode() ? (camRoot.recording ? "Recording video..." : "Tap the shutter to record video") : "Take Photo") + " • " + camRoot.mode + " • " + camRoot.aspectRatio + " • " + camRoot.cameraMP + "MP" + (camDevs.videoInputs.length > 0 ? " • LIVE" : "") + (camRoot.modeNote !== "" ? " • " + camRoot.modeNote : "")
-                    color: HarmattanTheme.textMuted
-                    font.pixelSize: 11
+
+                    // Material 3 Expressive mode selector strip
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 6
+                        Repeater {
+                            model: ["Photo", "Portrait", "Night", "HDR", "Video", "Slow motion"]
+                            Rectangle {
+                                implicitWidth: modeTxt.implicitWidth + 20; height: 34; radius: 17
+                                color: camRoot.mode === modelData ? "#004a77" : "#1d2026"
+                                Text { id: modeTxt; anchors.centerIn: parent; text: modelData; color: camRoot.mode === modelData ? "#c2e7ff" : "#c4c7c5"; font.pixelSize: 11; font.bold: camRoot.mode === modelData }
+                                MouseArea { anchors.fill: parent; onClicked: camRoot.applyMode(modelData) }
+                            }
+                        }
+                    }
+
+                    // Bottom Android 17 shutter dock: thumbnail | shutter | flip
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 16
+                        Layout.rightMargin: 16
+                        spacing: 18
+
+                        Rectangle {
+                            width: 48; height: 48; radius: 24
+                            color: camRoot.lastCol
+                            border.color: "#444746"; border.width: 2
+                            Text { anchors.centerIn: parent; text: camRoot.shots > 0 ? "▣" : "○"; color: "#ffffff"; font.pixelSize: 18 }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            width: 78; height: 78; radius: 39
+                            color: "#1d2026"
+                            border.color: camRoot.recording ? "#f2b8b5" : "#e2e2e6"
+                            border.width: 4
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: camRoot.recording ? 28 : 62
+                                height: camRoot.recording ? 28 : 62
+                                radius: camRoot.recording ? 8 : 31
+                                color: camRoot.isVideoMode() ? "#e46962" : "#ffffff"
+                            }
+                            MouseArea { anchors.fill: parent; onClicked: camRoot.shutter() }
+                        }
+
+                        Item { Layout.fillWidth: true }
+
+                        Rectangle {
+                            width: 48; height: 48; radius: 24
+                            color: camRoot.front ? "#004a77" : "#282b33"
+                            Text { anchors.centerIn: parent; text: "⇄"; color: camRoot.front ? "#c2e7ff" : "#e2e2e6"; font.pixelSize: 18; font.bold: true }
+                            MouseArea { anchors.fill: parent; onClicked: camRoot.front = !camRoot.front }
+                        }
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: camRoot.lastTitle + " • " + camRoot.shots + " captured" + (camRoot.modeNote !== "" ? " • " + camRoot.modeNote : "")
+                        color: "#8e918f"
+                        font.pixelSize: 11
+                    }
                 }
             }
 
@@ -2159,16 +2205,29 @@ Rectangle {
                 }, 180000)
             }
 
-            HaHead { title: "Gallery"; subtitle: galRoot.photos.length + " photos and videos • stored on this device"; glyph: "▧"; tint: "#991a54" }
-
-            RowLayout {
-                visible: galRoot.selected < 0
+            // Android 17 (Material 3 Expressive) Gallery / Photos header & toolbar
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 8
-                Button { text: "Auto-tag photos"; highlighted: true; onClicked: galRoot.scanTags() }
-                Button { text: "Cloud sync"; onClicked: galRoot.syncCloud() }
-                Text { Layout.fillWidth: true; visible: galRoot.scanStatus !== ""; text: galRoot.scanStatus; color: HarmattanTheme.accentCyan; font.pixelSize: 11; wrapMode: Text.WordWrap }
+                height: 58
+                radius: 22
+                color: "#1b1f27"
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 16
+                    anchors.rightMargin: 12
+                    spacing: 10
+                    Column {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text { text: "Photos"; color: "#e2e2e6"; font.pixelSize: 20; font.weight: Font.DemiBold }
+                        Text { text: galRoot.photos.length + " items • Zero-EXIF local library"; color: "#8e918f"; font.pixelSize: 11 }
+                    }
+                    Button { visible: galRoot.selected < 0; text: "Auto-tag"; onClicked: galRoot.scanTags() }
+                    Button { visible: galRoot.selected < 0; text: "Sync"; onClicked: galRoot.syncCloud() }
+                    Button { visible: galRoot.selected < 0; text: "+ Import"; highlighted: true; onClicked: galImportDialog.open() }
+                }
             }
+            Text { Layout.fillWidth: true; visible: galRoot.selected < 0 && galRoot.scanStatus !== ""; text: galRoot.scanStatus; color: "#a8c7fa"; font.pixelSize: 11; wrapMode: Text.WordWrap }
 
             // Viewer
             ColumnLayout {
@@ -2280,45 +2339,53 @@ Rectangle {
                 RowLayout {
                     spacing: 6
                     Repeater {
-                        model: [ { k: "all", l: "All Photos" }, { k: "camera", l: "Camera" }, { k: "videos", l: "Videos" }, { k: "screenshots", l: "Screenshots" }, { k: "fav", l: "Favorites ♥" } ]
-                        Button {
-                            text: modelData.l
-                            highlighted: galRoot.tab === modelData.k
-                            onClicked: galRoot.tab = modelData.k
+                        model: [ { k: "all", l: "Photos" }, { k: "camera", l: "Camera" }, { k: "videos", l: "Videos" }, { k: "screenshots", l: "Screenshots" }, { k: "fav", l: "Favorites ♥" } ]
+                        Rectangle {
+                            implicitWidth: tabLbl.implicitWidth + 24; height: 34; radius: 17
+                            color: galRoot.tab === modelData.k ? "#004a77" : "#1d2026"
+                            Text { id: tabLbl; anchors.centerIn: parent; text: modelData.l; color: galRoot.tab === modelData.k ? "#c2e7ff" : "#c4c7c5"; font.pixelSize: 12; font.bold: galRoot.tab === modelData.k }
+                            MouseArea { anchors.fill: parent; onClicked: galRoot.tab = modelData.k }
                         }
                     }
                     Item { Layout.fillWidth: true }
-                    Button { text: "+ Import Device Media"; highlighted: true; onClicked: galImportDialog.open() }
-                    Text { text: galRoot.shownPhotos().length + " items"; color: HarmattanTheme.textMuted; font.pixelSize: 11 }
+                    Text { text: galRoot.shownPhotos().length + " items"; color: "#8e918f"; font.pixelSize: 11 }
                 }
                 GridView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
-                    cellWidth: 160
-                    cellHeight: 132
+                    cellWidth: 164
+                    cellHeight: 140
                     model: galRoot.shownPhotos()
                     delegate: Rectangle {
-                        width: 150
-                        height: 122
-                        radius: 14
+                        width: 154
+                        height: 130
+                        radius: 20
+                        clip: true
                         color: galRoot.photos[modelData].col
-                        border.color: HarmattanTheme.borderSubtle
-                        Text {
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.margins: 8
-                            text: galRoot.photos[modelData].video ? "▶" : (galRoot.photos[modelData].fav ? "♥" : "")
-                            color: galRoot.photos[modelData].video ? "#ffffff" : "#ff9ac2"
-                            font.pixelSize: 13
+                        border.color: "#2c313c"
+                        Rectangle {
+                            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom; height: 48
+                            gradient: Gradient { GradientStop { position: 0.0; color: "transparent" } GradientStop { position: 1.0; color: "#cc0b0e14" } }
+                        }
+                        Rectangle {
+                            visible: galRoot.photos[modelData].video || galRoot.photos[modelData].fav
+                            anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 8
+                            width: 26; height: 26; radius: 13; color: "#99111318"
+                            Text {
+                                anchors.centerIn: parent
+                                text: galRoot.photos[modelData].video ? "▶" : "♥"
+                                color: galRoot.photos[modelData].video ? "#ffffff" : "#ffb4ab"
+                                font.pixelSize: 12
+                            }
                         }
                         Text {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            anchors.margins: 9
+                            anchors.margins: 10
                             text: galRoot.photos[modelData].title
-                            color: "#ffffff"
+                            color: "#f2f4f8"
                             font.pixelSize: 11
                             font.bold: true
                             elide: Text.ElideRight

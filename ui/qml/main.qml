@@ -31,6 +31,7 @@ ApplicationWindow {
             ? ((new Date().getHours() >= 19 || new Date().getHours() < 7) ? HarmattanTheme.bgPrimary : "#f0f4f8")
             : HarmattanTheme.bgPrimary)
     function wallpaperColor(id) {
+        if (id === "dark-harmattan") return "#04070d"
         if (id === "midnight-ocean") return "#061a2e"
         if (id === "forest-dusk") return "#0a1f14"
         if (id === "obsidian-grid") return "#0d0d12"
@@ -38,11 +39,11 @@ ApplicationWindow {
         if (id === "aurora-night") return "#0a0f2a"
         if (id === "solar-dawn") return "#2a1a0a"
         if (id === "spectrum") return "#0a2f78"
-        return "#051426"
+        return "#04070d"
     }
-    // Real wallpaper images (including Spectrum) layered over the color fallback.
+    // Real wallpaper images (including Dark Harmattan and Spectrum) layered over the color fallback.
     function wallpaperSource(id) {
-        if (id === "harmattan-bokeh" || id === "midnight-ocean" || id === "aurora-night" || id === "solar-dawn" || id === "spectrum")
+        if (id === "dark-harmattan" || id === "harmattan-bokeh" || id === "midnight-ocean" || id === "aurora-night" || id === "solar-dawn" || id === "spectrum")
             return Qt.resolvedUrl("assets/wallpapers/" + id + ".png")
         return ""
     }
@@ -68,12 +69,12 @@ ApplicationWindow {
     property bool alwaysOnDisplay: false
     property bool aodActive: false
     property bool shuttingDown: false
-    property bool emergencyCallOpen: false
     // Personalization settings (synced across Settings, Lock Screen, Apps, and Shell)
     property color accentColor: HarmattanTheme.accentCyan
-    property string wallpaperId: "harmattan-bokeh"
+    property string wallpaperId: "dark-harmattan"
     // Separate lock screen wallpaper. Empty means "Same as Home".
     property string lockWallpaperId: "aurora-night"
+    property int screenBrightness: 80
     function effectiveLockWallpaper() {
         return lockWallpaperId !== "" ? lockWallpaperId : wallpaperId
     }
@@ -182,7 +183,6 @@ ApplicationWindow {
     function lockNow() {
         activeAppId = ""
         drawerOpen = false
-        emergencyCallOpen = false
         locked = true
         aodActive = alwaysOnDisplay
     }
@@ -411,6 +411,8 @@ ApplicationWindow {
                 id: homeSwipe
                 anchors.fill: parent
                 currentIndex: 1 // Default to Launcher (center)
+                interactive: !root.drawerOpen && root.activeAppId === ""
+                clip: true
 
                 EventsView {
                     events: root.eventFeed
@@ -555,7 +557,7 @@ ApplicationWindow {
                     }
                 }
 
-                // App body Swipe Left/Right -> Open Applications (intuitive interactive drag)
+                // App body Swipe Left/Right -> Open Applications, Swipe Down from top -> Quit App
                 MouseArea {
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -566,36 +568,53 @@ ApplicationWindow {
                     property real startX: 0
                     property real startY: 0
                     property bool draggingHoriz: false
+                    property bool draggingDownQuit: false
+                    property bool fromTop: false
                     onPressed: function(mouse) {
                         startX = mouse.x
                         startY = mouse.y
                         draggingHoriz = false
+                        draggingDownQuit = false
+                        fromTop = mouse.y < 140
                         mouse.accepted = false
                     }
                     onPositionChanged: function(mouse) {
                         if (!pressed) return
                         var dx = mouse.x - startX
                         var dy = mouse.y - startY
-                        if (!draggingHoriz && Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-                            draggingHoriz = true
-                            activeAppLayer.dragging = true
+                        if (!draggingHoriz && !draggingDownQuit) {
+                            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                                draggingHoriz = true
+                                activeAppLayer.dragging = true
+                            } else if (fromTop && dy > 18 && dy > Math.abs(dx) * 1.3) {
+                                draggingDownQuit = true
+                                activeAppLayer.dragging = true
+                            }
                         }
                         if (draggingHoriz) {
                             activeAppLayer.dragOffsetX = dx * 0.85
+                        } else if (draggingDownQuit) {
+                            activeAppLayer.y = Math.max(0, dy * 0.85)
                         }
                     }
                     onReleased: function(mouse) {
                         var dx = mouse.x - startX
                         var dy = mouse.y - startY
                         activeAppLayer.dragging = false
-                        if (Math.abs(dx) > HarmattanTheme.edgeSwipeThreshold * 1.75 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                        if (draggingDownQuit && dy > 100) {
+                            activeAppLayer.y = 0
+                            root.closeOpenApp(root.activeAppId)
+                        } else if (Math.abs(dx) > HarmattanTheme.edgeSwipeThreshold * 1.5 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+                            activeAppLayer.y = 0
                             root.minimizeActiveApp()
                         } else {
                             activeAppLayer.dragOffsetX = 0
+                            activeAppLayer.y = 0
                         }
                         draggingHoriz = false
+                        draggingDownQuit = false
                     }
-                    onCanceled: { activeAppLayer.dragging = false; activeAppLayer.dragOffsetX = 0; draggingHoriz = false }
+                    onCanceled: { activeAppLayer.dragging = false; activeAppLayer.dragOffsetX = 0; activeAppLayer.y = 0; draggingHoriz = false; draggingDownQuit = false }
                 }
 
                 // Bottom Gesture Bar: swipe left or right at the bottom to switch open apps
@@ -660,24 +679,8 @@ ApplicationWindow {
                 }
             }
 
-            // Harmattan status menu: swipe down from the top edge to open it.
-            Item {
-                id: statusMenuSwipe
-                anchors.top: parent.top
-                anchors.left: parent.left
-                anchors.right: parent.right
-                height: 24
-                z: 14
-                property real startY: 0
-                MouseArea {
-                    anchors.fill: parent
-                    propagateComposedEvents: true
-                    onPressed: function(mouse) { statusMenuSwipe.startY = mouse.y; mouse.accepted = false }
-                    onPositionChanged: function(mouse) {
-                        if (pressed && mouse.y - statusMenuSwipe.startY > 22) root.drawerOpen = true
-                    }
-                }
-            }
+            // Harmattan status menu opens strictly from StatusBar swipe/tap so it
+            // never interferes with swiping down from the top of an app to quit.
 
             // Harmattan status menu: quick tiles, sliders, firewall and latest events
             Rectangle {
@@ -689,22 +692,6 @@ ApplicationWindow {
                 color: HarmattanTheme.bgDrawer
                 border.color: HarmattanTheme.borderSubtle
                 Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-
-                // Swipe down on the open Status Menu to close it.
-                MouseArea {
-                    id: statusMenuCloseSwipe
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 34
-                    z: 60
-                    enabled: root.drawerOpen
-                    property real startY: 0
-                    onPressed: function(mouse) { startY = mouse.y }
-                    onPositionChanged: function(mouse) {
-                        if (pressed && mouse.y - startY > 24) root.closeStatusMenu()
-                    }
-                }
 
                 ListModel {
                     id: quickTiles
@@ -818,7 +805,9 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             from: 20
                             to: 100
-                            value: 80
+                            value: root.screenBrightness
+                            onMoved: root.screenBrightness = Math.round(value)
+                            onValueChanged: root.screenBrightness = Math.round(value)
                         }
 
                         Text {
@@ -1038,13 +1027,6 @@ ApplicationWindow {
         onUnlocked: { root.locked = false; root.aodActive = false }
         onAodChanged: function(on) { root.aodActive = on }
         onNotificationDismissed: function(index) { root.dismissEvent(index) }
-        onEmergencyCallRequested: {
-            emergencyOverlay.number = ""
-            emergencyOverlay.inCall = false
-            emergencyOverlay.callSec = 0
-            emergencyOverlay.status = "Dial 112, 911, 999 or your local emergency number."
-            root.emergencyCallOpen = true
-        }
         wallpaperSource: root.wallpaperSource(root.effectiveLockWallpaper())
         wallpaperColor: root.wallpaperColor(root.effectiveLockWallpaper())
         ownerMessage: root.ownerMessage
@@ -1063,7 +1045,7 @@ ApplicationWindow {
             { title: "Welcome to Prime Harmattan OS", body: "Swipe left and right on the home screen to move between Events, Applications and Open Applications." },
             { title: "Bottom switch bar", body: "Swipe left or right on the bottom bar to switch open apps. Swipe up inside an app to go back to Open Applications." },
             { title: "Prime Assistant notch", body: "Touch and hold the green neon notch at the bottom to open Prime Assistant and speak aloud." },
-            { title: "Lock screen", body: "Swipe up, left or right to unlock. Swipe a notification left to right to clear it. Emergency Call always works without unlocking." }
+            { title: "Lock screen", body: "Swipe up, left or right to unlock. Swipe a notification left to right to clear it." }
         ]
         Rectangle {
             anchors.centerIn: parent
@@ -1102,100 +1084,6 @@ ApplicationWindow {
         }
     }
 
-    // Emergency dialer: opens above the lock screen and never unlocks the device.
-    Rectangle {
-        id: emergencyOverlay
-        anchors.fill: parent
-        z: 95
-        visible: root.emergencyCallOpen
-        color: "#0a0507"
-        property string number: ""
-        property bool inCall: false
-        property int callSec: 0
-        property string status: ""
-
-        function close() {
-            inCall = false
-            callSec = 0
-            number = ""
-            status = ""
-            root.emergencyCallOpen = false
-        }
-        function dial(d) { if (!inCall && number.length < 18) { number += d; status = "" } }
-        function quick(n) { if (!inCall) { number = n; startCall() } }
-        function startCall() {
-            if (inCall) return
-            if (number.length === 0) { status = "Enter an emergency number first."; return }
-            inCall = true
-            callSec = 0
-            status = ""
-            var feed = root.eventFeed.slice()
-            feed.unshift({ title: "Emergency call: " + number, body: "Called from the lock screen.", tag: "PHONE", time: "Now" })
-            root.eventFeed = feed
-        }
-        function endCall() {
-            inCall = false
-            callSec = 0
-            status = "Call ended. The device stays locked."
-        }
-
-        Timer { interval: 1000; repeat: true; running: emergencyOverlay.inCall; onTriggered: emergencyOverlay.callSec += 1 }
-
-        ColumnLayout {
-            anchors.centerIn: parent
-            width: Math.min(parent.width - 40, 380)
-            spacing: 10
-
-            Text { Layout.alignment: Qt.AlignHCenter; text: "EMERGENCY CALL"; color: "#ff9c9c"; font.pixelSize: 12; font.bold: true; font.letterSpacing: 1.2 }
-            Text { Layout.alignment: Qt.AlignHCenter; text: emergencyOverlay.number.length > 0 ? emergencyOverlay.number : "Enter a number"; color: "#ffffff"; font.pixelSize: 30; font.weight: Font.Light }
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 8
-                Repeater {
-                    model: ["112", "911", "999"]
-                    Button { text: modelData; enabled: !emergencyOverlay.inCall; onClicked: emergencyOverlay.quick(modelData) }
-                }
-            }
-            GridLayout {
-                Layout.alignment: Qt.AlignHCenter
-                columns: 3
-                rowSpacing: 8
-                columnSpacing: 8
-                enabled: !emergencyOverlay.inCall
-                Repeater {
-                    model: ["1","2","3","4","5","6","7","8","9","*","0","#"]
-                    Button {
-                        text: modelData
-                        Layout.preferredWidth: 76
-                        Layout.preferredHeight: 52
-                        onClicked: emergencyOverlay.dial(modelData)
-                    }
-                }
-            }
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 8
-                Button { visible: !emergencyOverlay.inCall; text: "Delete"; onClicked: emergencyOverlay.number = emergencyOverlay.number.slice(0, -1) }
-                Button { visible: !emergencyOverlay.inCall; text: "Call"; highlighted: true; onClicked: emergencyOverlay.startCall() }
-                Button { visible: emergencyOverlay.inCall; text: "End Call"; highlighted: true; onClicked: emergencyOverlay.endCall() }
-            }
-            Text {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignHCenter
-                text: emergencyOverlay.inCall ? (("0" + Math.floor(emergencyOverlay.callSec / 60)).slice(-2) + ":" + ("0" + (emergencyOverlay.callSec % 60)).slice(-2)) : emergencyOverlay.status
-                color: "#9fffca"
-                font.pixelSize: 12
-                wrapMode: Text.WordWrap
-            }
-            Button {
-                Layout.fillWidth: true
-                text: "Back to lock screen"
-                onClicked: emergencyOverlay.close()
-            }
-        }
-    }
-
-    // Boot animation: plays at start, and again from Settings → About OS.
     BootAnimation {
         id: bootAnim
         anchors.fill: parent
@@ -1407,6 +1295,7 @@ ApplicationWindow {
         id: settingsComp
         SettingsApp {
             systemLanguage: root.systemLanguage
+            wallpaperId: root.wallpaperId
             lockWallpaperId: root.lockWallpaperId
             nfcOn: root.nfcOn
             nfcLockPayment: root.nfcLockPayment
@@ -1537,5 +1426,14 @@ ApplicationWindow {
             onNetworkRequested: function(app, host, kind) { root.addFirewallRequest(app, host, kind) }
             onAppRequested: function(appId) { root.launchApp(appId, appId, "Opened by app", "#2b3540") }
         }
+    }
+
+    // Screen brightness dimmer controlled by the Harmattan Status Menu brightness bar.
+    Rectangle {
+        anchors.fill: parent
+        z: 200
+        color: "#000000"
+        opacity: Math.max(0, Math.min(0.65, (100 - root.screenBrightness) / 100 * 0.65))
+        visible: opacity > 0.005
     }
 }
