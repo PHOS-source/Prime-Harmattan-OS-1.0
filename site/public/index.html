@@ -192,7 +192,7 @@ footer a{color:#c9d8ee}
     <p class="sub">These are real screenshots of the Prime Shell QML code (<code class="inline">ui/qml/main.qml</code> and <code class="inline">PrimeAvatar.qml</code>), rendered with Qt 6. They are not HTML mockups and not generated pictures. The browser preview at <code class="inline">preview.html</code> is a separate UI mockup for desktop browsers.</p>
     <div class="shot-grid">
       <figure><img src="media/os-home.jpg" alt="Applications launcher"><figcaption>Applications launcher with the neon notch and bottom switch bar.</figcaption></figure>
-      <figure><img src="media/os-lock.jpg" alt="Lock screen with Spectrum wallpaper"><figcaption>Lock screen: separate Spectrum wallpaper, clock, notifications and the Emergency Call button in the unlock panel.</figcaption></figure>
+      <figure><img src="media/os-lock.jpg" alt="Lock screen with Spectrum wallpaper"><figcaption>Lock screen: separate Spectrum wallpaper, clock and notifications.</figcaption></figure>
       <figure><img src="media/os-spectrum.jpg" alt="Home screen with Spectrum wallpaper"><figcaption>Applications pane with the new Spectrum wallpaper.</figcaption></figure>
       <figure><img src="media/os-status.jpg" alt="Harmattan status pull-down menu"><figcaption>Pull-down status menu with quick toggles, brightness, volume and Prime Firewall modes.</figcaption></figure>
       <figure><img src="media/os-phone.jpg" alt="Phone dial pad app"><figcaption>Phone app: dial pad, recents and contacts.</figcaption></figure>
@@ -435,12 +435,12 @@ footer a{color:#c9d8ee}
       <table>
         <thead><tr><th>Agent</th><th>Role</th><th>Agent</th><th>Role</th></tr></thead>
         <tbody>
-          <tr><td><strong>Prime-1 Generator</strong></td><td>Text, images and audio</td><td><strong>Prime-E</strong></td><td>Assistant with animated avatar</td></tr>
-          <tr><td><strong>Developer</strong></td><td>Code writing and debugging</td><td><strong>Security</strong></td><td>Ethical security testing</td></tr>
-          <tr><td><strong>Researcher</strong></td><td>Local web research</td><td><strong>Planner</strong></td><td>Tasks and reminders</td></tr>
-          <tr><td><strong>Writer</strong></td><td>Content creation</td><td><strong>Analyst</strong></td><td>Local data reading</td></tr>
-          <tr><td><strong>Tuner</strong></td><td>OS tuning and cache cleaning</td><td><strong>Mentor</strong></td><td>Learning help</td></tr>
-          <tr><td><strong>Health</strong></td><td>Wellness tracking</td><td><strong>Finance</strong></td><td>Budget tracking</td></tr>
+          <tr><td><strong>Utility agent</strong></td><td>Clean caches, check storage and write reports</td><td><strong>Vibecoding agent</strong></td><td>Build app screens from prompts</td></tr>
+          <tr><td><strong>Ethical hacking agent</strong></td><td>Security audits and open-port checks</td><td><strong>Cybersecurity agent</strong></td><td>Firewall rules and tracker blocking</td></tr>
+          <tr><td><strong>Management agent</strong></td><td>Task planning and weekly tracking</td><td><strong>Net.agent</strong></td><td>DNS, traffic and blocked-host checks</td></tr>
+          <tr><td><strong>Adjustment agent</strong></td><td>Tune speed, memory, motion and volume</td><td><strong>Connectivity agent</strong></td><td>Wi-Fi, Bluetooth and mobile data checks</td></tr>
+          <tr><td><strong>Mechatronics agent</strong></td><td>Scan motors, sensors and GPIO pins</td><td><strong>Animation agent</strong></td><td>Pane and app transition smoothing</td></tr>
+          <tr><td><strong>Agent manager</strong></td><td>Health checks across all 12 agents</td><td><strong>Time manager</strong></td><td>Alarms, timers and calendar entries</td></tr>
         </tbody>
       </table>
     </div>
@@ -549,7 +549,7 @@ prime-android-ctl launch com.example.app</pre>
       <div class="card"><h3>Lock wallpaper <span class="badge">Fixed</span></h3><p>Separate lock screen wallpaper with 9 choices including Spectrum, saved in personalization.</p></div>
       <div class="card"><h3>Animated avatars <span class="badge">New</span></h3><p>Clean Canvas avatar with mouth sync and facial expressions. Male avatar for English, female avatar for Asante Twi. No photo images.</p></div>
       <div class="card"><h3>Spectrum wallpaper <span class="badge">New</span></h3><p>Clean blue glass sphere wallpaper with the RedNote tag and ID removed. Added to Settings and lock wallpaper choices.</p></div>
-      <div class="card"><h3>Emergency Call <span class="badge">Fixed</span></h3><p>Emergency Call stays in the unlock panel. The QML panel height now includes its padding, and the preview always shows the button in lock mode.</p></div>
+      
       <div class="card"><h3>Emergency dialer <span class="badge">Fixed</span></h3><p>Dial pad opens above the lock screen and does not unlock the phone.</p></div>
       <div class="card"><h3>Notch <span class="badge">Fixed</span></h3><p>Visible on all three home panes; hidden on the lock screen and inside apps.</p></div>
       <div class="card"><h3>Keyboard overlap <span class="badge">Fixed</span></h3><p>Input moves above the keyboard and emoji/GIF panel on small screens.</p></div>
@@ -614,5 +614,6 @@ prime-android-ctl launch com.example.app</pre>
     </div>
   </div>
 </footer>
+
 </body>
 </html>
