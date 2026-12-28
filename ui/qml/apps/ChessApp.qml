@@ -22,6 +22,12 @@ Rectangle {
     property bool aiThinking: false
     property string statusText: "White (Prime Operator) to move"
     property bool gameOver: false
+    property int aiDepth: 2
+    property string promoPiece: "q"
+    property bool boardFlipped: false
+    property var lastMove: null
+    property var hintMove: null
+    property int materialDiff: 0
 
     readonly property var piecesText: ({ p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" })
 
@@ -78,6 +84,7 @@ Rectangle {
         }
         selR = -1; selC = -1; whiteMoves = []
         history = []; capturedByWhite = []; capturedByBlack = []
+        lastMove = null; hintMove = null; materialDiff = 0
         gameOver = false; aiThinking = false
         statusText = "White (Prime Operator) to move"
         refresh()
@@ -282,44 +289,97 @@ Rectangle {
 
     function allLegal(s) { return legalMovesFor(s, s.turn) }
 
+    readonly property var pstP: [
+        [0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],
+        [0,0,0,22,22,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]
+    ]
+    readonly property var pstN: [
+        [-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],
+        [-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]
+    ]
+
+    function computeMaterialDiff(b) {
+        var val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+        var diff = 0
+        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+            var p = b[r][c]
+            if (!p) continue
+            diff += p.color === "w" ? val[p.t] : -val[p.t]
+        }
+        return diff
+    }
+
     function evaluate(b, forColor) {
         var val = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 }
         var score = 0
         for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
             var p = b[r][c]
             if (!p) continue
-            var v = val[p.t]
-            // small center bonus
+            var pr = p.color === "w" ? r : 7 - r
             var cd = Math.abs(3.5 - r) + Math.abs(3.5 - c)
-            v += Math.round((7 - cd) * 2)
+            var pst = Math.round((7 - cd) * 2)
+            if (p.t === "p") pst = pstP[pr][c]
+            else if (p.t === "n") pst = pstN[pr][c]
+            var v = val[p.t] + pst
             score += p.color === forColor ? v : -v
         }
         return score
     }
 
-    function aiPickMove(s) {
-        var moves = legalMovesFor(s, "b")
+    function orderMoves(moves) {
+        moves.sort(function(a, b) {
+            return ((b.cap ? 10 : 0) + (b.promo ? 8 : 0)) - ((a.cap ? 10 : 0) + (a.promo ? 8 : 0))
+        })
+        return moves
+    }
+
+    function alphaBeta(s, depth, alpha, beta, maximizing, rootColor) {
+        var turn = s.turn
+        var moves = orderMoves(legalMovesFor(s, turn))
+        if (moves.length === 0) {
+            if (inCheck(s.board, turn)) return turn === rootColor ? -100000 - depth : 100000 + depth
+            return 0
+        }
+        if (depth <= 0) return evaluate(s.board, rootColor)
+        if (maximizing) {
+            var best = -999999
+            for (var i = 0; i < moves.length; i++) {
+                var sc = alphaBeta(makeMove(s, moves[i]), depth - 1, alpha, beta, false, rootColor)
+                if (sc > best) best = sc
+                if (best > alpha) alpha = best
+                if (alpha >= beta) break
+            }
+            return best
+        } else {
+            var bestMin = 999999
+            for (var j = 0; j < moves.length; j++) {
+                var scMin = alphaBeta(makeMove(s, moves[j]), depth - 1, alpha, beta, true, rootColor)
+                if (scMin < bestMin) bestMin = scMin
+                if (beta > bestMin) beta = bestMin
+                if (alpha >= beta) break
+            }
+            return bestMin
+        }
+    }
+
+    function aiPickMove(s, depth, forColor) {
+        var d = depth !== undefined ? depth : aiDepth
+        var col = forColor || "b"
+        var moves = orderMoves(legalMovesFor(s, col))
         if (moves.length === 0) return null
         var best = null, bestScore = -999999
         for (var i = 0; i < moves.length; i++) {
             var ns = makeMove(s, moves[i])
-            // White (Prime Operator) chooses the best reply for White.
-            var wm = legalMovesFor(ns, "w")
-            var worst = 999999
-            if (wm.length === 0) {
-                worst = inCheck(ns.board, "w") ? -100000 : 0
-            } else {
-                for (var j = 0; j < wm.length; j++) {
-                    var n2 = makeMove(ns, wm[j])
-                    var sc = evaluate(n2.board, "b")
-                    if (sc < worst) worst = sc
-                    if (worst <= bestScore) break
-                }
-            }
-            var total = worst + Math.random() * 4
+            var total = alphaBeta(ns, Math.max(0, d - 1), -999999, 999999, false, col) + Math.random() * 4
             if (total > bestScore) { bestScore = total; best = moves[i] }
         }
         return best
+    }
+
+    function showHint() {
+        if (gameOver || aiThinking || st.turn !== "w") return
+        hintMove = aiPickMove(st, 2, "w")
+        refresh()
     }
 
     function moveText(s, m) {
@@ -336,6 +396,7 @@ Rectangle {
 
     function applyMove(m) {
         var mover = st.turn
+        if (m.promo) m.promo = root.promoPiece
         var txt = moveText(st, m)
         var cap = capAt(st.board, m, null)
         var p = st.board[m.fr][m.fc]
@@ -348,6 +409,9 @@ Rectangle {
             else capturedByBlack = capturedByBlack.concat([capturedPiece])
         }
         st = ns
+        lastMove = { fr: m.fr, fc: m.fc, tr: m.tr, tc: m.tc }
+        hintMove = null
+        materialDiff = computeMaterialDiff(st.board)
         history = history.concat([(mover === "w" ? "White: " : "Black AI: ") + txt])
         selR = -1; selC = -1; whiteMoves = []
         evaluateGameState()
@@ -377,16 +441,26 @@ Rectangle {
 
     function refresh() {
         var list = []
-        for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var checkK = (!gameOver && inCheck(st.board, st.turn)) ? findKing(st.board, st.turn) : null
+        for (var vi = 0; vi < 8; vi++) for (var vj = 0; vj < 8; vj++) {
+            var r = boardFlipped ? 7 - vi : vi
+            var c = boardFlipped ? 7 - vj : vj
             var p = st.board[r][c]
             var canMove = false
             for (var i = 0; i < whiteMoves.length; i++) {
                 if (whiteMoves[i].tr === r && whiteMoves[i].tc === c) { canMove = true; break }
             }
+            var isLast = lastMove !== null && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))
+            var isHint = hintMove !== null && ((hintMove.fr === r && hintMove.fc === c) || (hintMove.tr === r && hintMove.tc === c))
+            var isCheck = checkK !== null && checkK[0] === r && checkK[1] === c
             list.push({
-                r: r, c: c, p: p ? { t: p.t, color: p.color } : null,
+                r: r, c: c, vi: vi, vj: vj,
+                p: p ? { t: p.t, color: p.color } : null,
                 selected: selR === r && selC === c,
-                target: canMove
+                target: canMove,
+                lastMoved: isLast,
+                hinted: isHint,
+                checked: isCheck
             })
         }
         squares = list
@@ -466,7 +540,7 @@ Rectangle {
         HaHead {
             title: "Chess"
             subtitle: "White: Prime Operator • Black: chess engine"
-            glyph: "♞"
+            glyph: "♟"
             tint: "#8a6d3b"
         }
 
@@ -488,6 +562,8 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 BusyIndicator { visible: root.aiThinking; running: root.aiThinking; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+                Button { text: "Hint"; enabled: !root.gameOver && !root.aiThinking && root.st && root.st.turn === "w"; onClicked: root.showHint() }
+                Button { text: "Flip"; onClicked: { root.boardFlipped = !root.boardFlipped; root.refresh() } }
                 Button { text: "Undo"; enabled: root.history.length >= 2 && !root.aiThinking; onClicked: root.undo() }
                 Button { text: "New game"; highlighted: true; onClicked: root.newGame() }
             }
@@ -515,9 +591,26 @@ Rectangle {
                         Rectangle {
                             width: grid.width / 8
                             height: grid.height / 8
-                            color: modelData.target ? "#4f8f6a" : ((modelData.r + modelData.c) % 2 === 0 ? "#e9dcc0" : "#7a5a3a")
-                            border.color: modelData.selected ? HarmattanTheme.accentCyan : "transparent"
-                            border.width: modelData.selected ? 2 : 0
+                            color: modelData.checked ? "#c92a2a"
+                                : (modelData.target ? "#4f8f6a"
+                                : (modelData.lastMoved ? ((modelData.r + modelData.c) % 2 === 0 ? "#cdd26a" : "#aaa23a")
+                                : ((modelData.r + modelData.c) % 2 === 0 ? "#e9dcc0" : "#7a5a3a")))
+                            border.color: modelData.selected ? HarmattanTheme.accentCyan : (modelData.hinted ? HarmattanTheme.accentWarn : "transparent")
+                            border.width: (modelData.selected || modelData.hinted) ? 2 : 0
+                            Text {
+                                visible: modelData.vj === 0
+                                anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 2
+                                text: String(8 - modelData.r)
+                                font.pixelSize: 8; font.bold: true; opacity: 0.6
+                                color: (modelData.r + modelData.c) % 2 === 0 ? "#7a5a3a" : "#e9dcc0"
+                            }
+                            Text {
+                                visible: modelData.vi === 7
+                                anchors.bottom: parent.bottom; anchors.right: parent.right; anchors.margins: 2
+                                text: "abcdefgh"[modelData.c]
+                                font.pixelSize: 8; font.bold: true; opacity: 0.6
+                                color: (modelData.r + modelData.c) % 2 === 0 ? "#7a5a3a" : "#e9dcc0"
+                            }
                             Text {
                                 anchors.centerIn: parent
                                 visible: modelData.p !== null
@@ -553,10 +646,32 @@ Rectangle {
 
                 Text { text: "PRIME OPERATOR (WHITE)"; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true }
                 Text { text: "You play White. Tap a white piece, then tap a green target square."; color: HarmattanTheme.textMuted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                Text { text: "BLACK ENGINE"; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.topMargin: 6 }
-                Text { text: "Black moves on its own after each of your moves. The engine searches two plies: its move and your best reply."; color: HarmattanTheme.textMuted; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                Text { text: "Captured by White: " + root.capturedByWhite.map(function(p) { return root.piecesText[p.t] }).join(" "); color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
-                Text { text: "Captured by Black: " + root.capturedByBlack.map(function(p) { return root.piecesText[p.t] }).join(" "); color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: "BLACK ENGINE DEPTH"; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.topMargin: 4 }
+                RowLayout {
+                    spacing: 4
+                    Repeater {
+                        model: [{ d: 1, l: "Casual" }, { d: 2, l: "Standard" }, { d: 3, l: "Strong" }]
+                        Button {
+                            text: modelData.l
+                            highlighted: root.aiDepth === modelData.d
+                            onClicked: root.aiDepth = modelData.d
+                        }
+                    }
+                }
+                Text { text: "PROMOTE PAWN TO"; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.topMargin: 4 }
+                RowLayout {
+                    spacing: 4
+                    Repeater {
+                        model: [{ t: "q", l: "♛" }, { t: "r", l: "♜" }, { t: "b", l: "♝" }, { t: "n", l: "♞" }]
+                        Button {
+                            text: modelData.l
+                            highlighted: root.promoPiece === modelData.t
+                            onClicked: root.promoPiece = modelData.t
+                        }
+                    }
+                }
+                Text { text: "Captured by White: " + root.capturedByWhite.map(function(p) { return root.piecesText[p.t] }).join(" ") + (root.materialDiff > 0 ? " (+" + root.materialDiff + ")" : ""); color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                Text { text: "Captured by Black: " + root.capturedByBlack.map(function(p) { return root.piecesText[p.t] }).join(" ") + (root.materialDiff < 0 ? " (+" + (-root.materialDiff) + ")" : ""); color: HarmattanTheme.textSecondary; font.pixelSize: 12; wrapMode: Text.WordWrap; Layout.fillWidth: true }
 
                 Text { text: "MOVE HISTORY"; color: HarmattanTheme.accentCyan; font.pixelSize: 10; font.bold: true; Layout.topMargin: 6 }
                 ListView {

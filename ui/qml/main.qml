@@ -322,6 +322,7 @@ ApplicationWindow {
         if (activeAppId !== "") {
             activeAppId = ""
             activeAppLayer.dragOffsetX = 0
+            activeAppLayer.dragOffsetY = 0
             homeSwipe.currentIndex = 2 // Harmattan behavior: swipe left/right goes to Open Applications
         }
     }
@@ -409,33 +410,81 @@ ApplicationWindow {
             Layout.fillHeight: true
 
             // Harmattan 3-Pane Home (Events | Launcher | Open Apps)
-            SwipeView {
+            // Unified gesture system: 10px axis lock, 1:1 translateX = baseOffset + dx,
+            // switch pane on |dx| > 25% width OR |velocity| > 0.5 px/ms.
+            Item {
                 id: homeSwipe
                 anchors.fill: parent
-                currentIndex: 1 // Default to Launcher (center)
-                interactive: !root.drawerOpen && root.activeAppId === ""
+                property int currentIndex: 1 // Default to Launcher (center)
+                property real dragOffsetX: 0
+                property bool dragging: false
                 clip: true
 
-                EventsView {
-                    events: root.eventFeed
-                    firewallMode: root.firewallMode
-                    blockedDns: root.blockedDnsCount
-                    blockedPackets: root.blockedPacketsCount
-                    onEventDismissed: function(i) { root.dismissEvent(i) }
-                }
+                Row {
+                    id: homeTrack
+                    width: homeSwipe.width * 3
+                    height: homeSwipe.height
+                    x: -homeSwipe.currentIndex * homeSwipe.width + homeSwipe.dragOffsetX
 
-                LauncherView {
-                    kidsModeEnabled: root.kidsModeEnabled
-                    onOpenApp: function(id, name, sub, col) {
-                        root.launchApp(id, name, sub, col)
+                    Behavior on x {
+                        enabled: !homeSwipe.dragging
+                        NumberAnimation { duration: root.reduceMotion ? 60 : 220; easing.type: Easing.OutCubic }
+                    }
+
+                    EventsView {
+                        width: homeSwipe.width
+                        height: homeSwipe.height
+                        events: root.eventFeed
+                        firewallMode: root.firewallMode
+                        blockedDns: root.blockedDnsCount
+                        blockedPackets: root.blockedPacketsCount
+                        onEventDismissed: function(i) { root.dismissEvent(i) }
+                    }
+
+                    LauncherView {
+                        width: homeSwipe.width
+                        height: homeSwipe.height
+                        kidsModeEnabled: root.kidsModeEnabled
+                        onOpenApp: function(id, name, sub, col) {
+                            root.launchApp(id, name, sub, col)
+                        }
+                    }
+
+                    SwitcherView {
+                        width: homeSwipe.width
+                        height: homeSwipe.height
+                        apps: root.openApps
+                        sandboxOn: root.playSandboxEnabled
+                        onFocusApp: function(id) { root.focusApp(id) }
+                        onCloseApp: function(id) { root.closeOpenApp(id) }
                     }
                 }
 
-                SwitcherView {
-                    apps: root.openApps
-                    sandboxOn: root.playSandboxEnabled
-                    onFocusApp: function(id) { root.focusApp(id) }
-                    onCloseApp: function(id) { root.closeOpenApp(id) }
+                DragHandler {
+                    id: homeDrag
+                    enabled: !root.drawerOpen && root.activeAppId === "" && !root.locked
+                    target: null
+                    xAxis.enabled: true
+                    yAxis.enabled: false
+                    dragThreshold: 10
+                    onActiveChanged: {
+                        if (active) {
+                            homeSwipe.dragging = true
+                        } else {
+                            homeSwipe.dragging = false
+                            var dx = translation.x
+                            var vx = centroid.velocity.x / 1000.0
+                            var threshold = homeSwipe.width * 0.25
+                            var targetIdx = homeSwipe.currentIndex
+                            if (dx < -threshold || vx < -0.5) targetIdx = Math.min(2, homeSwipe.currentIndex + 1)
+                            else if (dx > threshold || vx > 0.5) targetIdx = Math.max(0, homeSwipe.currentIndex - 1)
+                            homeSwipe.currentIndex = targetIdx
+                            homeSwipe.dragOffsetX = 0
+                        }
+                    }
+                    onTranslationChanged: {
+                        if (active) homeSwipe.dragOffsetX = translation.x
+                    }
                 }
             }
 
@@ -501,15 +550,22 @@ ApplicationWindow {
                 anchors.fill: parent
                 color: HarmattanTheme.bgPrimary
                 property real dragOffsetX: 0
+                property real dragOffsetY: 0
                 property bool dragging: false
                 x: dragOffsetX
+                y: dragOffsetY
                 visible: opacity > 0.01
                 opacity: root.activeAppId !== "" ? Math.max(0.28, 1 - Math.abs(dragOffsetX) / 480) : 0
-                scale: root.activeAppId !== "" ? Math.max(0.88, 1 - Math.abs(dragOffsetX) / 2200) : 0.92
-                radius: Math.min(22, Math.abs(dragOffsetX) * 0.08)
+                scale: root.activeAppId !== ""
+                    ? (dragOffsetY > 0
+                        ? Math.max(0.88, 1 - (dragOffsetY / Math.max(1, height)) * 0.14)
+                        : Math.max(0.88, 1 - Math.abs(dragOffsetX) / 2200))
+                    : 0.92
+                radius: Math.min(22, Math.max(Math.abs(dragOffsetX), dragOffsetY) * 0.08)
                 clip: true
                 // Follow the finger 1:1 while dragging; animate only on release.
                 Behavior on dragOffsetX { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 190; easing.type: Easing.OutCubic } }
+                Behavior on dragOffsetY { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 190; easing.type: Easing.OutCubic } }
                 Behavior on opacity { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 200 } }
                 Behavior on scale { enabled: !activeAppLayer.dragging; NumberAnimation { duration: root.reduceMotion ? 60 : 220; easing.type: Easing.OutCubic } }
 
@@ -559,7 +615,7 @@ ApplicationWindow {
                     }
                 }
 
-                // App body Swipe Left/Right -> Open Applications, Swipe Down from top -> Quit App
+                // App body Swipe Left/Right -> Open Applications, Swipe Down from top 24px edge -> Quit App
                 MouseArea {
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -569,54 +625,80 @@ ApplicationWindow {
                     propagateComposedEvents: true
                     property real startX: 0
                     property real startY: 0
+                    property real lastX: 0
+                    property real lastY: 0
+                    property real startTime: 0
+                    property real lastTime: 0
+                    property real vx: 0
+                    property real vy: 0
                     property bool draggingHoriz: false
                     property bool draggingDownQuit: false
                     property bool fromTop: false
                     onPressed: function(mouse) {
                         startX = mouse.x
                         startY = mouse.y
+                        lastX = mouse.x
+                        lastY = mouse.y
+                        startTime = Date.now()
+                        lastTime = startTime
+                        vx = 0
+                        vy = 0
                         draggingHoriz = false
                         draggingDownQuit = false
-                        fromTop = mouse.y < 140
+                        fromTop = mouse.y >= 0 && mouse.y <= 24
                         mouse.accepted = false
                     }
                     onPositionChanged: function(mouse) {
                         if (!pressed) return
                         var dx = mouse.x - startX
                         var dy = mouse.y - startY
-                        if (!draggingHoriz && !draggingDownQuit) {
-                            if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-                                draggingHoriz = true
-                                activeAppLayer.dragging = true
-                            } else if (fromTop && dy > 18 && dy > Math.abs(dx) * 1.3) {
+                        var now = Date.now()
+                        var dt = now - lastTime
+                        if (dt > 0) {
+                            vx = vx * 0.4 + ((mouse.x - lastX) / dt) * 0.6
+                            vy = vy * 0.4 + ((mouse.y - lastY) / dt) * 0.6
+                        }
+                        lastX = mouse.x
+                        lastY = mouse.y
+                        lastTime = now
+                        if (!draggingHoriz && !draggingDownQuit && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+                            if (fromTop && dy > 0 && Math.abs(dy) >= Math.abs(dx)) {
                                 draggingDownQuit = true
+                                activeAppLayer.dragging = true
+                            } else if (Math.abs(dx) > Math.abs(dy)) {
+                                draggingHoriz = true
                                 activeAppLayer.dragging = true
                             }
                         }
                         if (draggingHoriz) {
-                            activeAppLayer.dragOffsetX = dx * 0.85
+                            activeAppLayer.dragOffsetX = dx
                         } else if (draggingDownQuit) {
-                            activeAppLayer.y = Math.max(0, dy * 0.85)
+                            activeAppLayer.dragOffsetY = Math.max(0, dy)
                         }
                     }
                     onReleased: function(mouse) {
                         var dx = mouse.x - startX
                         var dy = mouse.y - startY
+                        var elapsed = Math.max(1, Date.now() - startTime)
+                        var avgVy = dy / elapsed
+                        var avgVx = dx / elapsed
+                        var effVy = Math.max(vy, avgVy)
+                        var effVx = Math.abs(vx) > Math.abs(avgVx) ? vx : avgVx
                         activeAppLayer.dragging = false
-                        if (draggingDownQuit && dy > 100) {
-                            activeAppLayer.y = 0
+                        if (draggingDownQuit && (dy > activeAppLayer.height * 0.30 || effVy > 0.5)) {
+                            activeAppLayer.dragOffsetY = 0
                             root.closeOpenApp(root.activeAppId)
-                        } else if (Math.abs(dx) > HarmattanTheme.edgeSwipeThreshold * 1.5 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-                            activeAppLayer.y = 0
+                        } else if (draggingHoriz && (Math.abs(dx) > activeAppLayer.width * 0.25 || Math.abs(effVx) > 0.5)) {
+                            activeAppLayer.dragOffsetY = 0
                             root.minimizeActiveApp()
                         } else {
                             activeAppLayer.dragOffsetX = 0
-                            activeAppLayer.y = 0
+                            activeAppLayer.dragOffsetY = 0
                         }
                         draggingHoriz = false
                         draggingDownQuit = false
                     }
-                    onCanceled: { activeAppLayer.dragging = false; activeAppLayer.dragOffsetX = 0; activeAppLayer.y = 0; draggingHoriz = false; draggingDownQuit = false }
+                    onCanceled: { activeAppLayer.dragging = false; activeAppLayer.dragOffsetX = 0; activeAppLayer.dragOffsetY = 0; draggingHoriz = false; draggingDownQuit = false }
                 }
 
                 // Bottom Gesture Bar: swipe left or right at the bottom to switch open apps

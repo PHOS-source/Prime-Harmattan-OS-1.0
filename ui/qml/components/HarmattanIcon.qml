@@ -202,6 +202,32 @@ Item {
                     ctx.moveTo(w*0.50, h*0.36); ctx.lineTo(w*0.50, h*0.62)
                     ctx.moveTo(w*0.40, h*0.52); ctx.lineTo(w*0.50, h*0.62); ctx.lineTo(w*0.60, h*0.52)
                     ctx.stroke()
+                } else if (root.appId === "chess") {
+                    // 2x2 subtle chessboard corners + sculpted white knight silhouette
+                    ctx.fillStyle = "rgba(255,255,255,0.16)"
+                    ctx.fillRect(w*0.14, h*0.14, w*0.36, h*0.36)
+                    ctx.fillRect(w*0.50, h*0.50, w*0.36, h*0.36)
+                    ctx.fillStyle = "#ffffff"
+                    ctx.beginPath()
+                    ctx.moveTo(w*0.34, h*0.75)
+                    ctx.lineTo(w*0.68, h*0.75)
+                    ctx.lineTo(w*0.68, h*0.82)
+                    ctx.lineTo(w*0.30, h*0.82)
+                    ctx.lineTo(w*0.30, h*0.75)
+                    ctx.lineTo(w*0.34, h*0.68)
+                    ctx.quadraticCurveTo(w*0.42, h*0.56, w*0.44, h*0.48)
+                    ctx.lineTo(w*0.34, h*0.53)
+                    ctx.lineTo(w*0.30, h*0.46)
+                    ctx.quadraticCurveTo(w*0.38, h*0.32, w*0.48, h*0.22)
+                    ctx.lineTo(w*0.53, h*0.27)
+                    ctx.quadraticCurveTo(w*0.70, h*0.34, w*0.70, h*0.52)
+                    ctx.quadraticCurveTo(w*0.70, h*0.64, w*0.60, h*0.75)
+                    ctx.closePath()
+                    ctx.fill()
+                    ctx.fillStyle = root.baseColor
+                    ctx.beginPath()
+                    ctx.arc(w*0.49, h*0.37, w*0.032, 0, Math.PI*2)
+                    ctx.fill()
                 } else {
                     ctx.beginPath()
                     ctx.arc(w*0.5, h*0.5, w*0.18, 0, Math.PI*2)
