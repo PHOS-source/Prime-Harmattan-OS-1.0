@@ -18,14 +18,18 @@
     --muted: #8b9bb0;
   }
   * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100dvh; overflow: hidden;
+    touch-action: none; overscroll-behavior: none;
+  }
   body {
-    margin: 0; background: #010204; color: var(--text);
+    background: #010204; color: var(--text);
     font-family: "Segoe UI", "Nokia Pure Text", system-ui, sans-serif;
-    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-    overscroll-behavior: none; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column;
   }
   .os-frame {
     flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden;
+    touch-action: none; overscroll-behavior: none;
     background:
       radial-gradient(circle at 22% 18%, rgba(0, 140, 255, 0.22) 0%, transparent 45%),
       radial-gradient(circle at 80% 75%, rgba(0, 190, 210, 0.14) 0%, transparent 50%),
@@ -95,8 +99,8 @@
   .notch .pdot { width: 7px; height: 7px; border-radius: 999px; background: #1d4a33; transition: width 0.18s, background-color 0.18s; }
   .notch .pdot.active { width: 22px; background: #00ff66; box-shadow: 0 0 8px #00ff66, 0 0 16px rgba(0, 255, 102, 0.85); }
 
-  .viewport { flex: 1; position: relative; overflow: hidden; touch-action: pan-y; cursor: grab; }
-  .track, .pane { touch-action: pan-y; }
+  .viewport { flex: 1; position: relative; overflow: hidden; touch-action: none; overscroll-behavior: none; cursor: grab; }
+  .track, .pane { touch-action: none; overscroll-behavior: none; }
   .viewport.dragging { cursor: grabbing; }
   .track {
     display: flex; width: 300%; height: 100%; will-change: transform;
@@ -167,7 +171,7 @@
   /* Active App Overlay (Swipe Left/Right Anywhere -> Open Applications) */
   .active-app {
     position: absolute; inset: 0; background: #05080d; z-index: 22;
-    display: none; flex-direction: column; touch-action: pan-y;
+    display: none; flex-direction: column; touch-action: none; overscroll-behavior: none;
     will-change: transform, opacity; backface-visibility: hidden;
     transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
   }
@@ -215,14 +219,14 @@
   .app-tile, .ev-row, .app-card, .close-badge, .cal-day, .pdot { touch-action: manipulation; }
   .app-tile { min-height: 98px; }
   .close-badge { width: 30px; height: 30px; font-size: 15px; }
-  .viewport { touch-action: pan-y; }
+  .viewport { touch-action: none; overscroll-behavior: none; }
   .track { transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform; }
   .track.dragging { transition: none; }
-  .active-app { touch-action: pan-y; transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s; }
+  .active-app { touch-action: none; overscroll-behavior: none; transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.24s; }
   .active-app.closing { transition: transform 0.22s ease-in, opacity 0.22s ease-in; }
   .app-head { touch-action: none; flex-direction: column; align-items: stretch; gap: 3px; }
   .app-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .app-body { touch-action: pan-y; }
+  .app-body { touch-action: none; overscroll-behavior: none; }
   .pull-handle { width: 46px; height: 4px; border-radius: 999px; background: #54657a; margin: 0 auto 5px auto; }
   .pull-hint { font-size: 10px; color: var(--muted); letter-spacing: 0.4px; }
   .running-dot { position: absolute; top: 10px; left: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.18); }
@@ -602,7 +606,7 @@
   .lock-notif.older { opacity: 0.86; }
   .lock-notif.oldest { opacity: 0.68; }
   /* N9-style swipe: drag a notification left to right to clear it */
-  .swipe-row { touch-action: pan-y; user-select: none; -webkit-user-select: none; will-change: transform; }
+  .swipe-row { touch-action: none; user-select: none; -webkit-user-select: none; will-change: transform; }
   .swipe-row.dragging { transition: none !important; background: linear-gradient(90deg, #0f3d27, #123a2a 58%, #152230) !important; border-color: #1f7a52 !important; }
   .swipe-row.swipe-out { transition: transform 0.18s ease-out, opacity 0.18s ease-out !important; opacity: 0; }
 
@@ -1062,17 +1066,24 @@
   .map-tiles .map-layer img { opacity: 1; }
 </style>
 <style>
-.chess-app{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;}
-.chess-board{display:grid;gap:0;border:2px solid #333;border-radius:6px;overflow:hidden;}
+.chess-app{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;}
+.chess-board-wrap{display:flex;flex-direction:column;gap:4px;}
+.chess-board{display:grid;gap:0;border:2px solid #4a3723;border-radius:8px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.45);}
 .chess-row{display:flex;}
-.chess-sq{width:44px;height:44px;border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.chess-sq{width:44px;height:44px;border:none;font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;padding:0;}
 .chess-sq.light{background:#f0d9b5;}
 .chess-sq.dark{background:#b58863;}
-.chess-sq.sel{outline:3px solid #00aaff;}
+.chess-sq.last-move.light{background:#cdd26a;}
+.chess-sq.last-move.dark{background:#aaa23a;}
+.chess-sq.sel{outline:3px solid #00aaff;outline-offset:-3px;}
+.chess-sq.hint{outline:3px dashed #ffaa00;outline-offset:-3px;}
 .chess-sq.move{background:#a8d8a8;}
-.chess-piece.w{color:#fff;text-shadow:0 0 2px #000;}
-.chess-piece.b{color:#111;}
-.chess-side{min-width:180px;max-width:260px;}
+.chess-sq.in-check{background:radial-gradient(circle,#ff4d4d 20%,#d92626 75%);}
+.chess-coord-r{position:absolute;top:2px;left:3px;font-size:9px;font-weight:700;opacity:0.55;pointer-events:none;}
+.chess-coord-f{position:absolute;bottom:1px;right:3px;font-size:9px;font-weight:700;opacity:0.55;pointer-events:none;}
+.chess-piece.w{color:#fff;text-shadow:0 1px 3px #000;}
+.chess-piece.b{color:#111;text-shadow:0 1px 1px rgba(255,255,255,0.25);}
+.chess-side{min-width:200px;max-width:280px;flex:1;}
 .chess-status{font-size:14px;font-weight:600;}
 .apk-run{display:flex;flex-direction:column;gap:10px;max-width:720px;}
 .apk-app-body{border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:10px;}
@@ -1409,7 +1420,8 @@ const iconSvgs = {
   sysmon:     { bg: "linear-gradient(160deg,#0f9b8e,#074f48)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 28 14 28 19 14 25 34 30 22 34 28 42 28"/></svg>` },
   recorder:   { bg: "linear-gradient(160deg,#e04848,#7a1818)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="18" y="9" width="12" height="20" rx="6" fill="#fff"/><path d="M12 24a12 12 0 0 0 24 0M24 36v5M18 41h12"/></svg>` },
   scanner:    { bg: "linear-gradient(160deg,#0ea5e9,#034771)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M9 17V11a2 2 0 0 1 2-2h6M31 9h6a2 2 0 0 1 2 2v6M39 31v6a2 2 0 0 1-2 2h-6M17 39h-6a2 2 0 0 1-2-2v-6M10 24h28"/></svg>` },
-  vault:      { bg: "linear-gradient(160deg,#059669,#063b2d)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="11" y="21" width="26" height="19" rx="4"/><path d="M17 21v-6a7 7 0 0 1 14 0v6"/><circle cx="24" cy="30" r="2.5" fill="#fff"/></svg>` }
+  vault:      { bg: "linear-gradient(160deg,#059669,#063b2d)", svg: `<svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><rect x="11" y="21" width="26" height="19" rx="4"/><path d="M17 21v-6a7 7 0 0 1 14 0v6"/><circle cx="24" cy="30" r="2.5" fill="#fff"/></svg>` },
+  chess:      { bg: "linear-gradient(160deg,#c89d54,#5a3818)", svg: `<svg viewBox="0 0 48 48"><rect x="6" y="6" width="18" height="18" rx="2" fill="rgba(255,255,255,0.14)"/><rect x="24" y="24" width="18" height="18" rx="2" fill="rgba(255,255,255,0.14)"/><path fill="#fff" d="M17 36h16v3.5H15v-3.5l2-3.5c1.5-2.8 4-5.5 4.2-9.5-1.6.5-3.3 1.4-4.7 2.2l-2-3.2c1.6-3.3 4.4-7.6 6.8-10.3l2-2.2 2.4 2.3c4.2 1.2 8.2 5.4 8.3 11.4 0 5.5-2.8 9.2-5 12.8H17z"/><circle cx="23.5" cy="17.5" r="1.5" fill="#5a3818"/></svg>` }
 };
 
 const KIDS_APPS = ["phone","messages","contacts","camera","gallery","music","clock","notes","calculator","keyboard","weather","maps","recorder","scanner"];
@@ -5823,29 +5835,47 @@ function renderApp() {
   } else if (id === "chess") {
     chessInit();
     const ch = state.chess;
-    const sq = (r, c) => {
-      const idx = r * 8 + c;
+    const files = "abcdefgh";
+    const checkKing = (!ch.over && chessInCheck(ch.board, ch.turn)) ? chessFindKing(ch.board, ch.turn) : null;
+    const mat = chessMaterialDiff(ch.board);
+    const rows = ch.flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+    const cols = ch.flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+    const sq = (r, c, ri, ci) => {
       const p = ch.board[r][c];
       const isSel = ch.selected && ch.selected[0] === r && ch.selected[1] === c;
       const isMove = ch.moves.some(m => m[0] === r && m[1] === c);
+      const isLast = ch.lastMove && ((ch.lastMove.fr === r && ch.lastMove.fc === c) || (ch.lastMove.tr === r && ch.lastMove.tc === c));
+      const isCheck = checkKing && checkKing[0] === r && checkKing[1] === c;
+      const isHint = ch.hint && ((ch.hint.fr === r && ch.hint.fc === c) || (ch.hint.tr === r && ch.hint.tc === c));
       const light = (r + c) % 2 === 0;
-      return `<button class="chess-sq ${light ? 'light' : 'dark'} ${isSel ? 'sel' : ''} ${isMove ? 'move' : ''}" onclick="chessClick(${r},${c})">${p ? `<span class="chess-piece ${p.color}">${chessPieceChar(p)}</span>` : (isMove ? '•' : '')}</button>`;
+      const rCoord = ci === 0 ? `<span class="chess-coord-r" style="color:${light ? '#7a5a3a' : '#f0d9b5'}">${8 - r}</span>` : "";
+      const fCoord = ri === 7 ? `<span class="chess-coord-f" style="color:${light ? '#7a5a3a' : '#f0d9b5'}">${files[c]}</span>` : "";
+      return `<button class="chess-sq ${light ? 'light' : 'dark'} ${isLast ? 'last-move' : ''} ${isCheck ? 'in-check' : ''} ${isSel ? 'sel' : ''} ${isHint ? 'hint' : ''} ${isMove ? 'move' : ''}" onclick="chessClick(${r},${c})">${rCoord}${fCoord}${p ? `<span class="chess-piece ${p.color}">${chessPieceChar(p)}</span>` : (isMove ? '•' : '')}</button>`;
     };
     body.innerHTML = `
       <div class="chess-app">
-        <div class="chess-board">
-          ${Array.from({ length: 8 }, (_, r) => `<div class="chess-row">${Array.from({ length: 8 }, (_, c) => sq(r, c)).join("")}</div>`).join("")}
+        <div class="chess-board-wrap">
+          <div class="chess-board">
+            ${rows.map((r, ri) => `<div class="chess-row">${cols.map((c, ci) => sq(r, c, ri, ci)).join("")}</div>`).join("")}
+          </div>
         </div>
         <div class="chess-side">
           <div class="chess-status">${esc(ch.status)}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:6px;">Turn: ${chessColorName(ch.turn)}${ch.aiThinking ? " • thinking..." : ""}</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:4px;">White is the Prime Operator (you). Black plays on its own with the built-in engine (2-ply search, castling, en passant, promotion).</div>
-          <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:var(--muted);margin-top:4px;">Turn: ${chessColorName(ch.turn)}${ch.aiThinking ? " • thinking..." : ""}</div>
+          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
             <button class="btn active" onclick="chessReset()">New game</button>
             <button class="btn" onclick="chessUndo()">Undo</button>
+            <button class="btn" onclick="chessHint()">Hint</button>
+            <button class="btn" onclick="chessFlip()">Flip</button>
           </div>
-          <div style="margin-top:10px;font-size:11px;color:var(--muted);">Captured: W ${ch.captured.w.map(chessPieceChar).join(" ")} | B ${ch.captured.b.map(chessPieceChar).join(" ")}</div>
-          <div style="margin-top:10px;font-size:11px;color:var(--muted);max-height:160px;overflow:auto;">${ch.history.slice(0, 20).map(h => `<div>${esc(h)}</div>`).join("")}</div>
+          <div style="margin-top:10px;font-size:11px;color:var(--muted);">Engine depth:
+            ${[[1,"Casual"],[2,"Standard"],[3,"Strong"]].map(([d,lbl]) => `<button class="btn ${ch.depth===d?'active':''}" style="padding:3px 7px;min-height:24px;min-width:0;font-size:11px;" onclick="chessSetDiff(${d})">${lbl}</button>`).join(" ")}
+          </div>
+          <div style="margin-top:6px;font-size:11px;color:var(--muted);">Promote:
+            ${[["q","♛"],["r","♜"],["b","♝"],["n","♞"]].map(([pt,chIcon]) => `<button class="btn ${(ch.promo||'q')===pt?'active':''}" style="padding:2px 7px;min-height:24px;min-width:0;font-size:13px;" onclick="chessSetPromo('${pt}')">${chIcon}</button>`).join(" ")}
+          </div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted);">Captured: W ${ch.captured.w.map(chessPieceChar).join(" ")}${mat > 0 ? ` (+${mat})` : ""} | B ${ch.captured.b.map(chessPieceChar).join(" ")}${mat < 0 ? ` (+${-mat})` : ""}</div>
+          <div style="margin-top:8px;font-size:11px;color:var(--muted);max-height:140px;overflow:auto;">${ch.history.slice(0, 24).map(h => `<div>${esc(h)}</div>`).join("")}</div>
         </div>
       </div>`;
   } else if (id === "sysmon") {
@@ -7846,7 +7876,8 @@ function chessNewState() {
     board.push(row);
   }
   return { board, turn: "w", castling: { wK: true, wQ: true, bK: true, bQ: true }, ep: null, halfmove: 0, fullmove: 1,
-    selected: null, moves: [], status: "White (Prime Operator) to move", history: [], captured: { w: [], b: [] }, over: false, aiThinking: false, snaps: [] };
+    selected: null, moves: [], status: "White (Prime Operator) to move", history: [], captured: { w: [], b: [] }, over: false, aiThinking: false, snaps: [],
+    lastMove: null, hint: null, depth: 2, promo: "q", flipped: false };
 }
 function chessPieceChar(p) { const m = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" }; return m[p.t] || "?"; }
 function chessColorName(c) { return c === "w" ? "White (Prime Operator)" : "Black engine"; }
@@ -7968,36 +7999,89 @@ function chessLegalMovesFor(s, color) {
   }
   return out;
 }
+const CHESS_PST_P = [
+  [0,0,0,0,0,0,0,0],[50,50,50,50,50,50,50,50],[10,10,20,30,30,20,10,10],[5,5,10,25,25,10,5,5],
+  [0,0,0,22,22,0,0,0],[5,-5,-10,0,0,-10,-5,5],[5,10,10,-20,-20,10,10,5],[0,0,0,0,0,0,0,0]
+];
+const CHESS_PST_N = [
+  [-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,0,0,0,-20,-40],[-30,0,10,15,15,10,0,-30],[-30,5,15,20,20,15,5,-30],
+  [-30,0,15,20,20,15,0,-30],[-30,5,10,15,15,10,5,-30],[-40,-20,0,5,5,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]
+];
+function chessMaterialDiff(b) {
+  const val = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  let diff = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = b[r][c]; if (!p) continue;
+    diff += p.color === "w" ? val[p.t] : -val[p.t];
+  }
+  return diff;
+}
 function chessEval(b, forColor) {
   const val = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
   let score = 0;
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const p = b[r][c]; if (!p) continue;
+    const pr = p.color === "w" ? r : 7 - r;
     const cd = Math.abs(3.5 - r) + Math.abs(3.5 - c);
-    const v = val[p.t] + Math.round((7 - cd) * 2);
+    let pst = Math.round((7 - cd) * 2);
+    if (p.t === "p") pst = CHESS_PST_P[pr][c];
+    else if (p.t === "n") pst = CHESS_PST_N[pr][c];
+    const v = val[p.t] + pst;
     score += p.color === forColor ? v : -v;
   }
   return score;
 }
-function chessAiPick(s) {
-  const moves = chessLegalMovesFor(s, "b");
+function chessOrderMoves(moves) {
+  return moves.sort((a, b) => (b.cap ? 10 : 0) + (b.promo ? 8 : 0) - ((a.cap ? 10 : 0) + (a.promo ? 8 : 0)));
+}
+function chessAlphaBeta(s, depth, alpha, beta, maximizing, rootColor) {
+  const turn = s.turn;
+  const moves = chessOrderMoves(chessLegalMovesFor(s, turn));
+  if (!moves.length) {
+    if (chessInCheck(s.board, turn)) return turn === rootColor ? -100000 - depth : 100000 + depth;
+    return 0;
+  }
+  if (depth <= 0) return chessEval(s.board, rootColor);
+  if (maximizing) {
+    let best = -1e9;
+    for (const mv of moves) {
+      const sc = chessAlphaBeta(chessMakeMove(s, mv), depth - 1, alpha, beta, false, rootColor);
+      if (sc > best) best = sc;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  } else {
+    let best = 1e9;
+    for (const mv of moves) {
+      const sc = chessAlphaBeta(chessMakeMove(s, mv), depth - 1, alpha, beta, true, rootColor);
+      if (sc < best) best = sc;
+      if (beta > best) beta = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+}
+function chessAiPick(s, depth = 2, forColor = "b") {
+  const moves = chessOrderMoves(chessLegalMovesFor(s, forColor));
   if (!moves.length) return null;
   let best = null, bestScore = -1e9;
   for (const mv of moves) {
     const ns = chessMakeMove(s, mv);
-    const wm = chessLegalMovesFor(ns, "w");
-    let worst = 1e9;
-    if (!wm.length) worst = chessInCheck(ns.board, "w") ? -100000 : 0;
-    else for (const wmv of wm) {
-      const n2 = chessMakeMove(ns, wmv);
-      const sc = chessEval(n2.board, "b");
-      if (sc < worst) worst = sc;
-      if (worst <= bestScore) break;
-    }
-    const total = worst + Math.random() * 4;
-    if (total > bestScore) { bestScore = total; best = mv; }
+    const sc = chessAlphaBeta(ns, Math.max(0, depth - 1), -1e9, 1e9, false, forColor) + Math.random() * 4;
+    if (sc > bestScore) { bestScore = sc; best = mv; }
   }
   return best;
+}
+function chessSetDiff(d) { chessInit(); state.chess.depth = d; renderApp(); }
+function chessSetPromo(p) { chessInit(); state.chess.promo = p; renderApp(); }
+function chessFlip() { chessInit(); state.chess.flipped = !state.chess.flipped; renderApp(); }
+function chessHint() {
+  chessInit();
+  const ch = state.chess;
+  if (ch.over || ch.aiThinking || ch.turn !== "w") return;
+  ch.hint = chessAiPick(ch, 2, "w");
+  renderApp();
 }
 function chessMoveLabel(s, m) {
   const p = s.board[m.fr][m.fc], files = "abcdefgh";
@@ -8022,9 +8106,12 @@ function chessApply(ch, mv, mover) {
   if (ch.snaps.length > 40) ch.snaps.shift();
   const cap = mv.ep ? { t: "p", color: mover === "w" ? "b" : "w" } : ch.board[mv.tr][mv.tc];
   if (cap) ch.captured[mover].push({ t: cap.t, color: cap.color });
+  if (mv.promo) mv.promo = ch.promo || "q";
   const label = chessMoveLabel(ch, mv);
   const ns = chessMakeMove(ch, mv);
   ch.board = ns.board; ch.turn = ns.turn; ch.castling = ns.castling; ch.ep = ns.ep; ch.halfmove = ns.halfmove; ch.fullmove = ns.fullmove;
+  ch.lastMove = { fr: mv.fr, fc: mv.fc, tr: mv.tr, tc: mv.tc };
+  ch.hint = null;
   ch.history.unshift((mover === "w" ? "White: " : "Black AI: ") + label);
   ch.selected = null; ch.moves = [];
 }
@@ -8038,7 +8125,7 @@ function chessMove(chess, from, to) {
     chess.status = "Black engine is thinking...";
     setTimeout(() => {
       const ch = state.chess; if (!ch || ch.over) return;
-      const best = chessAiPick(ch);
+      const best = chessAiPick(ch, ch.depth || 2, "b");
       if (best) chessApply(ch, best, "b");
       ch.aiThinking = false;
       chessUpdateStatus(ch);
@@ -8696,118 +8783,21 @@ function bootSelected() {
   }
 }
 
-// Touch-first three-pane swipe. Pointer capture keeps the drag alive when the
-// finger leaves the pane, so a gesture can never get stuck.
-let paneGesture = null, suppressTapUntil = 0, paneRaf = 0;
+// Global Unified Gesture System (one global system only):
+// 1. Home screen pane switch: start anywhere, Pointer Events + setPointerCapture,
+//    10px axis lock (|dx| > |dy|), live 1:1 translateX = baseOffset + dx,
+//    release switches if |dx| > 25% screen width OR |velocity| > 0.5 px/ms.
+// 2. Close app inside app: start only in top 24px edge, drag down,
+//    live translateY = dy + slight scale down,
+//    release closes if dy > 30% screen height OR fast flick down (> 0.5 px/ms).
+const osFrameEl = document.querySelector(".os-frame");
 const vp = document.getElementById("viewport"), tr = document.getElementById("track");
+const appEl = document.getElementById("activeApp");
+let globalGesture = null, suppressTapUntil = 0, suppressNextRootClick = false;
 
 function isControl(el) {
   return !!(el && el.closest && el.closest("input,textarea,select,audio,video"));
 }
-
-vp.addEventListener("pointerdown", e => {
-  if (state.activeApp || state.drawerOpen || (e.pointerType === "mouse" && e.button > 0) || isControl(e.target)) return;
-  // No pointer capture here: taps on app icons must stay normal clicks.
-  paneGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), tLast: performance.now(), dx: 0, axis: null, base: -state.pane * paneWidth() };
-});
-
-vp.addEventListener("pointermove", e => {
-  const g = paneGesture;
-  if (!g || e.pointerId !== g.id) return;
-  const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (!g.axis && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
-    g.axis = "x";
-    vp.classList.add("dragging");
-    tr.classList.add("dragging");
-    // Capture only after the swipe starts, so the drag survives leaving the pane.
-    if (vp.setPointerCapture) { try { vp.setPointerCapture(e.pointerId); } catch (_) {} }
-  }
-  if (g.axis !== "x") return;
-  g.dx = dx;
-  g.tLast = performance.now();
-  if (paneRaf) return;
-  const current = g;
-  paneRaf = requestAnimationFrame(() => {
-    paneRaf = 0;
-    const edge = (state.pane === 0 && current.dx > 0) || (state.pane === 2 && current.dx < 0);
-    const offset = edge ? current.dx * 0.32 : current.dx;
-    tr.style.transform = `translate3d(${current.base + offset}px,0,0)`;
-  });
-});
-
-function endPaneGesture(e) {
-  const g = paneGesture;
-  if (!g || (e && e.pointerId !== g.id)) return;
-  paneGesture = null;
-  vp.classList.remove("dragging");
-  tr.classList.remove("dragging");
-  if (g.axis !== "x") return;
-  const width = paneWidth();
-  const elapsed = Math.max(1, (g.tLast || performance.now()) - g.t);
-  const velocity = g.dx / elapsed;
-  const threshold = Math.min(96, width * 0.16);
-  let target = state.pane;
-  if (g.dx < -threshold || velocity < -0.5) target = Math.min(2, state.pane + 1);
-  else if (g.dx > threshold || velocity > 0.5) target = Math.max(0, state.pane - 1);
-  suppressTapUntil = performance.now() + 260;
-  goPane(target);
-}
-
-vp.addEventListener("pointerup", endPaneGesture);
-vp.addEventListener("pointercancel", endPaneGesture);
-vp.addEventListener("lostpointercapture", endPaneGesture);
-window.addEventListener("pointerup", endPaneGesture);
-window.addEventListener("blur", () => endPaneGesture());
-vp.addEventListener("click", e => { if (performance.now() < suppressTapUntil) { e.stopPropagation(); e.preventDefault(); } }, true);
-
-// Active app gestures: swipe left or right to minimize, swipe down from the
-// top of the app to quit it and remove it from Open Applications.
-const appEl = document.getElementById("activeApp");
-let appGesture = null, appRaf = 0;
-
-appEl.addEventListener("pointerdown", e => {
-  if (!state.activeApp || state.drawerOpen || (e.pointerType === "mouse" && e.button > 0) || isControl(e.target)) return;
-  if (e.target && e.target.closest && e.target.closest(".status-bar")) return;
-  const rect = appEl.getBoundingClientRect();
-  // No pointer capture here: taps inside the app must stay normal clicks.
-  appGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, dy: 0, axis: null, fromTop: (e.clientY - rect.top) >= 0 && (e.clientY - rect.top) < 130 };
-});
-
-appEl.addEventListener("pointermove", e => {
-  const g = appGesture;
-  if (!g || e.pointerId !== g.id) return;
-  const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (!g.axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
-    if (Math.abs(dx) > Math.abs(dy) + 4) g.axis = "x";
-    else if (g.fromTop && dy > 0) g.axis = "y";
-    else g.axis = "scroll";
-    if (g.axis !== "scroll") {
-      appEl.classList.add("dragging");
-      if (appEl.setPointerCapture) { try { appEl.setPointerCapture(e.pointerId); } catch (_) {} }
-    }
-  }
-  g.dx = dx;
-  g.dy = dy;
-  if (g.axis === "scroll" || g.axis === null || appRaf) return;
-  const current = g;
-  appRaf = requestAnimationFrame(() => {
-    appRaf = 0;
-    if (current.axis === "x") {
-      const p = Math.min(1, Math.abs(current.dx) / 320);
-      appEl.style.transform = `translate3d(${current.dx}px,0,0) scale(${1 - p * 0.08})`;
-      appEl.style.opacity = String(1 - p * 0.45);
-      appEl.style.borderRadius = (p * 18) + "px";
-      const cue = document.getElementById("openAppsCue");
-      if (cue) cue.classList.toggle("on", Math.abs(current.dx) > 36);
-    } else {
-      const pull = Math.max(0, current.dy);
-      const p = Math.min(1, pull / 320);
-      appEl.style.transform = `translate3d(0,${pull}px,0) scale(${1 - p * 0.1})`;
-      appEl.style.opacity = String(1 - p * 0.5);
-      appEl.style.borderRadius = (p * 18) + "px";
-    }
-  });
-});
 
 function resetAppTransform() {
   appEl.classList.remove("dragging", "closing", "opening");
@@ -8816,20 +8806,209 @@ function resetAppTransform() {
   appEl.style.borderRadius = "";
 }
 
-function endAppGesture(e) {
-  const g = appGesture;
-  if (!g || (e && e.pointerId !== g.id)) return;
-  appGesture = null;
-  const cue = document.getElementById("openAppsCue");
-  if (cue) cue.classList.remove("on");
-  const elapsed = Math.max(1, performance.now() - g.t);
-  const vy = g.dy / elapsed, vx = g.dx / elapsed;
-  if (g.axis === "y" && (g.dy > Math.min(110, appEl.clientHeight * 0.16) || vy > 0.6)) { quitActiveApp(); return; }
-  if (g.axis === "x" && (Math.abs(g.dx) > Math.min(84, appEl.clientWidth * 0.16) || Math.abs(vx) > 0.45)) { minimizeApp(g.dx); return; }
-  resetAppTransform();
+function forwardTapClick(target) {
+  if (!target) return;
+  const clickable = target.closest
+    ? (target.closest("button, a, [onclick], .app-tile, .ev-row, .app-card, .list-item, .cal-day, .btn") || target)
+    : target;
+  suppressNextRootClick = true;
+  setTimeout(() => { suppressNextRootClick = false; }, 40);
+  if (typeof clickable.click === "function") {
+    clickable.click();
+  } else {
+    clickable.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: window }));
+  }
 }
 
-appEl.addEventListener("pointerup", endAppGesture);
+function handleGlobalPointerDown(e) {
+  if (state.locked || state.drawerOpen) return;
+  if (e.pointerType === "mouse" && e.button > 0) return;
+  if (isControl(e.target)) return;
+  if (e.target && e.target.closest && e.target.closest(".status-bar, .notch, .bottom-switch-bar, .assistant-sheet, .prime-kb, .drawer")) return;
+
+  const now = performance.now();
+  if (state.activeApp) {
+    if (!appEl.contains(e.target)) return;
+    const rect = appEl.getBoundingClientRect();
+    const relY = e.clientY - rect.top;
+    const fromTop = relY >= 0 && relY <= 24;
+    if (appEl.setPointerCapture) { try { appEl.setPointerCapture(e.pointerId); } catch (_) {} }
+    globalGesture = {
+      mode: "app", id: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      lastX: e.clientX, lastY: e.clientY,
+      startTime: now, lastTime: now,
+      vx: 0, vy: 0, dx: 0, dy: 0,
+      axis: null, fromTop,
+      startTarget: e.target, captureEl: appEl,
+      scrollEl: null, lastScrollY: e.clientY
+    };
+  } else {
+    if (!vp.contains(e.target)) return;
+    if (vp.setPointerCapture) { try { vp.setPointerCapture(e.pointerId); } catch (_) {} }
+    globalGesture = {
+      mode: "pane", id: e.pointerId,
+      startX: e.clientX, startY: e.clientY,
+      lastX: e.clientX, lastY: e.clientY,
+      startTime: now, lastTime: now,
+      vx: 0, vy: 0, dx: 0, dy: 0,
+      axis: null, baseOffset: -state.pane * paneWidth(),
+      startTarget: e.target, captureEl: vp,
+      scrollEl: null, lastScrollY: e.clientY
+    };
+  }
+}
+
+function handleGlobalPointerMove(e) {
+  const g = globalGesture;
+  if (!g || e.pointerId !== g.id) return;
+
+  const dx = e.clientX - g.startX;
+  const dy = e.clientY - g.startY;
+  const now = performance.now();
+  const dt = now - g.lastTime;
+  if (dt > 0) {
+    const instVx = (e.clientX - g.lastX) / dt;
+    const instVy = (e.clientY - g.lastY) / dt;
+    g.vx = g.vx * 0.4 + instVx * 0.6;
+    g.vy = g.vy * 0.4 + instVy * 0.6;
+  }
+  g.lastX = e.clientX;
+  g.lastY = e.clientY;
+  g.lastTime = now;
+  g.dx = dx;
+  g.dy = dy;
+
+  if (!g.axis && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+    if (g.mode === "pane") {
+      if (Math.abs(dx) > Math.abs(dy)) {
+        g.axis = "x";
+        vp.classList.add("dragging");
+        tr.classList.add("dragging");
+      } else {
+        g.axis = "y";
+        g.scrollEl = g.startTarget && g.startTarget.closest ? g.startTarget.closest(".pane") : null;
+        g.lastScrollY = e.clientY;
+      }
+    } else {
+      if (g.fromTop && dy > 0 && Math.abs(dy) >= Math.abs(dx)) {
+        g.axis = "y";
+        appEl.classList.add("dragging");
+      } else if (Math.abs(dx) > Math.abs(dy)) {
+        g.axis = "x";
+        appEl.classList.add("dragging");
+      } else {
+        g.axis = "scroll";
+        g.scrollEl = g.startTarget && g.startTarget.closest ? g.startTarget.closest(".app-body") : null;
+        g.lastScrollY = e.clientY;
+      }
+    }
+  }
+
+  if (!g.axis) return;
+  if (e.cancelable) e.preventDefault();
+
+  if (g.axis === "scroll" || (g.mode === "pane" && g.axis === "y")) {
+    if (g.scrollEl) {
+      g.scrollEl.scrollTop -= (e.clientY - g.lastScrollY);
+      g.lastScrollY = e.clientY;
+    }
+    return;
+  }
+
+  if (g.mode === "pane" && g.axis === "x") {
+    tr.style.transform = `translate3d(${g.baseOffset + g.dx}px,0,0)`;
+  } else if (g.mode === "app" && g.axis === "y") {
+    const pull = Math.max(0, g.dy);
+    const h = appEl.clientHeight || window.innerHeight || 1;
+    const scale = Math.max(0.88, 1 - (pull / h) * 0.14);
+    appEl.style.transform = `translate3d(0,${pull}px,0) scale(${scale})`;
+    appEl.style.borderRadius = Math.min(20, (pull / h) * 32) + "px";
+  } else if (g.mode === "app" && g.axis === "x") {
+    const w = appEl.clientWidth || window.innerWidth || 1;
+    const p = Math.min(1, Math.abs(g.dx) / w);
+    appEl.style.transform = `translate3d(${g.dx}px,0,0) scale(${1 - p * 0.08})`;
+    appEl.style.opacity = String(1 - p * 0.45);
+    appEl.style.borderRadius = (p * 18) + "px";
+    const cue = document.getElementById("openAppsCue");
+    if (cue) cue.classList.toggle("on", Math.abs(g.dx) > 36);
+  }
+}
+
+function handleGlobalPointerEnd(e) {
+  const g = globalGesture;
+  if (!g || (e && e.pointerId !== g.id)) return;
+  globalGesture = null;
+
+  if (g.captureEl && g.captureEl.releasePointerCapture) {
+    try { g.captureEl.releasePointerCapture(g.id); } catch (_) {}
+  }
+
+  if (!g.axis) {
+    if (e && e.type === "pointerup" && g.startTarget && g.startTarget !== e.target) {
+      forwardTapClick(g.startTarget);
+    }
+    return;
+  }
+
+  suppressTapUntil = performance.now() + 260;
+
+  if (g.mode === "pane") {
+    vp.classList.remove("dragging");
+    tr.classList.remove("dragging");
+    if (g.axis === "x") {
+      const width = paneWidth();
+      const elapsed = Math.max(1, performance.now() - g.startTime);
+      const avgVx = g.dx / elapsed;
+      const vx = Math.abs(g.vx) > Math.abs(avgVx) ? g.vx : avgVx;
+      const threshold = width * 0.25;
+      let target = state.pane;
+      if (g.dx < -threshold || vx < -0.5) target = Math.min(2, state.pane + 1);
+      else if (g.dx > threshold || vx > 0.5) target = Math.max(0, state.pane - 1);
+      goPane(target);
+    }
+    return;
+  }
+
+  const cue = document.getElementById("openAppsCue");
+  if (cue) cue.classList.remove("on");
+  const h = appEl.clientHeight || window.innerHeight || 1;
+  const w = appEl.clientWidth || window.innerWidth || 1;
+  const elapsed = Math.max(1, performance.now() - g.startTime);
+  const avgVy = g.dy / elapsed;
+  const vy = Math.max(g.vy, avgVy);
+  const avgVx = g.dx / elapsed;
+  const vx = Math.abs(g.vx) > Math.abs(avgVx) ? g.vx : avgVx;
+
+  if (g.axis === "y") {
+    if (g.dy > h * 0.30 || vy > 0.5) { quitActiveApp(); return; }
+    resetAppTransform();
+    return;
+  }
+  if (g.axis === "x") {
+    if (Math.abs(g.dx) > w * 0.25 || Math.abs(vx) > 0.5) { minimizeApp(g.dx); return; }
+    resetAppTransform();
+  }
+}
+
+osFrameEl.addEventListener("pointerdown", handleGlobalPointerDown);
+osFrameEl.addEventListener("pointermove", handleGlobalPointerMove);
+osFrameEl.addEventListener("pointerup", handleGlobalPointerEnd);
+osFrameEl.addEventListener("pointercancel", handleGlobalPointerEnd);
+osFrameEl.addEventListener("touchmove", e => {
+  if (globalGesture && globalGesture.axis && e.cancelable) e.preventDefault();
+}, { passive: false });
+window.addEventListener("blur", () => handleGlobalPointerEnd());
+osFrameEl.addEventListener("click", e => {
+  if (performance.now() < suppressTapUntil) {
+    e.stopPropagation(); e.preventDefault();
+    return;
+  }
+  if (suppressNextRootClick && (e.target === vp || e.target === appEl)) {
+    e.stopPropagation(); e.preventDefault();
+  }
+}, true);
+
 // Bottom Gesture Bar: swipe left or right at the bottom to switch open apps, hold for Prime Assistant
 (function setupBottomSwitchBar() {
   const bar = document.getElementById("bottomSwitchBar");
@@ -8859,9 +9038,6 @@ appEl.addEventListener("pointerup", endAppGesture);
   });
   bar.addEventListener("pointercancel", () => { down = false; bar.classList.remove("active"); });
 })();
-appEl.addEventListener("pointercancel", endAppGesture);
-appEl.addEventListener("lostpointercapture", endAppGesture);
-window.addEventListener("pointerup", endAppGesture);
 
 let wheelWait=0;
 vp.addEventListener("wheel", e => {
