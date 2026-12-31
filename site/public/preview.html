@@ -939,7 +939,8 @@
   .calc-expr { font-size: 34px; font-weight: 300; font-family: monospace; white-space: nowrap; overflow-x: auto; }
   .calc-modes { display: flex; gap: 6px; margin-bottom: 10px; }
   .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-  .calc-sci { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .calc-sci { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .calc-sci .calc-key { height: 34px; font-size: 12px; border-radius: 10px; padding: 0 2px; }
   .calc-key { height: 50px; border-radius: 14px; border: 1px solid #253546; background: #141e29; color: var(--text); font-size: 18px; font-weight: 500; cursor: pointer; touch-action: manipulation; font-family: inherit; }
   .calc-key:hover { border-color: #3a536c; }
   .calc-key.op { background: #12283a; color: #8fd6ff; border-color: #1e3d55; }
@@ -5089,10 +5090,10 @@ function renderApp() {
             <button class="btn ${!state.calcSci?'active':''}" onclick="state.calcSci=false;renderApp()">Standard</button>
             <button class="btn ${state.calcSci?'active':''}" onclick="state.calcSci=true;renderApp()">Scientific</button>
           </div>
-          ${state.calcSci ? `<div class="calc-sci">${["sin(","cos(","tan(","asin(","acos(","atan(","log(","ln(","exp(","√(","abs(","floor(","ceil(","round(","(",")","^","!","π","e","φ","G","c","h","k","ε0","μ0","R","∞","%","Ω","kΩ","MΩ","V","A","W","Hz","°C","°F","mA","dB"].map(k=>`<button class="calc-key fn" onclick="calcKey('${k}')">${k}</button>`).join("")}</div>` : ""}
           <div class="calc-grid">
             ${[["C","fn"],["⌫","fn"],["%","op"],["÷","op"],["7",""],["8",""],["9",""],["×","op"],["4",""],["5",""],["6",""],["−","op"],["1",""],["2",""],["3",""],["+","op"],["0","zero"],[".",""],["=","eq"]].map(([k,c])=>`<button class="calc-key ${c || ""}" onclick="calcKey('${k}')">${k}</button>`).join("")}
           </div>
+          ${state.calcSci ? `<div class="calc-sci">${["sin(","cos(","tan(","asin(","acos(","atan(","log(","ln(","exp(","√(","abs(","(",")","^","!","π","e","%"].map(k=>`<button class="calc-key fn" onclick="calcKey('${k}')">${k}</button>`).join("")}</div>` : ""}
         </div>
         <div class="calc-history">
           <div style="font-size:11px;color:var(--cyan);font-weight:700;letter-spacing:0.6px;margin-bottom:8px;">HISTORY</div>
@@ -7796,6 +7797,8 @@ function closeAppFromMaps() {
 function fact(n) { n = Number(n); if (!isFinite(n) || n < 0 || Math.floor(n) !== n) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
 function calcNorm(s) {
   let x = String(s);
+  const _open = (x.match(/\(/g) || []).length - (x.match(/\)/g) || []).length;
+  if (_open > 0) x += ")".repeat(_open);
   x = x.replace(/π/g, "Math.PI");
   x = x.replace(/\be\b/g, "Math.E");
   x = x.replace(/φ/g, "1.618033988749895");
@@ -7807,12 +7810,14 @@ function calcNorm(s) {
   x = x.replace(/μ0/g, "1.25663706212e-6");
   x = x.replace(/\bR\b/g, "8.314462618");
   x = x.replace(/∞/g, "Infinity");
-  x = x.replace(/sin\(/g, "Math.sin(");
-  x = x.replace(/cos\(/g, "Math.cos(");
-  x = x.replace(/tan\(/g, "Math.tan(");
+  x = x.replace(/(\d)(\()/g, "$1*$2");
+  x = x.replace(/(\))(\d|\()/g, "$1*$2");
   x = x.replace(/asin\(/g, "Math.asin(");
   x = x.replace(/acos\(/g, "Math.acos(");
   x = x.replace(/atan\(/g, "Math.atan(");
+  x = x.replace(/(?<![A-Za-z])sin\(/g, "Math.sin(");
+  x = x.replace(/(?<![A-Za-z])cos\(/g, "Math.cos(");
+  x = x.replace(/(?<![A-Za-z])tan\(/g, "Math.tan(");
   x = x.replace(/log\(/g, "Math.log10(");
   x = x.replace(/ln\(/g, "Math.log(");
   x = x.replace(/exp\(/g, "Math.exp(");
@@ -7821,6 +7826,8 @@ function calcNorm(s) {
   x = x.replace(/floor\(/g, "Math.floor(");
   x = x.replace(/ceil\(/g, "Math.ceil(");
   x = x.replace(/round\(/g, "Math.round(");
+  x = x.replace(/(\d)(Math\.[A-Za-z]+)/g, "$1*$2");
+  x = x.replace(/(\))(Math\.[A-Za-z]+|\d)/g, "$1*$2");
   x = x.replace(/÷/g, "/");
   x = x.replace(/×/g, "*");
   x = x.replace(/−/g, "-");
@@ -8832,7 +8839,6 @@ function handleGlobalPointerDown(e) {
     const rect = appEl.getBoundingClientRect();
     const relY = e.clientY - rect.top;
     const fromTop = relY >= 0 && relY <= 24;
-    if (appEl.setPointerCapture) { try { appEl.setPointerCapture(e.pointerId); } catch (_) {} }
     globalGesture = {
       mode: "app", id: e.pointerId,
       startX: e.clientX, startY: e.clientY,
@@ -8845,7 +8851,6 @@ function handleGlobalPointerDown(e) {
     };
   } else {
     if (!vp.contains(e.target)) return;
-    if (vp.setPointerCapture) { try { vp.setPointerCapture(e.pointerId); } catch (_) {} }
     globalGesture = {
       mode: "pane", id: e.pointerId,
       startX: e.clientX, startY: e.clientY,
@@ -8906,6 +8911,7 @@ function handleGlobalPointerMove(e) {
   }
 
   if (!g.axis) return;
+  if (g.captureEl && g.captureEl.setPointerCapture) { try { g.captureEl.setPointerCapture(e.pointerId); } catch (_) {} }
   if (e.cancelable) e.preventDefault();
 
   if (g.axis === "scroll" || (g.mode === "pane" && g.axis === "y")) {
@@ -8944,12 +8950,7 @@ function handleGlobalPointerEnd(e) {
     try { g.captureEl.releasePointerCapture(g.id); } catch (_) {}
   }
 
-  if (!g.axis) {
-    if (e && e.type === "pointerup" && g.startTarget && g.startTarget !== e.target) {
-      forwardTapClick(g.startTarget);
-    }
-    return;
-  }
+  if (!g.axis) return;
 
   suppressTapUntil = performance.now() + 260;
 

@@ -514,10 +514,13 @@ Rectangle {
                 // Safe recursive-descent math parser (no Function() / eval() code execution)
                 function safeEval(raw) {
                     var s = String(raw || "")
+                        .replace(/(\d|\))(?=(?:asin|acos|atan|sin|cos|tan|log|ln|exp|abs)\(|√\(|π|e|\()/g, "$1*")
                         .replace(/π/g, String(Math.PI))
                         .replace(/\be\b/g, String(Math.E))
                         .replace(/÷/g, "/").replace(/×/g, "*").replace(/−/g, "-")
                         .replace(/\s+/g, "")
+                    var _open = (s.match(/\(/g) || []).length - (s.match(/\)/g) || []).length
+                    while (_open > 0) { s += ")"; _open-- }
                     var pos = 0
                     var trigScale = degMode ? (Math.PI / 180) : 1
                     function parseExpr() {
@@ -554,7 +557,7 @@ Rectangle {
                     }
                     function parseAtom() {
                         if (s[pos] === "(") { pos++; var x = parseExpr(); if (s[pos] === ")") pos++; return x }
-                        var fns = ["sin(", "cos(", "tan(", "log(", "ln(", "√("]
+                        var fns = ["asin(", "acos(", "atan(", "sin(", "cos(", "tan(", "log(", "ln(", "exp(", "abs(", "√("]
                         for (var fi = 0; fi < fns.length; fi++) {
                             var fn = fns[fi]
                             if (s.substr(pos, fn.length) === fn) {
@@ -564,8 +567,13 @@ Rectangle {
                                 if (fn === "sin(") return Math.sin(arg * trigScale)
                                 if (fn === "cos(") return Math.cos(arg * trigScale)
                                 if (fn === "tan(") return Math.tan(arg * trigScale)
+                                if (fn === "asin(") return Math.asin(arg) / trigScale
+                                if (fn === "acos(") return Math.acos(arg) / trigScale
+                                if (fn === "atan(") return Math.atan(arg) / trigScale
                                 if (fn === "log(") return Math.log(arg) / Math.LN10
                                 if (fn === "ln(") return Math.log(arg)
+                                if (fn === "exp(") return Math.exp(arg)
+                                if (fn === "abs(") return Math.abs(arg)
                                 if (fn === "√(") return Math.sqrt(arg)
                             }
                         }
@@ -649,20 +657,6 @@ Rectangle {
                 }
 
                 GridLayout {
-                    visible: calcRoot.sci
-                    columns: 4
-                    Layout.fillWidth: true
-                    Repeater {
-                        model: ["sin(", "cos(", "tan(", "log(", "ln(", "√(", "(", ")", "π", "e", "^", "!", "%"]
-                        Button {
-                            text: modelData
-                            Layout.fillWidth: true
-                            onClicked: calcRoot.press(modelData)
-                        }
-                    }
-                }
-
-                GridLayout {
                     columns: 4
                     Layout.fillWidth: true
                     rowSpacing: 6
@@ -736,6 +730,25 @@ Rectangle {
                         color: HarmattanTheme.accentCyan
                         Text { anchors.centerIn: parent; text: "="; color: "#031018"; font.pixelSize: 18; font.bold: true }
                         MouseArea { anchors.fill: parent; onClicked: calcRoot.press("=") }
+                    }
+                }
+
+                GridLayout {
+                    visible: calcRoot.sci
+                    columns: 5
+                    rowSpacing: 5
+                    columnSpacing: 5
+                    Layout.fillWidth: true
+                    Repeater {
+                        model: ["sin(", "cos(", "tan(", "asin(", "acos(", "atan(", "log(", "ln(", "exp(", "√(", "abs(", "(", ")", "^", "!", "π", "e", "%"]
+                        Button {
+                            text: modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 32
+                            padding: 0
+                            font.pixelSize: 12
+                            onClicked: calcRoot.press(modelData)
+                        }
                     }
                 }
             }
