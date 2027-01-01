@@ -8,10 +8,33 @@ MAIN_QML="$QML_DIR/main.qml"
 if [ -z "${QT_QPA_PLATFORM:-}" ]; then
     if [ -n "${WAYLAND_DISPLAY:-}" ]; then
         export QT_QPA_PLATFORM=wayland
-    elif [ -e /dev/dri/card0 ]; then
+    elif [ -e /dev/dri/card0 ] && [ -e /usr/lib/qt6/plugins/platforms/libqeglfs.so ]; then
         export QT_QPA_PLATFORM=eglfs
     else
         export QT_QPA_PLATFORM=linuxfb
+    fi
+fi
+
+# Linux framebuffer devices (for example the Samsung Galaxy A50) need the
+# framebuffer unblanked and a touchscreen device exposed to Qt.
+if [ "${QT_QPA_PLATFORM}" = "linuxfb" ]; then
+    export QT_QPA_FB_DRM=0
+    # No GPU/DRM driver on the A50. Use the Qt Quick software renderer.
+    export QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}"
+    if [ -e /sys/class/graphics/fb0/blank ]; then
+        echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null || true
+    fi
+    if [ -e /sys/class/sec/tsp/input/enabled ]; then
+        echo 1 > /sys/class/sec/tsp/input/enabled 2>/dev/null || true
+    fi
+    TOUCH_DEV=""
+    if [ -e /dev/input/prime-touch ]; then
+        TOUCH_DEV="/dev/input/prime-touch"
+    elif [ -d /sys/class/sec/tsp ] && [ -e /dev/input/event4 ]; then
+        TOUCH_DEV="/dev/input/event4"
+    fi
+    if [ -n "$TOUCH_DEV" ]; then
+        export QT_QPA_GENERIC_PLUGINS="${QT_QPA_GENERIC_PLUGINS:-evdevtouch:$TOUCH_DEV}"
     fi
 fi
 

@@ -1,0 +1,191 @@
+#!/bin/sh
+# Prime Call: real phone calls through oFono (org.ofono) on the phone modem.
+# oFono owns the modem on D-Bus. This helper dials, answers and hangs up calls.
+# Prints one JSON line.
+set -u
+
+json_esc() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n\r\t' '   '
+}
+
+err() {
+    printf '{"ok":false,"error":"%s"}\n' "$(json_esc "$1")"
+    exit 0
+}
+
+BUS_OUT=""
+BUS_RC=0
+
+# busctl call on org.ofono. Result text goes to BUS_OUT, exit code to BUS_RC.
+bus() {
+    BUS_OUT=$(busctl --no-pager call org.ofono "$@" 2>&1)
+    BUS_RC=$?
+}
+
+# Print the first quoted object path in a busctl reply.
+first_path() {
+    printf '%s\n' "$1" | grep -o '"/[^"]*"' | head -n 1 | tr -d '"'
+}
+
+# Print all quoted object paths in a busctl reply, one per line.
+all_paths() {
+    printf '%s\n' "$1" | grep -o '"/[^"]*"' | tr -d '"'
+}
+
+MODEM=""
+
+get_modem() {
+    if ! command -v busctl >/dev/null 2>&1; then
+        err "busctl is not installed (needed to talk to oFono)"
+    fi
+    bus / org.ofono.Manager GetModems
+    if [ "$BUS_RC" -ne 0 ]; then
+        err "oFono is not running: $BUS_OUT"
+    fi
+    MODEM=$(first_path "$BUS_OUT")
+    if [ -z "$MODEM" ]; then
+        err "No modem found by oFono"
+    fi
+}
+
+# Read one string property of a voice call. Sets PROP to the value.
+PROP=""
+call_prop() {
+    bus "$1" org.ofono.VoiceCall GetProperties
+    PROP=""
+    [ "$BUS_RC" -eq 0 ] || return 1
+    PROP=$(printf '%s\n' "$BUS_OUT" | sed -n "s/.*\"$2\" s \"\([^\"]*\)\".*/\1/p" | head -n 1)
+    return 0
+}
+
+# Walk the current calls. Sets CALL_PATH, CALL_STATE and CALL_NUMBER.
+# Prefer an incoming or waiting call, else the first other call.
+CALL_PATH=""
+CALL_STATE=""
+CALL_NUMBER=""
+
+find_call() {
+    CALL_PATH=""
+    CALL_STATE=""
+    CALL_NUMBER=""
+    get_modem
+    bus "$MODEM" org.ofono.VoiceCallManager GetCalls
+    if [ "$BUS_RC" -ne 0 ]; then
+        err "oFono call list failed: $BUS_OUT"
+    fi
+    CALLS=$(all_paths "$BUS_OUT")
+    [ -n "$CALLS" ] || return 0
+    for p in $CALLS; do
+        call_prop "$p" State || continue
+        st="$PROP"
+        call_prop "$p" LineIdentification || true
+        num="$PROP"
+        if [ -z "$CALL_PATH" ]; then
+            CALL_PATH="$p"
+            CALL_STATE="$st"
+            CALL_NUMBER="$num"
+        fi
+        case "$st" in
+            incoming|waiting)
+                CALL_PATH="$p"
+                CALL_STATE="$st"
+                CALL_NUMBER="$num"
+                return 0
+                ;;
+        esac
+    done
+    return 0
+}
+
+action="${1:-status}"
+case "$action" in
+    status)
+        find_call
+        if [ -z "$CALL_PATH" ]; then
+            CALL_STATE="idle"
+        fi
+        printf '{"ok":true,"state":"%s","path":"%s","number":"%s","modem":"%s"}\n' \
+            "$(json_esc "$CALL_STATE")" "$(json_esc "$CALL_PATH")" \
+            "$(json_esc "$CALL_NUMBER")" "$(json_esc "$MODEM")"
+        ;;
+    dial)
+        number="${2:-}"
+        [ -n "$number" ] || err "dial needs a phone number"
+        case "$number" in
+            *[!0-9+*#]*) err "Phone number can only contain digits, +, * and #" ;;
+        esac
+        [ "${#number}" -le 32 ] || err "Phone number is too long"
+        get_modem
+        bus "$MODEM" org.ofono.VoiceCallManager Dial ss "$number" ""
+        if [ "$BUS_RC" -ne 0 ]; then
+            err "Dial failed: $BUS_OUT"
+        fi
+        p=$(first_path "$BUS_OUT")
+        printf '{"ok":true,"path":"%s","number":"%s"}\n' \
+            "$(json_esc "$p")" "$(json_esc "$number")"
+        ;;
+    answer)
+        want="${2:-}"
+        if [ -n "$want" ]; then
+            case "$want" in
+                /*) ;;
+                *) err "Call path must start with /" ;;
+            esac
+            case "$want" in
+                *[!A-Za-z0-9_/-]*) err "Call path has bad characters" ;;
+            esac
+            p="$want"
+            st="incoming"
+            num=""
+        else
+            p=""
+            find_call
+            if [ "$CALL_STATE" = "incoming" ] || [ "$CALL_STATE" = "waiting" ]; then
+                p="$CALL_PATH"
+            fi
+            [ -n "$p" ] || err "No incoming call to answer"
+            st="$CALL_STATE"
+            num="$CALL_NUMBER"
+        fi
+        bus "$p" org.ofono.VoiceCall Answer
+        if [ "$BUS_RC" -ne 0 ]; then
+            err "Answer failed: $BUS_OUT"
+        fi
+        printf '{"ok":true,"path":"%s","state":"%s","number":"%s"}\n' \
+            "$(json_esc "$p")" "$(json_esc "$st")" "$(json_esc "$num")"
+        ;;
+    hangup)
+        want="${2:-}"
+        if [ -n "$want" ]; then
+            case "$want" in
+                /*) ;;
+                *) err "Call path must start with /" ;;
+            esac
+            case "$want" in
+                *[!A-Za-z0-9_/-]*) err "Call path has bad characters" ;;
+            esac
+            p="$want"
+        else
+            p=""
+            find_call
+            p="$CALL_PATH"
+            [ -n "$p" ] || err "No call to hang up"
+        fi
+        bus "$p" org.ofono.VoiceCall Hangup
+        if [ "$BUS_RC" -ne 0 ]; then
+            err "Hang up failed: $BUS_OUT"
+        fi
+        printf '{"ok":true,"path":"%s"}\n' "$(json_esc "$p")"
+        ;;
+    hangupall)
+        get_modem
+        bus "$MODEM" org.ofono.VoiceCallManager HangupAll
+        if [ "$BUS_RC" -ne 0 ]; then
+            err "Hang up all failed: $BUS_OUT"
+        fi
+        printf '{"ok":true}\n'
+        ;;
+    *)
+        err "Usage: prime-call {status|dial <number>|answer [path]|hangup [path]|hangupall}"
+        ;;
+esac

@@ -1,0 +1,12 @@
+[Unit]
+Description=Prime Harmattan A50 speaker audio route
+After=systemd-udevd.service local-fs.target
+Before=prime-ui.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/prime-a50-audio-route
+
+[Install]
+WantedBy=multi-user.target

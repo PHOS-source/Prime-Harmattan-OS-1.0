@@ -69,6 +69,40 @@ ApplicationWindow {
     property bool alwaysOnDisplay: false
     property bool aodActive: false
     property bool shuttingDown: false
+    // Live incoming call from oFono, shown above the lock screen.
+    property bool incomingCall: false
+    property string incomingCaller: ""
+    property string incomingCallPath: ""
+
+    PrimeIpc { id: shellIpc }
+
+    // Poll oFono call state so an incoming call shows on any screen.
+    Timer {
+        id: incomingCallWatch
+        interval: 2000
+        repeat: true
+        running: true
+        onTriggered: {
+            shellIpc.call("call status", function(d) {
+                if (!d || !d.ok) return
+                var st = String(d.state || "idle")
+                if (st === "incoming" || st === "waiting") {
+                    var p = String(d.path || "")
+                    if (!root.incomingCall || root.incomingCallPath !== p) {
+                        root.incomingCall = true
+                        root.incomingCallPath = p
+                        root.incomingCaller = String(d.number || "")
+                        var feed = root.eventFeed.slice()
+                        feed.unshift({ title: "Incoming call", body: (d.number || "Unknown caller") + " is calling.", tag: "PHONE", time: "Now" })
+                        root.eventFeed = feed
+                    }
+                } else if (root.incomingCall) {
+                    root.incomingCall = false
+                    root.incomingCallPath = ""
+                }
+            }, 6000)
+        }
+    }
     // Personalization settings (synced across Settings, Lock Screen, Apps, and Shell)
     property color accentColor: HarmattanTheme.accentCyan
     property string wallpaperId: "dark-harmattan"
@@ -1115,6 +1149,30 @@ ApplicationWindow {
         wallpaperColor: root.wallpaperColor(root.effectiveLockWallpaper())
         ownerMessage: root.ownerMessage
         clockStyle: root.lockClockStyle
+    }
+
+    // Incoming call screen with animated ripple rings (answered through oFono).
+    IncomingCallOverlay {
+        id: incomingCallOverlay
+        caller: root.incomingCaller !== "" ? root.incomingCaller : "Unknown caller"
+        visible: root.incomingCall && !root.shuttingDown
+        onAnswered: {
+            shellIpc.call("call answer " + root.incomingCallPath, function(d) {})
+            var feed = root.eventFeed.slice()
+            feed.unshift({ title: "Call answered", body: (root.incomingCaller !== "" ? root.incomingCaller : "Unknown caller") + " connected.", tag: "PHONE", time: "Now" })
+            root.eventFeed = feed
+            root.incomingCall = false
+            root.locked = false
+            root.aodActive = false
+            root.launchApp("phone", "Phone", "Dialer & Calls", "#38a832")
+        }
+        onDeclined: {
+            shellIpc.call("call hangup " + root.incomingCallPath, function(d) {})
+            var feed = root.eventFeed.slice()
+            feed.unshift({ title: "Call declined", body: (root.incomingCaller !== "" ? root.incomingCaller : "Unknown caller") + " was declined.", tag: "PHONE", time: "Now" })
+            root.eventFeed = feed
+            root.incomingCall = false
+        }
     }
 
     // First-boot tutorial: three-pane swipe, bottom bar, notch and lock gestures.

@@ -81,6 +81,28 @@ done
 install -d "$TARGET_DIR/etc/systemd/system/sysinit.target.wants"
 ln -sf /etc/systemd/system/prime-binderfs.service "$TARGET_DIR/etc/systemd/system/sysinit.target.wants/prime-binderfs.service"
 
+# Telephony: enable oFono for voice calls. ModemManager (mmcli) is installed
+# for modem status and USSD; it is not enabled by default so the two stacks
+# do not claim the same modem.
+for unit in ofono.service; do
+    for unitdir in /usr/lib/systemd/system /lib/systemd/system /etc/systemd/system; do
+        if [ -f "$TARGET_DIR$unitdir/$unit" ]; then
+            ln -sf "$unitdir/$unit" "$TARGET_DIR/etc/systemd/system/multi-user.target.wants/$unit"
+            break
+        fi
+    done
+done
+# oFono owns the modem for voice calls. Mask ModemManager so the two stacks do
+# not fight for the same modem. Run "systemctl unmask ModemManager" to use
+# ModemManager (mmcli) instead; stop ofono first.
+ln -sf /dev/null "$TARGET_DIR/etc/systemd/system/ModemManager.service"
+
+# Samsung Galaxy A50 speaker route (raw ALSA / ABOX mixer)
+if [ -f "$TARGET_DIR/etc/systemd/system/prime-a50-audio-route.service" ]; then
+    chmod 0755 "$TARGET_DIR/usr/bin/prime-a50-audio-route" 2>/dev/null || true
+    ln -sf /etc/systemd/system/prime-a50-audio-route.service "$TARGET_DIR/etc/systemd/system/multi-user.target.wants/prime-a50-audio-route.service"
+fi
+
 # Add the Phi-4-mini-instruct model to the Prime AOS model folder on the target.
 # The source file lives in the Prime Harmattan OS folder on the build laptop.
 PHI4_SRC="$REPO_ROOT/Phi-4-mini-instruct/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"

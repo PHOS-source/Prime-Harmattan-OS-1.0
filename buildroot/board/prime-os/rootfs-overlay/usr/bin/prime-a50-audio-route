@@ -1,0 +1,32 @@
+#!/bin/sh
+# Prime Harmattan OS - Samsung Galaxy A50 speaker audio route.
+# The A50 ABOX DSP needs its speaker interface routed to SIFS0 and the smart
+# amplifier DSM control enabled before raw ALSA playback reaches the speaker.
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+
+i=0
+while [ "$i" -lt 30 ]; do
+    if [ -e /proc/asound/card0 ] && amixer -c 0 info >/dev/null 2>&1; then
+        break
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+
+if [ ! -e /proc/asound/card0 ]; then
+    echo "[prime-a50-audio] sound card 0 not found"
+    exit 0
+fi
+
+amixer -c 0 cset name='ABOX SPUS OUT0' SIFS0 >/dev/null 2>&1 || true
+amixer -c 0 cset name='ABOX UAIF2 SPK' SIFS0 >/dev/null 2>&1 || true
+amixer -c 0 cset name='ABOX ERAP info DSM On' 1 >/dev/null 2>&1 || true
+
+# The DSM control needs its numid on this kernel; find it by name and set it there too.
+NUM="$(amixer -c 0 ccontrols 2>/dev/null | sed -n "s/^numid=\([0-9]*\),.*name='ABOX ERAP info DSM On'.*/\1/p" | head -n 1)"
+if [ -n "$NUM" ]; then
+    amixer -c 0 cset numid="$NUM" 1 >/dev/null 2>&1 || true
+fi
+
+echo "[prime-a50-audio] speaker route applied"

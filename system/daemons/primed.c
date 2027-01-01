@@ -700,6 +700,93 @@ static void modem_command(int fd, char *args)
     }
 }
 
+/* Run prime-call with argv. The helper talks to oFono on D-Bus and prints one JSON line. */
+static int valid_phone_number(const char *s)
+{
+    size_t i, n = strlen(s);
+    if (n == 0 || n > 32) return 0;
+    for (i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (!(isdigit(c) || c == '+' || c == '*' || c == '#')) return 0;
+    }
+    return 1;
+}
+
+static int valid_call_path(const char *s)
+{
+    size_t i, n = strlen(s);
+    if (n == 0 || n > 96 || s[0] != '/') return 0;
+    for (i = 1; i < n; i++) {
+        unsigned char c = (unsigned char)s[i];
+        if (!(isalnum(c) || c == '/' || c == '_' || c == '-')) return 0;
+    }
+    return 1;
+}
+
+static void call_command(int fd, char *args)
+{
+    char *sub = next_word(&args);
+    char *arg = prime_trim(args);
+    const char *helper_cfg = prime_config_get_def(platform_cfg, "PRIME_CALL",
+                                                  "/usr/bin/prime-call");
+    char helper[512];
+    char out[16000];
+    char reply[16500];
+    char *argv[4];
+    int rc;
+    size_t i;
+
+    if (strcmp(sub, "status") != 0 && strcmp(sub, "dial") != 0 &&
+        strcmp(sub, "answer") != 0 && strcmp(sub, "hangup") != 0 &&
+        strcmp(sub, "hangupall") != 0) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"call needs status, dial <number>, answer, hangup or hangupall\"}");
+        return;
+    }
+    if (strcmp(sub, "dial") == 0 && !valid_phone_number(arg)) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"Phone number can only contain digits, +, * and # (max 32)\"}");
+        return;
+    }
+    if ((strcmp(sub, "answer") == 0 || strcmp(sub, "hangup") == 0) &&
+        *arg != '\0' && !valid_call_path(arg)) {
+        send_reply(fd, "{\"ok\":false,\"error\":\"Call path is not valid\"}");
+        return;
+    }
+    if ((strcmp(sub, "status") == 0 || strcmp(sub, "hangupall") == 0) && *arg != '\0') {
+        send_reply(fd, "{\"ok\":false,\"error\":\"call status takes no argument\"}");
+        return;
+    }
+    snprintf(helper, sizeof helper, "%s", helper_cfg);
+    out[0] = '\0';
+    argv[0] = helper;
+    argv[1] = sub;
+    argv[2] = *arg != '\0' ? arg : NULL;
+    argv[3] = NULL;
+    rc = run_capture(argv, out, sizeof out);
+    if (rc == 127) {
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"call helper is not installed\",\"helper\":\"%s\"}",
+                 helper);
+        send_reply(fd, reply);
+        return;
+    }
+    for (i = 0; out[i] != '\0'; i++) {
+        if (out[i] == '\n' || out[i] == '\r')
+            out[i] = ' ';
+    }
+    arg = prime_trim(out);
+    if (arg[0] == '{') {
+        send_reply(fd, arg);
+    } else {
+        char esc[3000];
+
+        prime_json_escape(arg, esc, sizeof esc);
+        snprintf(reply, sizeof reply,
+                 "{\"ok\":false,\"error\":\"call helper failed\",\"detail\":\"%s\",\"code\":%d}",
+                 esc, rc);
+        send_reply(fd, reply);
+    }
+}
+
 /* Run a real feature helper: nfc, cast, biometric, otg, stores, callrec, navvoice, gallery. */
 static int ext_allowed(const char *list, const char *sub)
 {
@@ -821,8 +908,7 @@ static void ext_command(int fd, const char *cmd, char *args)
         return;
     }
     for (i = 0; out[i] != '\0'; i++) {
-        if (out[i] == '
-' || out[i] == '') out[i] = ' ';
+        if (out[i] == '\n' || out[i] == '\r') out[i] = ' ';
     }
     arg = prime_trim(out);
     if (arg[0] == '{') {
@@ -1535,6 +1621,8 @@ static void handle_request(int fd, char *request)
         backup_command(fd, args);
     } else if (strcmp(cmd, "modem") == 0) {
         modem_command(fd, args);
+    } else if (strcmp(cmd, "call") == 0) {
+        call_command(fd, args);
     } else if (strcmp(cmd, "nfc") == 0 || strcmp(cmd, "cast") == 0 ||
                strcmp(cmd, "biometric") == 0 || strcmp(cmd, "otg") == 0 ||
                strcmp(cmd, "stores") == 0 || strcmp(cmd, "callrec") == 0 ||

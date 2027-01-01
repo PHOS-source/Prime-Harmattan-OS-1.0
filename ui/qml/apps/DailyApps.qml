@@ -67,6 +67,8 @@ Rectangle {
             spacing: 10
             property string dialed: ""
             property bool inCall: false
+            property string activePath: ""
+            property string callError: ""
             property string tab: "keypad"
             property int callSec: 0
             property bool muted: false
@@ -100,13 +102,48 @@ Rectangle {
                 var n = String(number || dialed).trim()
                 if (n === "") return
                 dialed = n
-                inCall = true
-                callSec = 0
-                showDtmf = false
-                dtmfDigits = ""
-                var copy = recents.slice()
-                copy.unshift({ name: n, num: n, type: "Outgoing" })
-                recents = copy
+                callError = ""
+                // Real call through oFono on the phone modem (primed -> prime-call).
+                ipc.call("call dial " + n, function(d) {
+                    if (d && d.ok) {
+                        activePath = d.path || ""
+                        inCall = true
+                        callSec = 0
+                        showDtmf = false
+                        dtmfDigits = ""
+                        var copy = recents.slice()
+                        copy.unshift({ name: n, num: n, type: "Outgoing" })
+                        recents = copy
+                    } else {
+                        callError = (d && d.error) ? d.error : "Calls need primed (IPC bridge offline)."
+                    }
+                }, 20000)
+            }
+            // Follow the real call state from oFono while the app is open.
+            Timer {
+                interval: 2500
+                repeat: true
+                running: true
+                onTriggered: {
+                    ipc.call("call status", function(d) {
+                        if (!d || !d.ok) return
+                        var st = String(d.state || "idle")
+                        if (st === "incoming" || st === "waiting") return
+                        if (!inCall && (st === "active" || st === "held" || st === "dialing" || st === "alerting")) {
+                            inCall = true
+                            activePath = String(d.path || "")
+                            if (String(d.number || "") !== "") dialed = String(d.number)
+                            callSec = 0
+                        } else if (inCall && st === "idle" && callSec >= 3) {
+                            inCall = false
+                            activePath = ""
+                            callSec = 0
+                            recording = false
+                        } else if (inCall && d.path) {
+                            activePath = String(d.path)
+                        }
+                    }, 6000)
+                }
             }
             property bool recording: false
             property string recFile: ""
@@ -128,7 +165,9 @@ Rectangle {
             }
             function endCall() {
                 if (recording) ipc.call("callrec stop", function(d) {})
-                inCall = false; callSec = 0; showDtmf = false; recording = false
+                if (activePath !== "") ipc.call("call hangup " + activePath, function(d) {})
+                else ipc.call("call hangup", function(d) {})
+                inCall = false; callSec = 0; showDtmf = false; recording = false; activePath = ""
             }
 
             HaHead { title: "Phone"; subtitle: "Calls • " + contacts.length + " contacts"; glyph: "☎"; tint: "#1f9d55" }
@@ -173,6 +212,7 @@ Rectangle {
                         Button { text: modelData; onClicked: dtmfDigits += modelData }
                     }
                 }
+                Text { visible: callError !== ""; Layout.alignment: Qt.AlignHCenter; text: callError; color: HarmattanTheme.accentWarn; font.pixelSize: 11; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                 Button { Layout.alignment: Qt.AlignHCenter; text: "End Call"; highlighted: true; onClicked: endCall() }
                 Item { Layout.fillHeight: true }
             }
@@ -232,6 +272,16 @@ Rectangle {
                             font.pixelSize: 24
                             font.weight: Font.Medium
                         }
+                    }
+                    Text {
+                        visible: callError !== ""
+                        Layout.alignment: Qt.AlignHCenter
+                        text: callError
+                        color: HarmattanTheme.accentWarn
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
                     }
                     GridLayout {
                         Layout.alignment: Qt.AlignHCenter
@@ -983,6 +1033,8 @@ Rectangle {
             property string tab: "alarms"
             property string nowText: Qt.formatTime(new Date(), "hh:mm")
             property string dateText: Qt.formatDate(new Date(), "dddd, d MMMM")
+            // Ticks every second so the world clock seconds move on their own.
+            property double nowMs: Date.now()
             property bool swRunning: false
             property int swMs: 0
             property var swLaps: []
@@ -1010,6 +1062,7 @@ Rectangle {
                 running: true
                 repeat: true
                 onTriggered: {
+                    clockRoot.nowMs = Date.now()
                     clockRoot.nowText = Qt.formatTime(new Date(), "hh:mm")
                     clockRoot.dateText = Qt.formatDate(new Date(), "dddd, d MMMM")
                 }
@@ -1142,7 +1195,7 @@ Rectangle {
                             anchors.margins: 12
                             Text { text: modelData.name; color: HarmattanTheme.textPrimary; font.pixelSize: 16 }
                             Item { Layout.fillWidth: true }
-                            Text { text: Qt.formatTime(new Date(Date.now() + modelData.offset * 3600000), "hh:mm:ss"); color: HarmattanTheme.accentCyan; font.pixelSize: 16 }
+                            Text { text: Qt.formatTime(new Date(clockRoot.nowMs + modelData.offset * 3600000), "hh:mm:ss"); color: HarmattanTheme.accentCyan; font.pixelSize: 16 }
                         }
                     }
                 }

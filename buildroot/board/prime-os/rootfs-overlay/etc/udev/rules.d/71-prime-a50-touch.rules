@@ -1,0 +1,2 @@
+# Samsung Galaxy A50 touchscreen: expose a stable device path for Qt evdevtouch.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="sec_touchscreen", SYMLINK+="input/prime-touch", MODE="0660", GROUP="input", ENV{ID_INPUT_TOUCHSCREEN}="1", ENV{PRIME_GESTURE_TOUCH}="1"

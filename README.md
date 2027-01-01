@@ -86,6 +86,7 @@ make test-system     # build and test the primed protocol (needs cc)
 - `primed` is the platform daemon. It serves system state, events and helpers on `/run/prime/primed.sock`.
 - `prime-backup` creates real `tar.gz` backups in `/sdcard/PrimeOS/backups`, encrypts them with AES-256 (openssl), restores them and sets the systemd timer.
 - `prime-modem` sends USSD codes through ModemManager (`mmcli`) on the phone.
+- `prime-call` makes real calls through oFono on the phone modem: `status`, `dial <number>`, `answer`, `hangup` and `hangupall`. The Phone app and the animated incoming call screen use it through `primed`.
 - `prime-nfc`, `prime-cast`, `prime-biometric`, `prime-otg`, `prime-stores`, `prime-callrec`, `prime-navvoice` and `prime-gallery` are the real helpers for NFC, Miracast, biometrics, USB OTG, Android stores, call recording, navigation voice and gallery tagging/sync.
 - `prime-drivers list | check` reports file systems and drivers.
 - Offline voices: English (Male, Piper) and Asante Twi (sherpa-onnx) in `system/share/prime/voices`.

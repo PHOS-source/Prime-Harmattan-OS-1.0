@@ -37,10 +37,11 @@ It does not run on Windows or on a PC desktop.
 ## System helpers
 - `system/daemons/primed.c`: platform daemon. IPC commands include status,
   firewall-mode, android, backup, modem, maps, notes, contacts, mail, messages,
-  voices, web fetch, voice-listen, nfc, cast, biometric, otg, stores, callrec, navvoice and gallery.
+  voices, web fetch, voice-listen, nfc, cast, biometric, otg, stores, callrec, navvoice, call and gallery.
 - `system/usr/bin/prime-backup`: real tar.gz backup, AES-256 via openssl,
   restore, systemd timer.
 - `system/usr/bin/prime-modem`: SIM status and USSD through ModemManager.
+- `system/usr/bin/prime-call`: real voice calls through oFono (`org.ofono` over D-Bus): status, dial, answer, hangup and hangupall. The Phone app and the incoming call screen use it through `primed` (`call ...`).
 - `system/usr/bin/prime-nfc`: libnfc tag reads (nfc-list) and neard control (power, beam).
 - `system/usr/bin/prime-cast`: Miracast display discovery/connection over wpa_supplicant Wi-Fi P2P.
 - `system/usr/bin/prime-biometric`: fprintd fingerprint and howdy face enroll/verify.
